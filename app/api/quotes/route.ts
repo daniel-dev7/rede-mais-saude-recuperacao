@@ -2,7 +2,7 @@ import {NextResponse} from "next/server";
 import {createClient} from "@supabase/supabase-js";
 import {DRCLICK_CLINICS} from "../../../lib/drclick";
 import {validDate,validUuid} from "../../../lib/recovery";
-import {parseQuotePage,quoteStoredStatuses} from "../../../lib/quotes";
+import {parseQuotePage,quoteStoredStatuses,type QuoteContact} from "../../../lib/quotes";
 import {collectQuotePages,quoteSummary} from "../../../lib/quote-summary";
 export const maxDuration=300;
 export const runtime="nodejs";
@@ -68,21 +68,19 @@ export async function GET(request:Request){
   const result={quotes:results.flatMap(r=>r.quotes).sort((a,b)=>b.createdAt.localeCompare(a.createdAt)||(a.unitName||"").localeCompare(b.unitName||"")||a.id.localeCompare(b.id)),excluded:results.reduce((sum,r)=>sum+r.excluded,0)};
   const summary=quoteSummary(result.quotes,ctx.financial!);
   const quotes=result.quotes.slice((page-1)*6,page*6);
-  const contacts=await Promise.all(quotes.map(async quote=>{
-   const {data,error}=await ctx.client!.from("quote_contact_events")
-    .select("operator_id,created_at").eq("unit_id",quote.unitId!).eq("quote_id",quote.id)
-    .eq("action","status_updated").in("status",["contacted","no_response","recovered","not_recovered"])
-    .order("created_at",{ascending:false}).order("id",{ascending:false}).limit(1).maybeSingle();
-   if(error)throw Error("Falha ao carregar o responsável pelo contato.");
-   return {quote,data};
-  }));
-  const operatorIds=[...new Set(contacts.flatMap(c=>c.data?[c.data.operator_id]:[]))];
-  const {data:operators,error:operatorError}=operatorIds.length?await ctx.client!.from("operator_profiles")
-   .select("user_id,display_name").in("user_id",operatorIds):{data:[],error:null};
-  if(operatorError)throw Error("Falha ao carregar os nomes dos responsáveis.");
-  for(const {quote,data} of contacts){
-   quote.contactedAt=data?.created_at??null;
-   quote.contactOperatorName=data?(operators?.find(o=>o.user_id===data.operator_id)?.display_name?.trim()||"Usuário não disponível"):null;
+  for(const sourceUnit of ctx.units!){
+   const unitQuotes=quotes.filter(q=>q.unitId===sourceUnit.id);if(!unitQuotes.length)continue;
+   const events:QuoteContact[]=[];
+   for(let offset=0;;){
+    const {data,error}=await ctx.client!.rpc("quote_activity_history",{p_unit_id:sourceUnit.id,p_quote_ids:unitQuotes.map(q=>q.id)}).order("created_at",{ascending:false}).order("id").range(offset,offset+499);
+    if(error)throw Error("Falha ao carregar o histórico dos orçamentos.");
+    if(!data?.length)break;events.push(...data);offset+=data.length;
+   }
+   for(const quote of unitQuotes){
+    quote.contactHistory=events.filter(e=>e.quote_id===quote.id);
+    const contact=quote.contactHistory.find(e=>e.action==="status_updated"&&e.status!=="pending");
+    quote.contactedAt=contact?.created_at??null;quote.contactOperatorName=contact?.operator_name||null;
+   }
   }
   for(const sourceUnit of ctx.units!){
   const unitQuotes=quotes.filter(q=>q.unitId===sourceUnit.id);

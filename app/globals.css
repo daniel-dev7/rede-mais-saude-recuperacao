@@ -75,5 +75,6 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline-color:#73d
 .attendance-pill.confirmed{background:#d9f6e8;color:#086343}
 .attendance-pill.rescheduled{background:#e2f0ff;color:#1758a3}
 .attendance-pill.waiting{background:#f1f5f7;color:#647783}
+.appointment-history{min-width:210px;max-width:320px;white-space:normal}.appointment-history .panel-description{margin:0 0 6px}.appointment-history summary{cursor:pointer;min-height:44px;display:list-item;padding:10px 0;color:var(--green);font-weight:600}.appointment-history summary:focus-visible{outline:3px solid #80cbbb;outline-offset:2px}.appointment-history ol{padding-left:18px;margin:8px 0}.appointment-history li{margin-bottom:12px;font-size:12px;line-height:1.6}.appointment-history li div{color:var(--muted)}
 
 .quotes-filters{flex-wrap:wrap}.quotes-state{padding:20px 25px;color:var(--muted);font-size:12px}.quote-pagination{display:flex;gap:12px}
