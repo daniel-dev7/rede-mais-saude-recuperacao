@@ -6,9 +6,15 @@ Os campos confirmados são `idorcamento`, `codigo`, `status`, `idclinica`, `idpa
 
 A aba lê uma unidade por vez diretamente do DrClick. Paginação, período e resultados são independentes dos faltosos. Orçamentos quitados ou de outra unidade são omitidos. Não há importação de orçamentos para a tabela de faltosos nem inclusão de valores nos indicadores de faltas. Não há envio automático de mensagens.
 
+Somente orçamentos com valor líquido válido a partir de R$ 300 entram na lista e nos indicadores. Valor geral a recuperar soma os valores individuais de todos os orçamentos abertos elegíveis da unidade e período, incluindo outras páginas. Valor dos orçamentos contatados soma os resultados Em Atendimento, Sem Resposta, Recuperados e Não Recuperados, conforme a regra solicitada. Abrir WhatsApp não conta como contato. O segundo indicador não comprova pagamento e considera somente a mesma seleção de orçamentos ainda abertos no DrClick; orçamentos que saem dessa seleção deixam de compor os totais.
+
+Os totais financeiros são retornados exclusivamente para administradores; operadores recebem quantidades. A consulta coleta todas as páginas antes de paginar os resultados elegíveis em grupos de seis. Acima de 10.000 registros de origem, em caso de mudança do total durante a consulta, página duplicada ou falha, a rota rejeita a consulta e solicita um período menor ou nova tentativa, sem apresentar soma parcial. Cada alteração de resultado recarrega os indicadores.
+
 `/api/quotes` exige sessão válida, perfil ativo, senha provisória trocada e permissão para a unidade antes de consultar a API. O backend devolve uma lista restrita de campos e exclui valores para operadores. Usa as credenciais DrClick exclusivamente no servidor.
 
 O banco guarda somente IDs de orçamento/unidade, andamento do contato e eventos de acompanhamento. `record_quote_contact` grava status e histórico numa transação, exige acesso à unidade e rejeita alterações concorrentes. Abertura do WhatsApp não marca o orçamento como contatado ou recuperado. O resultado Recuperado é registrado manualmente pela equipe, sem alterar o DrClick.
+
+A lista identifica o último usuário que registrou um resultado de contato e sua data/hora, consultando `quote_contact_events.operator_id` e `operator_profiles.display_name` com a sessão do solicitante. Eventos de abertura do WhatsApp não substituem esse responsável. A autoria já é gravada pela RPC usando `auth.uid()`, sem aceitar identidade informada pelo navegador. Se o perfil não estiver visível pelas políticas existentes ou não tiver nome, mostrar Usuário não disponível; registros sem evento exibem Sem contato registrado. A visibilidade dos nomes entre operadores depende das políticas existentes e precisa ser homologada no ambiente, sem ampliar permissões nesta alteração.
 
 Aplicar `20261013140000_quote_recovery.sql` antes de publicar a interface. Executar `tests/quotes-database.sql` para conferir permissões com fixtures sintéticas revertidas por rollback. A consulta autenticada a dados reais e a navegação na aba ainda precisam de homologação em produção.
 
