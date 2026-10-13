@@ -1,0 +1,62 @@
+import {NextResponse} from "next/server";
+import {createClient} from "@supabase/supabase-js";
+import {DRCLICK_CLINICS} from "../../../lib/drclick";
+import {validDate,validUuid} from "../../../lib/recovery";
+import {parseQuotePage,quoteContactStatuses} from "../../../lib/quotes";
+export const runtime="nodejs";
+export const dynamic="force-dynamic";
+const json=(body:unknown,status=200)=>NextResponse.json(body,{status,headers:{"Cache-Control":"no-store"}});
+async function access(request:Request,unitName:string){
+ const url=process.env.NEXT_PUBLIC_SUPABASE_URL,key=process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+ const token=request.headers.get("authorization")?.match(/^Bearer (.+)$/)?.[1];
+ if(!url||!key)return {error:json({error:"Serviço indisponível."},503)};
+ if(!token)return {error:json({error:"Sessão expirada. Entre novamente."},401)};
+ const client=createClient(url,key,{global:{headers:{Authorization:`Bearer ${token}`}},auth:{persistSession:false}});
+ const {data:{user},error}=await client.auth.getUser(token);
+ if(error||!user)return {error:json({error:"Sessão expirada. Entre novamente."},401)};
+ if(user.app_metadata?.must_change_password===true)return {error:json({error:"Troque a senha provisória."},403)};
+ const {data:profile}=await client.from("operator_profiles").select("role,active").eq("user_id",user.id).maybeSingle();
+ if(!profile?.active)return {error:json({error:"Acesso negado."},403)};
+ const clinicId=DRCLICK_CLINICS[unitName as keyof typeof DRCLICK_CLINICS];
+ const {data:unit}=await client.from("clinic_units").select("id").eq("name",unitName).maybeSingle();
+ if(!clinicId||!unit)return {error:json({error:"Unidade indisponível."},403)};
+ if(profile.role!=="admin"){
+  const {data:permission}=await client.from("operator_units").select("unit_id").eq("user_id",user.id).eq("unit_id",unit.id).maybeSingle();
+  if(!permission)return {error:json({error:"Sem acesso a esta unidade."},403)};
+ }
+ return {client,user,unit,clinicId,financial:profile.role==="admin"};
+}
+export async function GET(request:Request){
+ const params=new URL(request.url).searchParams;
+ const start=params.get("start")||"",end=params.get("end")||"",page=Number(params.get("page")||1);
+ if(!validDate(start)||!validDate(end)||end<start||!Number.isSafeInteger(page)||page<1||page>10000)return json({error:"Informe um período válido."},400);
+ const ctx=await access(request,params.get("unit")||"");if(ctx.error)return ctx.error;
+ const base=process.env.DRCLICK_API_BASE_URL,token=process.env.DRCLICK_API_TOKEN,apiKey=process.env.DRCLICK_API_KEY;
+ if(!base||!base.startsWith("https://")||(!token&&!apiKey))return json({error:"Consulta ao DrClick indisponível."},503);
+ try{
+  const url=new URL("/api/customerquotes",base);
+  for(const [key,value] of Object.entries({status:"aberto",start_date:start,end_date:end,changelogs:"true",idclinica:ctx.clinicId!,page:String(page),limit:"6"}))url.searchParams.set(key,value);
+  const headers:Record<string,string>={Accept:"application/json"};if(token)headers.Authorization=`Bearer ${token}`;if(apiKey)headers["x-api-key"]=apiKey;
+  const response=await fetch(url,{headers,cache:"no-store",signal:AbortSignal.timeout(20000)});
+  if(!response.ok)return json({error:response.status===401||response.status===403?"O DrClick recusou o acesso aos orçamentos. Verifique a permissão da integração.":"Não foi possível consultar o DrClick. Tente novamente."},502);
+  const result=parseQuotePage(await response.json(),ctx.clinicId!,page,ctx.financial!);
+  if(result.quotes.length){
+   const {data:tracking,error}=await ctx.client!.from("quote_recovery").select("quote_id,status").eq("unit_id",ctx.unit!.id).in("quote_id",result.quotes.map(q=>q.id));
+   if(error)throw Error("Não foi possível carregar o acompanhamento dos contatos.");
+   const ids=result.quotes.map(q=>q.patientId).filter((id):id is string=>Boolean(id));
+   const {data:blocked,error:blockError}=ids.length?await ctx.client!.from("missed_appointments").select("drclick_patient_id").eq("unit_id",ctx.unit!.id).eq("contact_blocked",true).in("drclick_patient_id",ids):{data:[],error:null};
+   if(blockError)throw Error("Não foi possível verificar os bloqueios de contato.");
+   for(const quote of result.quotes){quote.contactStatus=tracking?.find(t=>t.quote_id===quote.id)?.status||"pending";quote.contactBlocked=Boolean(blocked?.some(b=>b.drclick_patient_id===quote.patientId))}
+  }
+  return json({...result,pageSize:6});
+ }catch{return json({error:"Falha ao carregar os orçamentos e seu acompanhamento. Tente novamente."},502)}
+}
+export async function PATCH(request:Request){
+ let body:Record<string,unknown>;try{body=await request.json()}catch{return json({error:"Dados inválidos."},400)}
+ if(!body||typeof body!=="object"||Array.isArray(body)||typeof body.unit!=="string"||!validUuid(body.quoteId)||typeof body.status!=="string"||!Object.hasOwn(quoteContactStatuses,body.status)||typeof body.expectedStatus!=="string"||!Object.hasOwn(quoteContactStatuses,body.expectedStatus)||!['status_updated','whatsapp_open_requested'].includes(String(body.action)))return json({error:"Dados inválidos."},400);
+ const ctx=await access(request,body.unit);if(ctx.error)return ctx.error;
+ const {data,error}=await ctx.client!.rpc("record_quote_contact",{p_quote_id:body.quoteId,p_unit_id:ctx.unit!.id,p_status:body.status,p_expected_status:body.expectedStatus,p_action:body.action});
+ if(error)return json({error:"Não foi possível salvar o contato."},502);
+ if(!data)return json({error:"O acompanhamento mudou. Atualize a lista."},409);
+ return json({success:true});
+}
