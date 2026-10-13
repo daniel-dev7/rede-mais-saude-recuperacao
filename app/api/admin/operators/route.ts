@@ -9,6 +9,7 @@ async function authorized(req:NextRequest){
  const client=createClient(url,pub,{auth:{persistSession:false}});
  const {data:{user},error:authError}=await client.auth.getUser(bearer);
  if(authError||!user)return {error:NextResponse.json({error:"Sessão inválida."},{status:401})};
+ if(user.app_metadata?.must_change_password===true)return {error:NextResponse.json({error:"Troque a senha provisória antes de continuar."},{status:403})};
  const admin=createClient(url,secret,{auth:{persistSession:false,autoRefreshToken:false}});
  const {data:profile}=await admin.from("operator_profiles").select("role,active").eq("user_id",user.id).maybeSingle();
  if(profile?.role!=="admin"||!profile.active)return {error:NextResponse.json({error:"Acesso restrito ao administrador."},{status:403})};
@@ -23,6 +24,7 @@ export async function GET(req:NextRequest){
 export async function PATCH(req:NextRequest){
  const ctx=await authorized(req);if(ctx.error)return ctx.error;
  let input:Record<string,unknown>;try{input=await req.json()}catch{return NextResponse.json({error:"Dados inválidos."},{status:400})}
+ if(!input||typeof input!=="object"||Array.isArray(input))return NextResponse.json({error:"Dados inválidos."},{status:400});
  const userId=input.userId,role=input.role,active=input.active;
  if(typeof userId!=="string"||!/^[a-f0-9-]{36}$/i.test(userId)||!(role===undefined||role==="admin"||role==="operator")||!(active===undefined||typeof active==="boolean")||(role===undefined&&active===undefined))return NextResponse.json({error:"Alteração inválida."},{status:400});
  if(userId===ctx.user!.id&&(active===false||role==="operator"))return NextResponse.json({error:"Você não pode remover seu próprio acesso administrativo."},{status:400});
@@ -74,18 +76,8 @@ export async function DELETE(req:NextRequest){
  return NextResponse.json({ok:true,message:"Cadastro excluído. O histórico de atendimentos foi preservado."});
 }
 export async function POST(req:NextRequest){
- const url=process.env.NEXT_PUBLIC_SUPABASE_URL;
- const pub=process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
- const secret=process.env.SUPABASE_SERVICE_ROLE_KEY;
- if(!url||!pub||!secret)return NextResponse.json({error:"Cadastro administrativo ainda não configurado."},{status:503});
- const bearer=req.headers.get("authorization")?.match(/^Bearer (.+)$/i)?.[1];
- if(!bearer)return NextResponse.json({error:"Não autenticado."},{status:401});
- const client=createClient(url,pub,{auth:{persistSession:false}});
- const {data:{user},error:authError}=await client.auth.getUser(bearer);
- if(authError||!user)return NextResponse.json({error:"Sessão inválida."},{status:401});
- const admin=createClient(url,secret,{auth:{persistSession:false,autoRefreshToken:false}});
- const {data:profile}=await admin.from("operator_profiles").select("role,active").eq("user_id",user.id).maybeSingle();
- if(profile?.role!=="admin"||!profile.active)return NextResponse.json({error:"Acesso restrito ao administrador."},{status:403});
+ const ctx=await authorized(req);if(ctx.error)return ctx.error;
+ const admin=ctx.admin!;
  let body:unknown;
  try{body=await req.json()}catch{return NextResponse.json({error:"JSON inválido."},{status:400})}
  if(!body||typeof body!=="object")return NextResponse.json({error:"Dados inválidos."},{status:400});

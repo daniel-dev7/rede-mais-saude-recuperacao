@@ -1,4 +1,6 @@
 import "server-only";
+import {isWithinMissedImportWindow} from "./import-window";
+import {validDate,validUuid} from "./recovery";
 
 /** Dr Click official missed-appointments API (integration guide v1.0). */
 export type DrClickAppointment={
@@ -35,8 +37,10 @@ export function yesterdayBelem(now=new Date()){
   return previous.toISOString().slice(0,10);
 }
 
-export async function fetchMissedAppointments(date:string,clinicId?:string):Promise<DrClickResult>{
-  if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||Number.isNaN(Date.parse(date+"T00:00:00Z")))throw new Error("Data inválida");
+export async function fetchMissedAppointments(date:string,clinicId?:string,endDate=date):Promise<DrClickResult>{
+  if(!validDate(date)||!validDate(endDate)||endDate<date)throw new Error("Período inválido");
+  const now=new Date();
+  if(!isWithinMissedImportWindow(date,now)||!isWithinMissedImportWindow(endDate,now))throw new Error("A busca de faltosos permite somente os 10 dias anteriores a hoje.");
   const clinic=clinicId||process.env.DRCLICK_CLINIC_ID;
   if(!clinic||!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(clinic))throw new Error("Identificador de clínica DrClick não configurado");
   const base=process.env.DRCLICK_API_BASE_URL;
@@ -48,7 +52,7 @@ export async function fetchMissedAppointments(date:string,clinicId?:string):Prom
   url.searchParams.set("idclinica",clinic);
   url.searchParams.set("status","faltou");
   url.searchParams.set("start_date",date);
-  url.searchParams.set("end_date",date);
+  url.searchParams.set("end_date",endDate);
   const headers:HeadersInit={Accept:"application/json"};
   if(token)headers.Authorization="Bearer "+token;
   if(apiKey)headers["x-api-key"]=apiKey;
@@ -68,7 +72,7 @@ export async function fetchMissedAppointments(date:string,clinicId?:string):Prom
 
 /** Detailed attended appointments only. Aggregated patient IDs are not proof of a matching procedure. */
 export async function fetchAttendedAppointments(date:string,clinicId:string):Promise<DrClickResult>{
- if(!/^\d{4}-\d{2}-\d{2}$/.test(date))throw new Error("Data inválida");
+ if(!validDate(date)||!validUuid(clinicId))throw new Error("Data ou clínica inválida");
  const base=process.env.DRCLICK_API_BASE_URL,token=process.env.DRCLICK_API_TOKEN,apiKey=process.env.DRCLICK_API_KEY;
  if(!base||!/^https:\/\//i.test(base)||(!token&&!apiKey))throw new Error("Credenciais DrClick indisponíveis");
  const url=new URL("/api/bots/appointmentbystatus",base);
@@ -85,12 +89,8 @@ export async function fetchAttendedAppointments(date:string,clinicId:string):Pro
  const data=root.data as Record<string,unknown>|undefined;
  const records=data?.analytic_results_appointments;
  if(!Array.isArray(records))throw new Error("Relatório não oferece atendimentos individuais");
- const valid=records.filter((r):r is DrClickAppointment=>Boolean(r)&&typeof r==="object"&&!Array.isArray(r)&&r.status==="atendido"&&typeof r.patient_id==="string"&&typeof r.scheduled_date==="string"&&typeof r.idagendamento==="string"&&Boolean((r.category_name||r.item_name||"").trim()));
+ const valid=records.filter((r):r is DrClickAppointment=>Boolean(r)&&typeof r==="object"&&!Array.isArray(r)&&r.status==="atendido"&&validUuid(r.patient_id)&&typeof r.scheduled_date==="string"&&Number.isFinite(Date.parse(r.scheduled_date))&&typeof r.idagendamento==="string"&&Boolean(r.idagendamento.trim())&&[r.category_name,r.item_name].some(v=>typeof v==="string"&&v.trim()));
  return {records:valid,rawShape:"data.analytic_results_appointments"};
 }
 
-/** Allowed missed-service categories: ultrasound, consultation and tomography. */
-export function isAllowedMissedService(record:Pick<DrClickAppointment,"category_name"|"item_name">):boolean{
- const description=[record.category_name,record.item_name].filter(Boolean).join(" ").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
- return ["ultrassom","ultra som","ultrassonografia","consulta","tomografia"].some(term=>description.includes(term));
-}
+export {isAllowedMissedService} from "./recovery";
