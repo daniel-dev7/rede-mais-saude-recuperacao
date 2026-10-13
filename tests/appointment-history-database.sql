@@ -33,6 +33,7 @@ set local role authenticated;
 do $$ begin
  assert public.record_appointment_activity((select appointment from activity_fixture),'rescheduled','attended','status_updated');
  assert public.record_quote_contact((select quote from activity_fixture),(select unit from activity_fixture),'recovered','contacted','status_updated');
+ assert public.record_quote_contact((select quote from activity_fixture),(select unit from activity_fixture),'not_recovered','recovered','status_updated');
  assert (select count(distinct operator_name)=2 from public.quote_activity_history((select unit from activity_fixture),array[(select quote from activity_fixture)]));
  begin
   perform * from public.quote_activity_history((select other_unit from activity_fixture),array[(select quote from activity_fixture)]);

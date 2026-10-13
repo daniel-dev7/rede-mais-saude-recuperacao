@@ -1,0 +1,10 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {quoteBand,quoteLane} from '../lib/quote-mac.ts';
+test('MAC categories respect monetary boundaries and minimum of 300',()=>{
+ for(const [value,band] of [[299.99,'Sem faixa definida'],[300,'Bronze'],[599.99,'Bronze'],[600,'Prata'],[899.99,'Prata'],[900,'Ouro'],[1299.99,'Ouro'],[1300,'Diamante'],[NaN,'Sem faixa definida']])assert.equal(quoteBand(value),band);
+});
+test('pending records stay awaiting recovery without inventing a successful contact',()=>{
+ assert.equal(quoteLane('pending'),'active');assert.equal(quoteLane('no_response'),'active');assert.equal(quoteLane('contacted'),'active');
+ assert.equal(quoteLane('recovered'),'recovered');assert.equal(quoteLane('not_recovered'),'not_recovered');
+});
