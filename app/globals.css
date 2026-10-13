@@ -74,3 +74,5 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline-color:#73d
 .attendance-pill.confirmed{background:#d9f6e8;color:#086343}
 .attendance-pill.rescheduled{background:#e2f0ff;color:#1758a3}
 .attendance-pill.waiting{background:#f1f5f7;color:#647783}
+
+.quotes-filters{flex-wrap:wrap}.quotes-state{padding:20px 25px;color:var(--muted);font-size:12px}.quote-pagination{display:flex;gap:12px}
