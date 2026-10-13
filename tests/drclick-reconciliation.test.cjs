@@ -3,15 +3,25 @@ const assert=require('node:assert/strict');
 const load=require('./helpers/load-ts.cjs');
 const {attendanceMatches,readAllById,mapConcurrent}=load('lib/drclick-reconciliation.ts');
 const {isCalendarDate,attendanceDates}=load('lib/drclick-validation.ts');
-const miss={id:'miss-1',unit_id:'unit-1',drclick_patient_id:'patient-1',specialty:'Consulta',appointment_at:'2026-10-01T12:00:00Z',status:'pending'};
-const attended={idagendamento:'attended-1',patient_id:'patient-1',status:'atendido',category_name:'consulta',scheduled_date:'2026-10-02T12:00:00Z'};
+const patient='00000000-0000-4000-8000-000000000001';
+const miss={id:'miss-1',unit_id:'unit-1',drclick_patient_id:patient,specialty:'Consulta',appointment_at:'2026-10-01T12:00:00Z',status:'pending'};
+const attended={idagendamento:'attended-1',patient_id:patient,status:'atendido',category_name:'consulta',scheduled_date:'2026-10-02T12:00:00Z'};
 test('matches only same patient, unit, procedure and later attendance',()=>{
  assert.equal(attendanceMatches([miss],[attended],'unit-1').length,1);
- for(const r of [{...attended,patient_id:'other'},{...attended,category_name:'Tomografia'},{...attended,scheduled_date:miss.appointment_at},{...attended,scheduled_date:'invalid'}])assert.equal(attendanceMatches([miss],[r],'unit-1').length,0);
+ for(const r of [{...attended,patient_id:'other'},{...attended,category_name:'Tomografia'},{...attended,scheduled_date:'2026-09-30T12:00:00Z'},{...attended,scheduled_date:'invalid'}])assert.equal(attendanceMatches([miss],[r],'unit-1').length,0);
  assert.equal(attendanceMatches([miss],[attended],'unit-2').length,0);
+});
+test('preserves same-clinic-day attendance even with an earlier timestamp',()=>{
+ assert.equal(attendanceMatches([miss],[{...attended,scheduled_date:'2026-10-01T09:00:00Z'}],'unit-1').length,1);
 });
 test('one attendance cannot recover two missed appointments',()=>{
  assert.equal(attendanceMatches([miss,{...miss,id:'miss-2'}],[attended],'unit-1').length,0);
+});
+test('an ambiguous missed appointment still blocks reuse by another unique candidate',()=>{
+ const otherMiss={...miss,id:'miss-2',specialty:'Ultrassonografia'};
+ const shared={...attended,item_name:'Ultrassonografia'};
+ const otherAttendance={...attended,idagendamento:'attended-2'};
+ assert.equal(attendanceMatches([miss,otherMiss],[shared,otherAttendance],'unit-1').length,0);
 });
 test('two attendances on separate dates make a missed appointment ambiguous',()=>{
  assert.equal(attendanceMatches([miss],[attended,{...attended,idagendamento:'attended-2',scheduled_date:'2026-10-05T12:00:00Z'}],'unit-1').length,0);

@@ -1,0 +1,64 @@
+"use client";
+import {useEffect,useRef,useState,type ComponentType} from "react";
+import type {SupabaseClient} from "@supabase/supabase-js";
+import {quoteContactStatuses,type Quote} from "../lib/quotes";
+type Picker=ComponentType<{label:string;value:string;onChange:(v:string)=>void;min?:string;max?:string}>;
+function initialPeriod(){
+ const parts=new Intl.DateTimeFormat("en-CA",{timeZone:"America/Belem",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date());
+ const today=["year","month","day"].map(type=>parts.find(p=>p.type===type)!.value).join("-");
+ const start=new Date(today+"T12:00:00Z");start.setUTCDate(start.getUTCDate()-9);
+ return {start:start.toISOString().slice(0,10),end:today};
+}
+export default function QuotesPanel({client,units,financial,DatePicker}:{client:SupabaseClient;units:string[];financial:boolean;DatePicker:Picker}){
+ const [draft,setDraft]=useState(()=>({unit:units[0]||"",...initialPeriod()}));
+ const [filters,setFilters]=useState(draft),[page,setPage]=useState(1),[reload,setReload]=useState(0),[search,setSearch]=useState("");
+ const [quotes,setQuotes]=useState<Quote[]>([]),[total,setTotal]=useState(0),[excluded,setExcluded]=useState(0),[loading,setLoading]=useState(false),[error,setError]=useState(""),[notice,setNotice]=useState(""),[saving,setSaving]=useState<string|null>(null);
+ const savingRef=useRef(false),searchRef=useRef<HTMLInputElement>(null);
+ useEffect(()=>{if(!draft.unit&&units[0]){const next={...draft,unit:units[0]};setDraft(next);setFilters(next)}},[units,draft]);
+ useEffect(()=>{
+  if(!filters.unit)return;const controller=new AbortController();let active=true;
+  setLoading(true);setError("");setNotice("");setQuotes([]);setTotal(0);
+  void (async()=>{try{
+   const {data:{session}}=await client.auth.getSession();if(!session)throw Error("Sessão expirada. Entre novamente.");
+   const query=new URLSearchParams({...filters,page:String(page)});
+   const response=await fetch("/api/quotes?"+query,{headers:{Authorization:`Bearer ${session.access_token}`},signal:controller.signal,cache:"no-store"});
+   const result=await response.json();if(!response.ok)throw Error(result.error||"Não foi possível carregar os orçamentos.");
+   if(active){setQuotes(result.quotes);setTotal(result.total);setExcluded(result.excluded)}
+  }catch(e){if(active)setError(e instanceof Error?e.message:"Falha na consulta.")}finally{if(active)setLoading(false)}})();
+  return()=>{active=false;controller.abort()};
+ },[client,filters,page,reload]);
+ async function record(quote:Quote,status:string,action="status_updated"){
+  if(savingRef.current)return;savingRef.current=true;setSaving(quote.id);setNotice("");
+  try{
+   const {data:{session}}=await client.auth.getSession();if(!session)throw Error("Sessão expirada. Entre novamente.");
+   const response=await fetch("/api/quotes",{method:"PATCH",headers:{Authorization:`Bearer ${session.access_token}`,"Content-Type":"application/json"},body:JSON.stringify({unit:filters.unit,quoteId:quote.id,status,expectedStatus:quote.contactStatus,action})});
+   const result=await response.json();if(!response.ok)throw Error(result.error||"Falha ao registrar contato.");
+   setQuotes(old=>old.map(q=>q.id===quote.id?{...q,contactStatus:status}:q));
+   setNotice(action==="whatsapp_open_requested"?"Abertura do WhatsApp solicitada e registrada. Confirme o resultado do contato após conversar.":"Acompanhamento salvo.");
+  }catch(e){setNotice(e instanceof Error?e.message:"Não foi possível registrar o contato.")}finally{savingRef.current=false;setSaving(null)}
+ }
+ function whatsapp(quote:Quote){
+  if(!quote.phone||quote.contactBlocked||savingRef.current)return;
+  const phone=quote.phone.length<=11?"55"+quote.phone:quote.phone;
+  const message="Olá! Aqui é da Rede Mais Saúde. Gostaríamos de saber se deseja ajuda para dar continuidade ao seu orçamento. Podemos conversar?";
+  window.open("https://wa.me/"+phone+"?text="+encodeURIComponent(message),"_blank","noopener,noreferrer");
+  void record(quote,quote.contactStatus,"whatsapp_open_requested");
+ }
+ const visible=quotes.filter(q=>(q.patientName+" "+q.code).toLocaleLowerCase("pt-BR").includes(search.toLocaleLowerCase("pt-BR")));
+ const pages=Math.max(1,Math.ceil(total/6));
+ return <>
+  <div className="heading-row"><div><div className="eyebrow">RECUPERAÇÃO DE ORÇAMENTOS</div><h1>Orçamentos em aberto</h1><p className="page-description">Acompanhe os orçamentos do DrClick e organize os contatos para recuperar essas oportunidades.</p></div></div>
+  <form className="filter-bar quotes-filters" noValidate onSubmit={e=>{e.preventDefault();if(savingRef.current)return;if(!draft.unit||!draft.start||!draft.end||draft.start>draft.end){setError("Selecione a unidade e um período válido.");return}setSearch("");setPage(1);setFilters({...draft});setReload(v=>v+1)}}>
+   <label className="filter-select">Unidade<select value={draft.unit} onChange={e=>setDraft({...draft,unit:e.target.value})} disabled={Boolean(saving)}>{!units.length&&<option value="">Nenhuma unidade disponível</option>}{units.map(unit=><option key={unit}>{unit}</option>)}</select></label>
+   <DatePicker label="De" value={draft.start} max={draft.end} onChange={start=>setDraft({...draft,start})}/><DatePicker label="Até" value={draft.end} min={draft.start} onChange={end=>setDraft({...draft,end})}/>
+   <button className="primary-btn" disabled={loading||Boolean(saving)||!units.length}>{loading?"Consultando...":"Consultar orçamentos"}</button>
+  </form>
+  {notice&&<p className="notice" role="status">{notice}</p>}
+  {error&&<div className="notice" role="alert">{error}<button type="button" className="icon-button" onClick={()=>setReload(v=>v+1)}>Tentar novamente</button></div>}
+  <div className="metric-grid"><div className="metric-card"><span>Orçamentos em aberto no período</span><strong className="metric-value">{loading?"—":total}</strong><div className="metric-foot">{filters.unit||"Selecione uma unidade"}</div></div><div className="metric-card"><span>Recuperados nesta página</span><strong className="metric-value">{quotes.filter(q=>q.contactStatus==="recovered").length}</strong><div className="metric-foot">Resultado registrado pela equipe</div></div>{financial&&<div className="metric-card"><span>Valor dos orçamentos desta página</span><strong className="metric-value money-value">{quotes.reduce((sum,q)=>sum+(q.amount||0),0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</strong><div className="metric-foot">Não representa pagamento confirmado</div></div>}</div>
+  <section className="surface patient-panel" aria-busy={loading}><div className="patient-head"><div><span className="eyebrow">ACOMPANHAMENTO SEPARADO</span><h2>Lista de orçamentos</h2><p className="panel-description">Situação no DrClick: aberto. O resultado do contato é acompanhado separadamente.</p></div><div className="filter-search"><input ref={searchRef} aria-label="Buscar paciente ou código nesta página" placeholder="Buscar nesta página" value={search} onChange={e=>setSearch(e.target.value)}/>{search&&<button type="button" className="icon-button" aria-label="Limpar busca" onClick={()=>{setSearch("");searchRef.current?.focus()}}>×</button>}</div></div>
+   {loading?<p role="status" className="quotes-state">Carregando os orçamentos...</p>:error?<p className="quotes-state">Não foi possível carregar a lista. Tente novamente.</p>:<><div className="table-scroll"><table className="patient-table"><thead><tr><th>PACIENTE</th><th>ORÇAMENTO</th><th>CRIADO EM</th><th>ITENS</th>{financial&&<th>VALOR</th>}<th>CONTATO</th><th>AÇÃO</th></tr></thead><tbody>{visible.map(quote=><tr key={quote.id}><td><strong>{quote.patientName}</strong></td><td>{quote.code}</td><td>{new Date(quote.createdAt).toLocaleDateString("pt-BR",{timeZone:"America/Belem"})}</td><td>{quote.itemCount??"—"}</td>{financial&&<td>{quote.amount===undefined?"—":quote.amount.toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</td>}<td><select className={"status-select status-"+quote.contactStatus} aria-label={"Resultado do contato de "+quote.patientName} value={quote.contactStatus} disabled={Boolean(saving)} onChange={e=>void record(quote,e.target.value)}>{Object.entries(quoteContactStatuses).map(([value,label])=><option key={value} value={value}>{label}</option>)}</select></td><td><button className="whatsapp-btn" disabled={!quote.phone||quote.contactBlocked||Boolean(saving)} title={quote.contactBlocked?"Contato bloqueado por solicitação do paciente":!quote.phone?"Telefone não informado":undefined} onClick={()=>whatsapp(quote)}>WhatsApp</button></td></tr>)}</tbody></table></div>{!visible.length&&<div className="empty-state"><h3>{search?"Nenhum resultado nesta página":"Nenhum orçamento em aberto encontrado"}</h3><p>{search?"Limpe a busca ou consulte outra página.":"Escolha outra unidade ou amplie o período de consulta."}</p></div>}{excluded>0&&<p className="quotes-state" role="status">Alguns registros foram omitidos por estarem fora da unidade, fechados ou sem identificação válida.</p>}</>}
+   <div className="table-footer"><span>Página {page} de {pages} · {total} orçamentos no período</span><div className="quote-pagination"><button type="button" className="icon-button" disabled={loading||Boolean(saving)||page<=1} onClick={()=>{setSearch("");setPage(p=>p-1)}}>Anterior</button><button type="button" className="icon-button" disabled={loading||Boolean(saving)||Boolean(error)||page>=pages} onClick={()=>{setSearch("");setPage(p=>p+1)}}>Próxima</button></div></div>
+  </section>
+ </>;
+}

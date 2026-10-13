@@ -20,7 +20,7 @@ Configure `.env.local` com as variáveis abaixo, sem publicar valores:
 - `DRCLICK_CLINIC_ID` — fallback do conector.
 - `CRON_SECRET`
 
-Interface em `app/page.tsx`; conector em `lib/drclick.ts`; rotas em `app/api/`. Cron em `vercel.json`: 04:00 UTC (01:00 Belém). Conciliação exige janela completa de dez dias e correspondência única, com confirmação atômica e idempotente no banco. Administradores carregam valores pela RPC `appointment_financials`; operadores não recebem valores financeiros.
+Interface em `app/page.tsx`, com orçamentos em `app/quotes-panel.tsx`; conector em `lib/drclick.ts`; rotas em `app/api/`. Cron em `vercel.json`: 04:00 UTC (01:00 Belém). Importação e conciliação usam os dez dias anteriores a hoje; confirmação exige correspondência única e é atômica e idempotente no banco. Comparecimento no mesmo dia da clínica é permitido. Quatro status de atendimento e bloqueio de contato independente preservados da main atual. Administradores carregam valores pela RPC `appointment_financials`; operadores não recebem valores financeiros.
 
 A estrutura e as políticas do Supabase foram consultadas em modo somente leitura. Veja [a revisão do banco](docs/SUPABASE_REVISAO.md) e [o contrato implementado DrClick](docs/INTEGRACAO_DRCLICK.md). O schema completo ainda não é um ambiente local reproduzível; não aplicar SQL ao banco sem revisão.
 

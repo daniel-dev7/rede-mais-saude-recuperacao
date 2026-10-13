@@ -6,3 +6,6 @@ node_modules/
 exclusoes-recuperacao.patch
 test-results/
 playwright-report/
+.vercel/
+.tools/
+supabase/.temp/

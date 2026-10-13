@@ -1,38 +1,24 @@
----
-version: alpha
-name: Rede Mais Saúde — Central de Recuperação
-description: Painel interno de recuperação de pacientes, com identidade verde e tabelas operacionais.
-colors:
-  ink: "#172d35"
-  muted: "#82929b"
-  green: "#207e69"
-  border: "#e6edeb"
-  background: "#f6f8f9"
-typography:
-  sans:
-    fontFamily: '"DM Sans", Arial, sans-serif'
-  display:
-    fontFamily: '"Plus Jakarta Sans", sans-serif'
-omitted:
-  - section: rounded
-    reason: Raios existentes definidos por componente em app/globals.css.
-  - section: spacing
-    reason: Espaçamento existente definido por componente em app/globals.css.
-components:
-  button: {}
-  table: {}
-  filters: {}
----
+# Design da Central de Recuperação
 
-# Contexto visual e de produto
+## Contexto
+Aplicação de operação da Rede Mais Saúde em português brasileiro. Datas da operação usam America/Belem. A alteração de status mantém o layout existente de dashboard, filtros e tabela.
 
-Operadores e administradores da Rede Mais Saúde usam este painel para localizar faltosos, registrar contatos e acompanhar recuperação. Interface em português brasileiro; moeda BRL; datas operacionais em America/Belem. O registro é operacional, com navegação lateral, superfícies claras, destaque verde e tabelas densas. Preservar a identidade existente ao corrigir fluxos.
+## Identidade e fontes de estilo
+`app/globals.css` é a fonte dos tokens de cor, tipografia, espaçamento e estados visuais. Preservar DM Sans, Plus Jakarta Sans, barra lateral verde escura e superfícies claras. Esta alteração não redefine tokens.
 
-## Fonte dos tokens
-app/globals.css é a fonte canônica; este documento espelha os valores atuais, sem gerar CSS. Os tokens ink/muted/green/border/background correspondem a --ink/--muted/--green/--border/--bg em :root. DM Sans é usado em html/body; Plus Jakarta Sans em títulos e marca. Não foram alterados valores visuais nesta correção.
+## Status e interação
+`lib/appointment-status.ts` define os quatro status de atendimento: Pendente, Reagendado, Compareceu e Sem Resposta. Os seletores nativos existentes compartilham essa lista; o popup permanece sob controle do navegador. O funil conta cada status separadamente.
 
-## Comportamento
-Financeiro é exclusivo de administrador, carregado por appointment_financials. Operadores não recebem valores financeiros. Carregamento e erro devem ser visíveis; falha não deve manter resultados antigos como se fossem atuais. Preservar foco de teclado e rolagem horizontal dentro da tabela em telas estreitas. Não expor dados reais em testes ou capturas.
+Os cartões de análise mostram Reagendados e Compareceu separadamente, sem o indicador agregado de pacientes contatados. Reagendados conta somente `rescheduled`; Compareceu conta somente `attended`. A taxa geral de recuperação pode somar os dois e deve ser identificada como Recuperados.
 
-## Limite da revisão
-Esta etapa corrige dados e permissões. Não representa uma reformulação visual nem auditoria completa de acessibilidade de todos os fluxos administrativos.
+Recusa de contato é uma informação independente (`contact_blocked`), preservada pela migração dos status antigos. Ela bloqueia o botão de WhatsApp mesmo quando o status de atendimento muda. O histórico de contatos e os eventos de auditoria permanecem registrados.
+
+Atualizações usam comparação com o status carregado para detectar alterações concorrentes. Registros legados Contatado e Não deseja contato são exibidos como Pendente; a migração deve ser aplicada antes da publicação da interface.
+
+## Orçamentos em aberto
+A aba usa consulta ao vivo por unidade e período, com paginação de seis registros, independente de faltosos e seus indicadores. O período inicial inclui hoje e os nove dias anteriores, mas pode ser ampliado. Reutilizar DatePicker, tabelas, cartões e cores existentes. Os selects de unidade e contato são nativos; a geometria do popup é controlada pelo navegador.
+
+O acompanhamento do contato é separado do status aberto do DrClick: Pendente, Em contato, Sem Resposta e Recuperado. Abrir o WhatsApp registra somente a solicitação de abertura e não muda o resultado do contato. Valores são apresentados apenas ao administrador; operadores recebem somente campos operacionais. Não incluir CPF, endereço, data de nascimento ou observações na resposta do painel.
+
+## Verificação da retomada de 13/10
+Fluxo financeiro usa a RPC exclusiva de administrador; falha limpa resultados anteriores e apresenta uma mensagem para reaplicar filtros. A barra de filtros quebra em novas linhas no desktop quando faltar largura; a tabela mantém rolagem interna. Testes de navegador usam dados fictícios e cobrem administrador, operador, erro, vazio e tela estreita com teclado. Esta revisão preserva o visual atual, sem redefinir tokens.

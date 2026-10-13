@@ -1,9 +1,11 @@
 import {NextResponse} from "next/server";
 import {createClient} from "@supabase/supabase-js";
 import {prepareMissedAppointments} from "../../../../lib/drclick-records";
-import {attendanceMatches,readAllById,mapConcurrent,type MissedCandidate} from "../../../../lib/drclick-reconciliation";
+import {attendanceMatches,readAllById,type MissedCandidate} from "../../../../lib/drclick-reconciliation";
 import {attendanceDates} from "../../../../lib/drclick-validation";
-import {DRCLICK_CLINICS,fetchMissedAppointments,fetchAttendedAppointments,yesterdayBelem} from "../../../../lib/drclick";
+import {missedImportWindow} from "../../../../lib/import-window";
+import {saveMissedAppointments} from "../../../../lib/import-appointments";
+import {DRCLICK_CLINICS,fetchMissedAppointments,fetchAttendedAppointments} from "../../../../lib/drclick";
 
 export const runtime="nodejs";
 export const dynamic="force-dynamic";
@@ -22,22 +24,20 @@ export async function GET(request:Request){
  const {data:units,error:unitError}=await admin.from("clinic_units").select("id,name");
  if(unitError||!units)return json({error:"Falha ao carregar unidades"},502);
  const unitIds=new Map(units.map(u=>[u.name,u.id]));
- const date=yesterdayBelem();
+ const {startDate,endDate}=missedImportWindow();
+ const date=endDate;
  const results=await Promise.all(Object.entries(DRCLICK_CLINICS).map(async([name,clinicId])=>{
   let inserted=0;
   try{
    signal.throwIfAborted();
    const unitId=unitIds.get(name);if(!unitId)throw new Error("Unidade não mapeada");
-   const {records}=await fetchMissedAppointments(date,clinicId,signal);
+   const {records}=await fetchMissedAppointments(startDate,clinicId,endDate,signal);
    const {unique,eligible,rows}=prepareMissedAppointments(records,unitId,clinicId);
-   for(let i=0;i<rows.length;i+=100){
-    const {data,error}=await admin.from("missed_appointments").upsert(rows.slice(i,i+100),{onConflict:"external_id",ignoreDuplicates:true}).select("id");
-    if(error)throw new Error("Falha ao persistir registros");inserted+=(data||[]).length;
-   }
+   const saved=await saveMissedAppointments(admin,rows);inserted=saved.inserted;
    const {error}=await admin.from("audit_events").insert({action:`drclick_cron_import:${date}:${name}:inserted=${inserted}`});
    if(error)throw new Error("Falha ao registrar auditoria");
-   return {unit:name,received:records.length,unique:unique.size,eligible:eligible.length,skipped:unique.size-eligible.length,inserted};
-  }catch{return {unit:name,inserted,error:signal.aborted?"Prazo de execução excedido":"Falha na importação da unidade"}}
+   return {unit:name,received:records.length,unique:unique.size,eligible:eligible.length,skipped:unique.size-eligible.length,inserted,patientIdsUpdated:saved.patientIdsUpdated};
+  }catch{return {unit:name,partial:true,error:signal.aborted?"Prazo de execução excedido; alguns lotes podem ter sido salvos":"Falha na importação da unidade; alguns lotes podem ter sido salvos"}}
  }));
  const dates=attendanceDates(date);
  const attendance=await Promise.all(Object.entries(DRCLICK_CLINICS).map(async([name,clinicId])=>{
@@ -46,12 +46,7 @@ export async function GET(request:Request){
    signal.throwIfAborted();
    const unitId=unitIds.get(name);if(!unitId)throw new Error("Unidade não mapeada");
    // Do not reconcile a partial window: missing dates could hide ambiguous matches.
-   const days=await mapConcurrent(dates,2,async checkDate=>{
-    try{const {records}=await fetchAttendedAppointments(checkDate,clinicId,signal);return {date:checkDate,records}}
-    catch{return {date:checkDate,records:null}}
-   });
-   if(days.some(day=>day.records===null))return {unit:name,confirmed:0,error:"Janela de atendimentos incompleta",failedDates:days.filter(day=>day.records===null).map(day=>day.date)};
-   const records=days.flatMap(day=>day.records||[]);
+   const {records}=await fetchAttendedAppointments(startDate,clinicId,endDate,signal);
    const patientIds=[...new Set(records.map(r=>r.patient_id!))];
    const misses:MissedCandidate[]=[];
    for(let i=0;i<patientIds.length;i+=100){
@@ -75,7 +70,7 @@ export async function GET(request:Request){
     for(const row of used)usedIds.add(row.attended_external_id);
    }
    const matches=attendanceMatches(misses,records,unitId,usedIds);
-   for(const {miss,attended} of matches){
+   for(const {miss,attendance:attended} of matches){
     signal.throwIfAborted();
     // Existing service-role-only RPC locks the row, deduplicates attendance and audits atomically.
     const {data,error}=await admin.rpc("confirm_drclick_attendance",{p_missed_id:miss.id,p_unit_id:unitId,p_expected_status:miss.status,p_attended_external_id:attended.idagendamento,p_patient_id:attended.patient_id,p_attended_at:attended.scheduled_date,p_expected_specialty:miss.specialty});
@@ -88,5 +83,5 @@ export async function GET(request:Request){
  const confirmedTotal=attendance.reduce((sum,r)=>sum+r.confirmed,0);
  const {error:auditError}=await admin.from("audit_events").insert({action:`drclick_attendance_check:${date}:confirmed=${confirmedTotal}:errors=${errors.length}`});
  const failed=Boolean(auditError)||results.some(r=>"error" in r)||errors.length>0;
- return json({date,results,attendance,automaticSyncEnabled:true,success:!failed,...(auditError?{auditError:"Falha ao registrar resumo da conciliação"}:{})},failed?502:200);
+ return json({date,startDate,endDate,results,attendance,automaticSyncEnabled:true,success:!failed,...(auditError?{auditError:"Falha ao registrar resumo da conciliação"}:{})},failed?502:200);
 }

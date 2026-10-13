@@ -1,5 +1,7 @@
 # Retomada — 13/10/2026
 
+> Diagnóstico inicial do checkout e19a841. Os achados abaixo foram tratados ou reconciliados com a main atual. Consulte o estado final no fim deste documento.
+
 Os 22 arquivos excluídos foram recuperados do commit e19a841. Registro das exclusões preservado localmente em exclusoes-recuperacao.patch. Branch: diagnostico/retomada-2026-10-13.
 
 ## Arquitetura verificada no código
@@ -33,3 +35,25 @@ Ainda pendentes: ambiguidades entre múltiplas faltas/atendimentos na janela com
 
 ## Verificação local
 Dependências instaladas com npm, lockfile gerado. `npm.cmd run build` passou: compilação, verificação de tipos e geração de nove páginas. `git diff --check` passou. Não há script independente de lint ou testes. O build não comprova chamadas DrClick, políticas RLS, cron em produção nem fluxos com sessão real.
+
+## Estado final após integração remota
+- Nove commits remotos até 4d8e435 integrados, preservando orçamentos em aberto, quatro status, contact_blocked, recuperação no mesmo dia da clínica, importação dos dez dias anteriores e dependências atualizadas.
+- Endpoint /api/reports/appointmentbystatus confirmado pelo usuário e definido como padrão; autenticação e envelope reais ainda exigem homologação.
+- Importações usam prepareMissedAppointments/missedAppointmentRow e saveMissedAppointments, preservando status/históricos e preenchendo identidade ausente.
+- Conciliação por unidade, janela completa, correspondência recíproca única, rejeição de evidência duplicada conflitante, leitura de confirmações existentes e RPC transacional exclusiva de service role. Paginação por cursor até página vazia, inclusive sob limite do servidor abaixo do solicitado.
+- Cron com consulta por intervalo, timeout por chamada, orçamento interno de execução e relatório de falhas parciais. health propaga a sessão RLS e separa configuração de validação real.
+- Financeiro preservado via RPC de administrador; falha limpa resultados antigos. Filtros não extrapolam a largura no desktop.
+- Migrações e testes existentes da main foram preservados. RLS, grants, índices e funções Supabase inspecionados em consultas de metadados somente leitura; ver docs/SUPABASE_REVISAO.md.
+- Proposta inicial de ampliar status foi descartada ao confirmar que quatro status é uma mudança intencional da main. Nenhuma alteração SQL foi aplicada.
+
+## Limites da conclusão
+Correções e testes locais não equivalem a homologação real DrClick ou deployment. Não houve leitura de pacientes, sincronização real, mudança de políticas/configuração de produção, envio de mensagens ou publicação. A proteção contra senhas vazadas permanece um ajuste externo pendente. SQLs de teste de banco existentes destinam-se a ambiente de testes, não foram executados na produção.
+
+## Evidência final
+- `npm test`: testes de domínio herdados da main, validação da API, importação, conciliação, paginação e rotas com mocks.
+- `npm run test:browser`: cinco cenários passaram em Chrome, incluindo administrador, operador, erro, vazio e viewport de 390px com teclado; fotos contêm somente dados fictícios. A barra de filtros também foi inspecionada visualmente em desktop.
+- `npm run build` e `npm run typecheck`: passaram com Next.js 15.5.27 e os recursos da main atual.
+- `git diff --check`: passou; nenhum marcador de conflito restante nos arquivos.
+- Catálogo Supabase confirma ausência de acesso anon a pacientes, ausência de SELECT direto de valores para authenticated, edição limitada a status e RPC de confirmação exclusiva de service role.
+- Auditoria Python da skill frontend não pôde executar porque Python não está instalado. Não representa auditoria completa de acessibilidade. Foram feitas inspeção visual, verificação de tipos e testes de navegador do fluxo alterado.
+- No Windows, o servidor temporário dos testes precisou ser encerrado manualmente após os cinco testes concluírem; o runner então reportou exit code 0. Servidor não foi deixado ativo.

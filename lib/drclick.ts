@@ -1,6 +1,7 @@
 import "server-only";
 import {isCalendarDate,isUuid} from "./drclick-validation";
 import {parseAppointments} from "./drclick-records";
+import {isWithinMissedImportWindow} from "./import-window";
 
 /** Dr Click official missed-appointments API (integration guide v1.0). */
 export type DrClickAppointment={
@@ -46,13 +47,16 @@ export function drClickConfiguration(){
  const validPath=["/api/bots/appointmentbystatus","/api/reports/appointmentbystatus"].includes(path);
  return {base,path,configured:validBase&&validPath&&Boolean(process.env.DRCLICK_API_TOKEN||process.env.DRCLICK_API_KEY)};
 }
-async function fetchAppointments(date:string,clinicId:string|undefined,status:"faltou"|"atendido",signal?:AbortSignal):Promise<DrClickResult>{
+async function fetchAppointments(date:string,clinicId:string|undefined,status:"faltou"|"atendido",endDate:string,signal?:AbortSignal):Promise<DrClickResult>{
  if(!isCalendarDate(date))throw new Error("Data inválida");
+ if(!isCalendarDate(endDate)||endDate<date)throw new Error("Período inválido");
+ const now=new Date();
+ if(status==="faltou"&&(!isWithinMissedImportWindow(date,now)||!isWithinMissedImportWindow(endDate,now)))throw new Error("A busca de faltosos permite somente os 10 dias anteriores a hoje.");
  if(!isUuid(clinicId))throw new Error("Identificador de clínica DrClick inválido");
  const config=drClickConfiguration();
  if(!config.configured)throw new Error("Configuração DrClick incompleta ou inválida");
  const url=new URL(config.path,config.base);
- for(const [key,value] of Object.entries({idclinica:clinicId,status,start_date:date,end_date:date}))url.searchParams.set(key,value);
+ for(const [key,value] of Object.entries({idclinica:clinicId,status,start_date:date,end_date:endDate}))url.searchParams.set(key,value);
  const headers:HeadersInit={Accept:"application/json"};
  if(process.env.DRCLICK_API_TOKEN)headers.Authorization="Bearer "+process.env.DRCLICK_API_TOKEN;
  if(process.env.DRCLICK_API_KEY)headers["x-api-key"]=process.env.DRCLICK_API_KEY;
@@ -65,6 +69,6 @@ async function fetchAppointments(date:string,clinicId:string|undefined,status:"f
  try{payload=await res.json()}catch{throw new Error("Resposta DrClick não é JSON válido")}
  return {records:parseAppointments(payload,status,clinicId),rawShape:"data.analytic_results_appointments"};
 }
-export function fetchMissedAppointments(date:string,clinicId?:string,signal?:AbortSignal){return fetchAppointments(date,clinicId||process.env.DRCLICK_CLINIC_ID,"faltou",signal)}
-export function fetchAttendedAppointments(date:string,clinicId:string,signal?:AbortSignal){return fetchAppointments(date,clinicId,"atendido",signal)}
+export function fetchMissedAppointments(date:string,clinicId?:string,endDate=date,signal?:AbortSignal){return fetchAppointments(date,clinicId||process.env.DRCLICK_CLINIC_ID,"faltou",endDate,signal)}
+export function fetchAttendedAppointments(date:string,clinicId:string,endDate=date,signal?:AbortSignal){return fetchAppointments(date,clinicId,"atendido",endDate,signal)}
 export {isAllowedMissedService} from "./drclick-records";

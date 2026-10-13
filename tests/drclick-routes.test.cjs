@@ -25,9 +25,9 @@ function cronHarness({partial=false,ambiguous=false,rpcFailure=false,auditFailur
   if(miss.status!==args.p_expected_status||state.confirmations.some(c=>c.attended_external_id===args.p_attended_external_id))return {data:false,error:null};
   miss.status='attended';state.confirmations.push({missed_appointment_id:miss.id,attended_external_id:args.p_attended_external_id});return {data:true,error:null};
  }};
- const drclick={DRCLICK_CLINICS:{'Test clinic':clinicId},yesterdayBelem:()=> '2026-10-12',fetchMissedAppointments:async()=>({records:[]}),fetchAttendedAppointments:async date=>{
-  if(partial&&date==='2026-10-05')throw Error('fake unavailable');
-  return {records:date==='2026-10-10'?[{idagendamento:'attendance-1',status:'atendido',patient_id:patientId,category_name:'Consulta',scheduled_date:'2026-10-10T12:00:00Z'}]:[]};
+ const drclick={DRCLICK_CLINICS:{'Test clinic':clinicId},fetchMissedAppointments:async()=>({records:[]}),fetchAttendedAppointments:async()=>{
+  if(partial)throw Error('fake unavailable');
+  return {records:[{idagendamento:'attendance-1',status:'atendido',patient_id:patientId,category_name:'Consulta',scheduled_date:'2026-10-10T12:00:00Z'}]};
  }};
  const route=load('app/api/cron/drclick/route.ts',{'next/server':{NextResponse:response},'@supabase/supabase-js':{createClient:()=>client},'../../../../lib/drclick':drclick});
  const run=()=>route.GET(new Request('https://local.invalid/api/cron/drclick',{headers:{authorization:'Bearer test-secret'}}));
@@ -37,8 +37,8 @@ test('cron confirms through atomic RPC and re-execution does not confirm again',
  const {state,run}=cronHarness();const first=await run();assert.equal(first.status,200);assert.equal((await first.json()).attendance[0].confirmed,1);
  assert.equal((await run()).status,200);assert.equal(state.rpcCalls,1);assert.equal(state.confirmations.length,1);
 });
-test('cron refuses incomplete windows and reports failed dates',async()=>{
- const {state,run}=cronHarness({partial:true});const result=await run();assert.equal(result.status,502);assert.equal(state.rpcCalls,0);assert.deepEqual((await result.json()).attendance[0].failedDates,['2026-10-05']);
+test('cron refuses unavailable attendance windows',async()=>{
+ const {state,run}=cronHarness({partial:true});const result=await run();assert.equal(result.status,502);assert.equal(state.rpcCalls,0);assert.equal((await result.json()).attendance[0].confirmed,0);
 });
 test('cron skips ambiguous missed appointments',async()=>{
  const {state,run}=cronHarness({ambiguous:true});assert.equal((await run()).status,200);assert.equal(state.rpcCalls,0);

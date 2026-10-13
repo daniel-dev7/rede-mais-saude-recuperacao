@@ -1,20 +1,15 @@
 import type {DrClickAppointment} from "./drclick";
 import {isAppointmentDate,isUuid} from "./drclick-validation";
+import {missedAppointmentRow} from "./recovery";
 
-export function isAllowedMissedService(record:Pick<DrClickAppointment,"category_name"|"item_name">){
- const description=[record.category_name,record.item_name].filter(v=>typeof v==="string").join(" ").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
- return ["ultrassom","ultra som","ultrassonografia","consulta","tomografia"].some(term=>description.includes(term));
-}
+export {isAllowedMissedService} from "./recovery";
 
 /** Shared mapping for manual, historical and scheduled imports. No writes here. */
 export function prepareMissedAppointments(records:DrClickAppointment[],unitId:string,clinicId?:string){
  const unique=new Map<string,DrClickAppointment>();
  for(const record of records)if(typeof record.idagendamento==="string"&&record.idagendamento.trim()&&!unique.has(record.idagendamento))unique.set(record.idagendamento,record);
- const eligible=[...unique.values()].filter(r=>{
-  const phone=typeof r.patient_phone==="string"?r.patient_phone.replace(/\D/g,""):"";
-  return (!clinicId||!r.clinica?.idclinica||r.clinica.idclinica===clinicId)&&r.status==="faltou"&&Number.isFinite(Number(r.amount))&&Number(r.amount)>0&&isAllowedMissedService(r)&&typeof r.patient_name==="string"&&Boolean(r.patient_name.trim())&&[10,11,12,13].includes(phone.length)&&!/^0+$/.test(phone)&&isAppointmentDate(r.scheduled_date)&&[r.category_name,r.item_name].every(v=>v==null||typeof v==="string");
- });
- const rows=eligible.map(r=>({external_id:r.idagendamento,drclick_patient_id:isUuid(r.patient_id)?r.patient_id:null,unit_id:unitId,patient_name:r.patient_name!.trim(),patient_phone:r.patient_phone!.replace(/\D/g,""),specialty:(r.category_name?.trim()||r.item_name?.trim()||"Não informada"),appointment_at:r.scheduled_date,consultation_price:Number(r.amount),paid_amount:Number.isFinite(Number(r.amount_paid))?Math.max(0,Number(r.amount_paid)):0,status:"pending"}));
+ const eligible=[...unique.values()].filter(r=>(!clinicId||!r.clinica?.idclinica||r.clinica.idclinica===clinicId)&&[r.category_name,r.item_name].every(v=>v==null||typeof v==="string")&&missedAppointmentRow(r,unitId)!==null);
+ const rows=eligible.map(r=>missedAppointmentRow(r,unitId)!);
  return {unique,eligible,rows};
 }
 

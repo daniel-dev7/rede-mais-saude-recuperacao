@@ -18,7 +18,7 @@ Nunca prefixar com NEXT_PUBLIC_. Nunca salvar valores reais no GitHub.
 ## Operação implementada
 As três importações aplicam a mesma validação: consultas, ultrassonografias e tomografias, valor positivo finito, data e contato válidos, deduplicação por external_id e mapeamento de unidade. Upsert ignora registros existentes para preservar status e contatos. A importação manual e a carga histórica podem preencher identificadores de paciente ausentes sem substituir os já existentes.
 
-Cron: 04:00 UTC / 01:00 Belém; importa D-1. Consulta dez dias completos de atendidos, com duas consultas simultâneas por unidade. Só confirma correspondências únicas nos dois sentidos por paciente, unidade, procedimento e data posterior à falta. Janela incompleta bloqueia a conciliação daquela unidade. Consultas ao banco usam paginação por cursor.
+Cron: 04:00 UTC / 01:00 Belém; importa os dez dias anteriores a hoje, recuperando execuções perdidas. Consulta a mesma janela completa de atendidos em uma chamada por unidade. Só confirma correspondências únicas nos dois sentidos por paciente, unidade e procedimento, no mesmo dia da clínica ou depois da falta (America/Belem). Falha na consulta da janela bloqueia a conciliação daquela unidade. Consultas ao banco usam paginação por cursor, inclusive quando o servidor limita a página abaixo de 500 registros.
 
 Confirmação usa `public.confirm_drclick_attendance`, verificada no Supabase: bloqueio da falta, checagem de estado esperado, reserva única de atendimento por unidade e auditoria na mesma transação. RPC exclusiva de service role. Prazo do cron: 300 segundos, orçamento interno de 280 segundos e timeout de 20 segundos por chamada. Falhas retornam HTTP 502 com contagens parciais, sem dados de pacientes. O suporte do deploy a 300 segundos deve ser verificado antes de publicar.
 
@@ -27,7 +27,7 @@ Confirmação usa `public.confirm_drclick_attendance`, verificada no Supabase: b
 2. Obter um exemplo de resposta anonimizado, para mapear ID do agendamento, unidade, nome, telefone, especialidade, data e valor.
 3. Testar em homologação preview autenticado e reexecução idempotente com dados fictícios, depois conciliação completa e falhas parciais.
 4. Conferir configuração efetiva, duração permitida e logs do cron na Vercel.
-5. Revisar a proposta SQL em docs/sql/REVISAR_status_faltosos.sql: o banco tem uma restrição de quatro status que conflita com os seis status do painel. Não foi aplicada.
+5. Preservar os quatro status da main atual e a informação independente contact_blocked. A restrição de banco foi confirmada como intencional; não precisa de alteração.
 6. Revisar a configuração de proteção contra senhas vazadas no Supabase. RLS e grants foram inspecionados sem leitura de pacientes; isso não substitui testes de sessão reais por perfil.
 
 ## Endpoint de diagnóstico
