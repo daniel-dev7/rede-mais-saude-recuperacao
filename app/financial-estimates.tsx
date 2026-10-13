@@ -25,6 +25,7 @@ export default function FinancialEstimates({client,unit,start,end,appointmentPot
  return <section className="surface insight-panel" aria-label="Estimativas de recuperação">
   <span className="eyebrow">EXCLUSIVO DO ADMINISTRADOR</span><h2>Estimativas de recuperação</h2>
   <p className="panel-description">Agendamentos e orçamentos da unidade e período selecionados. Valores estimados, sem confirmação de pagamento.</p>
+  <div className="metric-grid"><div className="metric-card"><span>Recuperação total estimada</span><strong className="metric-value money-value">{totals&&!loadingAppointments?money((Math.round(appointmentRecovered*100)+Math.round(totals.contactedAmount*100))/100):"—"}</strong><div className="metric-foot">Agendamentos trabalhados e orçamentos contatados · sem confirmação de pagamento</div></div></div>
   <h3>Recuperação de agendamentos</h3>
   <div className="metric-grid" aria-busy={loadingAppointments}>
    <div className="metric-card"><span>Potencial de recuperação de agendamentos</span><strong className="metric-value money-value">{loadingAppointments?"—":money(appointmentPotential)}</strong><div className="metric-foot">{loadingAppointments?"Carregando agendamentos":`${appointmentCount} agendamentos filtrados`}</div></div>

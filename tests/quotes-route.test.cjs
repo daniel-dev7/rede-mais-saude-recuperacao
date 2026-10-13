@@ -16,6 +16,8 @@ test('quotes route returns whole-period totals, recorded contact author and no f
     const q={select:()=>q,eq:(key,value)=>{if(key==='quote_id')id=value;return q},in:()=>q,order:()=>q,limit:()=>q,
      maybeSingle:async()=>({data:table==='operator_profiles'?{active:true,role}:table==='clinic_units'?{id:'unit-test'}:table==='operator_units'?{unit_id:'unit-test'}:table==='quote_contact_events'&&id===quoteId?{operator_id:'operator-test',created_at:'2026-10-13T12:00:00Z'}:null,error:null}),then:(resolve,reject)=>Promise.resolve(result()).then(resolve,reject)};
     return q;
+   },rpc:()=>{
+    let offset=0;const q={order:()=>q,range:(from)=>{offset=from;return q},then:(resolve,reject)=>Promise.resolve({data:offset===0?[{id:'event-test',quote_id:quoteId,action:'status_updated',status:'contacted',operator_name:'Operador fictício',created_at:'2026-10-13T12:00:00Z'}]:[],error:null}).then(resolve,reject)};return q;
    }};
    const route=load('app/api/quotes/route.ts',{'next/server':{NextResponse:{json:(body,options)=>Response.json(body,options)}},'@supabase/supabase-js':{createClient:()=>client},'../../../lib/drclick':{DRCLICK_CLINICS:{Test:clinic,Other:"00000000-0000-4000-8000-000000000004"}}});
    const response=await route.GET(new Request('https://local.invalid/api/quotes?unit='+selection+'&start=2026-10-01&end=2026-10-13&page=1',{headers:{authorization:'Bearer fake-session'}}));

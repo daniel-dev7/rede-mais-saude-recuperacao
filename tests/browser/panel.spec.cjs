@@ -18,6 +18,7 @@ async function setup(page,{role='admin',empty=false,financialFailure=false,delay
    if(delay)await new Promise(resolve=>setTimeout(resolve,300));
    return route.fulfill({json:empty?[]:[{id:appointmentId,patient_name:'Paciente fictício',patient_phone:'00000000001',specialty:'Consulta',appointment_at:date()+'T12:00:00Z',status:'pending',unit_id:'unit-test',clinic_units:{name:'Unidade fictícia'}}]});
   }
+  if(url.pathname.endsWith('/rpc/appointment_contact_history'))return route.fulfill({json:[]});
   if(url.pathname.endsWith('/rpc/appointment_financials')){
    calls.finance++;expect(role).toBe('admin');expect(route.request().postDataJSON().p_ids).toEqual([appointmentId]);
    return route.fulfill(financialFailure?{status:403,json:{message:'Denied',code:'42501'}}:{json:[{id:appointmentId,consultation_price:123,paid_amount:20}]});
@@ -28,24 +29,24 @@ async function setup(page,{role='admin',empty=false,financialFailure=false,delay
  await page.goto('/');return calls;
 }
 test('administrator loads financial values via the protected RPC',async({page})=>{
- const calls=await setup(page);await expect(page.getByText('Paciente fictício',{exact:true})).toBeVisible();
+ const calls=await setup(page);await expect(page.locator('.patient-table')).toHaveCount(0);await page.getByRole('button',{name:'Faltosos',exact:true}).click();await expect(page.getByText('Paciente fictício',{exact:true})).toBeVisible();
  await expect(page.getByRole('cell',{name:/123,00/})).toBeVisible();expect(calls.finance).toBe(1);
  await page.getByRole('button',{name:'Financeiro',exact:true}).click();await expect(page.getByText(/123,00/).first()).toBeVisible();
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBe(true);
  await page.screenshot({path:'test-results/painel-admin-ficticio.png',fullPage:true});
 });
 test('operator loads patients without requesting financial values',async({page})=>{
- const calls=await setup(page,{role:'operator'});await expect(page.getByText('Paciente fictício',{exact:true})).toBeVisible();expect(calls.finance).toBe(0);
+ const calls=await setup(page,{role:'operator'});await page.getByRole('button',{name:'Faltosos',exact:true}).click();await expect(page.getByText('Paciente fictício',{exact:true})).toBeVisible();expect(calls.finance).toBe(0);
  await expect(page.getByRole('columnheader',{name:'VALOR',exact:true})).toHaveCount(0);
 });
 test('financial failure shows a recoverable error and clears stale data',async({page})=>{
  await setup(page,{financialFailure:true});await expect(page.getByText('Não foi possível carregar os agendamentos e indicadores. Tente aplicar os filtros novamente.')).toBeVisible();await expect(page.getByText('Paciente fictício',{exact:true})).toHaveCount(0);
 });
 test('empty result does not request finances',async({page})=>{
- const calls=await setup(page,{empty:true});await expect(page.getByText('0 registros',{exact:true})).toBeVisible();expect(calls.finance).toBe(0);
+ const calls=await setup(page,{empty:true});await page.getByRole('button',{name:'Faltosos',exact:true}).click();await expect(page.getByText('0 registros',{exact:true})).toBeVisible();expect(calls.finance).toBe(0);
 });
 test('narrow viewport remains usable with keyboard and reduced motion',async({page})=>{
- await page.setViewportSize({width:390,height:844});await page.emulateMedia({reducedMotion:'reduce'});await setup(page,{role:'operator',delay:true});await expect(page.getByText('Paciente fictício',{exact:true})).toBeVisible();
+ await page.setViewportSize({width:390,height:844});await page.emulateMedia({reducedMotion:'reduce'});await setup(page,{role:'operator',delay:true});await page.getByRole('button',{name:'Abrir menu',exact:true}).click();await page.getByRole('button',{name:'Faltosos',exact:true}).click();await expect(page.getByText('Paciente fictício',{exact:true})).toBeVisible();
  await page.getByRole('combobox',{name:'Filtrar por status'}).focus();await page.keyboard.press('ArrowDown');await page.keyboard.press('Enter');await expect(page.getByRole('combobox',{name:'Filtrar por status'})).toBeFocused();
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBe(true);
  await page.screenshot({path:'test-results/painel-mobile-ficticio.png',fullPage:true});

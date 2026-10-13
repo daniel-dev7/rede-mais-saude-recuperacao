@@ -1,6 +1,7 @@
-export const quoteContactStatuses:Record<string,string>={pending:"Pendente",contacted:"Em Atendimento",no_response:"Sem Resposta",recovered:"Recuperados"};
-export const quoteStoredStatuses=["pending","contacted","no_response","recovered"];
-export type Quote={id:string;code:string;patientId:string|null;patientName:string;phone:string|null;createdAt:string;updatedAt?:string;itemCount:number|null;amount?:number;contactStatus:string;contactBlocked:boolean;category?:string;sourceOpen?:boolean;contactOperatorName?:string|null;contactedAt?:string|null;unitName?:string;unitId?:string};
+export const quoteContactStatuses:Record<string,string>={pending:"Pendente",contacted:"Em Atendimento",no_response:"Sem Resposta",recovered:"Recuperados",not_recovered:"Não Recuperados"};
+export const quoteStoredStatuses=["pending","contacted","no_response","recovered","not_recovered"];
+export type QuoteContact={id:string;quote_id:string;action:string;status:string;created_at:string;operator_name:string|null};
+export type Quote={id:string;code:string;patientId:string|null;patientName:string;phone:string|null;createdAt:string;updatedAt?:string;itemCount:number|null;amount?:number;contactStatus:string;contactBlocked:boolean;category?:string;sourceOpen?:boolean;contactOperatorName?:string|null;contactedAt?:string|null;unitName?:string;unitId?:string;contactHistory?:QuoteContact[]};
 const object=(v:unknown):v is Record<string,unknown>=>Boolean(v)&&typeof v==="object"&&!Array.isArray(v);
 const uuid=(v:unknown):v is string=>typeof v==="string"&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v);
 export function parseQuotePage(payload:unknown,clinicId:string,page:number,financial:boolean){

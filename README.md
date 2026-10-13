@@ -25,6 +25,8 @@ Interface em `app/page.tsx`, com orçamentos em `app/quotes-panel.tsx`; conector
 A estrutura e as políticas do Supabase foram consultadas em modo somente leitura. Veja [a revisão do banco](docs/SUPABASE_REVISAO.md) e [o contrato implementado DrClick](docs/INTEGRACAO_DRCLICK.md). O schema completo ainda não é um ambiente local reproduzível; não aplicar SQL ao banco sem revisão.
 
 ## Mensagens
+Consulte [a organização das abas e a autoria da recuperação](docs/REFORMULACAO_ABAS.md) para a divisão entre Dashboard, Faltosos, Contatos, Financeiro e Orçamentos. Essa reformulação depende da migração não destrutiva de histórico descrita no documento; aplicar e testar o banco antes de publicar a interface.
+
 O envio pelo WhatsApp Business será manual, via link pré-preenchido, sem integração com API de mensageria.
 
 ## Segurança
