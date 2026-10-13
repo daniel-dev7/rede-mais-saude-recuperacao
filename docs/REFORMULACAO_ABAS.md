@@ -24,13 +24,13 @@ As RPCs de histórico retornam nomes apenas vinculados a eventos de agendamentos
 3. Executar `tests/appointment-history-database.sql`, que usa somente fixtures fictícias e encerra com rollback. Não commitar as fixtures no banco.
 4. Após os testes do banco, publicar a interface pelo PR e conferir o deploy.
 
-Não publicar a interface antes da migração: a tela usa as novas RPCs e exibirá erro recuperável se elas não existirem. A migração appointment_contact_history foi aplicada com autorização. Os testes SQL da etapa de histórico passaram e o rollback das fixtures foi confirmado. O arquivo local foi alinhado ao timestamp registrado no Supabase. A migração adicional quote_kanban_status está pendente de autorização específica após rejeição da aprovação automática; os testes do novo status Não Recuperados só serão executados depois dessa aplicação.
+Não publicar a interface antes da migração: a tela usa as novas RPCs e exibirá erro recuperável se elas não existirem. A migração appointment_contact_history foi aplicada com autorização. Os testes SQL da etapa de histórico passaram e o rollback das fixtures foi confirmado. O arquivo local foi alinhado ao timestamp registrado no Supabase. A migração quote_kanban_status também foi autorizada e aplicada, registrada como 20261013175649_quote_kanban_status.sql. Os testes SQL completos passaram, incluindo Não Recuperados, autoria por operador e restrições de unidade, com rollback das fixtures.
 
 ## Pendências adaptadas à organização final
 
 MAC/Kanban é uma opção de visualização na aba Orçamentos, com os mesmos filtros, paginação, valores mínimos e histórico da lista. Os estados Pendente e Sem Resposta são preservados; Não Recuperados é acrescentado sem apagar eventos anteriores. Faixas Bronze/Prata/Ouro/Diamante são classificações visíveis apenas aos administradores. O quadro organiza os registros da página atual; os indicadores continuam abrangendo toda a seleção.
 
-Os rascunhos antigos de snapshots, janela D-2 e nova sincronização no cron foram substituídos pela consulta existente, sem habilitar importação adicional de pacientes ou excluir orçamentos válidos com base em data de atualização ainda não homologada. As condições de desconto dos rascunhos não são publicadas como política comercial. Essa adaptação mantém a solicitação mais recente como fonte de verdade. Os rascunhos locais serão preservados em stash antes de atualizar a cópia principal com a versão publicada.
+Os rascunhos antigos de snapshots, janela D-2 e nova sincronização no cron foram substituídos pela consulta existente, sem habilitar importação adicional de pacientes ou excluir orçamentos válidos com base em data de atualização ainda não homologada. As condições de desconto dos rascunhos não são publicadas como política comercial. Essa adaptação mantém a solicitação mais recente como fonte de verdade. Os rascunhos locais foram preservados em stash e a cópia principal foi atualizada com a versão do PR.
 
 ## Validação reproduzível
 
