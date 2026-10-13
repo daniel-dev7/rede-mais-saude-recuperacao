@@ -8,6 +8,8 @@ Registros existentes não são duplicados nem têm seu status ou histórico sobr
 
 Não é necessário abrir o sistema nem acionar a importação na gestão de usuários. O botão existente permite uma execução manual adicional.
 
+O comparecimento é comparado pela data no fuso America/Belem: no mesmo dia da falta conta mesmo em horário anterior, e em dias posteriores também. Atendimentos em dias anteriores à falta são excluídos. As verificações de paciente, unidade, procedimento e correspondência única continuam obrigatórias.
+
 Para executar em produção, a versão atualizada deve estar publicada na Vercel, com `CRON_SECRET`, `NEXT_PUBLIC_SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `DRCLICK_API_BASE_URL` e uma credencial DrClick (`DRCLICK_API_TOKEN` ou `DRCLICK_API_KEY`) configurados. O endpoint exige `Authorization: Bearer <CRON_SECRET>`.
 
 A configuração do cron no repositório não confirma sua execução em produção. Validar os logs e a resposta da rotina após a publicação; a resposta inclui `startDate`, `endDate`, os resultados por unidade e `success`.

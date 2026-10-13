@@ -22,13 +22,21 @@ export function missedAppointmentRow(record:DrClickAppointment,unitId:string){
 
 export type MissedAppointment={id:string;unit_id:string;drclick_patient_id:string|null;specialty:string;appointment_at:string;status:string};
 
+const clinicDayFormatter=new Intl.DateTimeFormat("en-CA",{timeZone:"America/Belem",year:"numeric",month:"2-digit",day:"2-digit"});
+export function attendanceOnOrAfterMiss(attendedAt:string,missedAt:string){
+ const attended=Date.parse(attendedAt),missed=Date.parse(missedAt);
+ if(!Number.isFinite(attended)||!Number.isFinite(missed))return false;
+ const day=(value:number)=>{const parts=clinicDayFormatter.formatToParts(new Date(value));return ["year","month","day"].map(type=>parts.find(p=>p.type===type)!.value).join("-")};
+ return day(attended)>=day(missed);
+}
+
 // Confirm only unambiguous one-to-one matches; historical reuse is prevented by the database ledger.
 export function attendanceMatches(misses:MissedAppointment[],records:DrClickAppointment[],unitId:string){
  const attended=[...new Map(records.map(r=>[r.idagendamento,r])).values()];
  const pairs:{miss:MissedAppointment;attendance:DrClickAppointment}[]=[];
  for(const miss of misses){
   if(miss.unit_id!==unitId||!validUuid(miss.drclick_patient_id))continue;
-  const candidates=attended.filter(r=>r.status==="atendido"&&validUuid(r.patient_id)&&r.patient_id.toLowerCase()===miss.drclick_patient_id!.toLowerCase()&&Date.parse(r.scheduled_date)>Date.parse(miss.appointment_at)&&[r.item_name,r.category_name].some(v=>v&&normalizeSpecialty(v)===normalizeSpecialty(miss.specialty)));
+  const candidates=attended.filter(r=>r.status==="atendido"&&validUuid(r.patient_id)&&r.patient_id.toLowerCase()===miss.drclick_patient_id!.toLowerCase()&&attendanceOnOrAfterMiss(r.scheduled_date,miss.appointment_at)&&[r.item_name,r.category_name].some(v=>v&&normalizeSpecialty(v)===normalizeSpecialty(miss.specialty)));
   if(candidates.length===1)pairs.push({miss,attendance:candidates[0]});
  }
  return pairs.filter(pair=>pair.miss.status!=="attended"&&pairs.filter(p=>p.attendance.idagendamento===pair.attendance.idagendamento).length===1);
