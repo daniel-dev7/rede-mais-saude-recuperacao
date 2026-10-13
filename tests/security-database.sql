@@ -57,7 +57,9 @@ reset role;
 
 set local role service_role;
 do $$ declare a boolean; begin
- a:=public.confirm_drclick_attendance((select miss1 from security_test_fixture),(select unit from security_test_fixture),'rescheduled','security-attendance',(select patient from security_test_fixture),'2026-10-02T12:00:00Z','Consulta Geral');
+ a:=public.confirm_drclick_attendance((select miss1 from security_test_fixture),(select unit from security_test_fixture),'rescheduled','security-attendance',(select patient from security_test_fixture),'2026-10-01T02:59:00Z','Consulta Geral');
+ assert not a;
+ a:=public.confirm_drclick_attendance((select miss1 from security_test_fixture),(select unit from security_test_fixture),'rescheduled','security-attendance',(select patient from security_test_fixture),'2026-10-01T11:00:00Z','Consulta Geral');
  assert a;
  a:=public.confirm_drclick_attendance((select miss1 from security_test_fixture),(select unit from security_test_fixture),'rescheduled','security-attendance',(select patient from security_test_fixture),'2026-10-02T12:00:00Z','Consulta Geral');
  assert not a;

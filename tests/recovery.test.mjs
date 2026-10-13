@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {attendanceMatches,missedAppointmentRow,normalizeSpecialty,validDate} from '../lib/recovery.ts';
+import {attendanceMatches,attendanceOnOrAfterMiss,missedAppointmentRow,normalizeSpecialty,validDate} from '../lib/recovery.ts';
 
 const patient='00000000-0000-4000-8000-000000000001';
 const unit='00000000-0000-4000-8000-000000000002';
@@ -28,9 +28,16 @@ test('rejects calendar dates that JavaScript would silently roll forward',()=>{
  assert.equal(validDate('2024-02-29'),true);
  assert.equal(validDate(null),false);
 });
-test('matches only a later attendance for the same patient, specialty and unit',()=>{
+test('matches attendance on or after the missed day for the same patient, specialty and unit',()=>{
  assert.equal(attendanceMatches([missed],[attended],unit).length,1);
  for(const change of [{unit_id:'other-unit'},{drclick_patient_id:'00000000-0000-4000-8000-000000000003'},{specialty:'Tomografia'},{appointment_at:'2026-10-03T12:00:00Z'},{status:'attended'}])assert.equal(attendanceMatches([{...missed,...change}],[attended],unit).length,0);
+});
+test('counts an earlier hour on the same clinic day, but excludes previous days',()=>{
+ assert.equal(attendanceMatches([missed],[{...attended,scheduled_date:'2026-10-01T11:00:00Z'}],unit).length,1);
+ assert.equal(attendanceOnOrAfterMiss('2026-10-01T12:00:00Z',missed.appointment_at),true);
+ assert.equal(attendanceOnOrAfterMiss('2026-09-30T23:00:00-03:00',missed.appointment_at),false);
+ assert.equal(attendanceOnOrAfterMiss('2026-10-02T00:01:00Z','2026-10-02T04:00:00Z'),false);
+ assert.equal(attendanceOnOrAfterMiss('bad',missed.appointment_at),false);
 });
 test('does not use one attendance for two missed appointments',()=>{
  assert.equal(attendanceMatches([missed,{...missed,id:'miss-2'}],[attended],unit).length,0);
