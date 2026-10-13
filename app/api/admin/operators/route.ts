@@ -9,6 +9,7 @@ async function authorized(req:NextRequest){
  const client=createClient(url,pub,{auth:{persistSession:false}});
  const {data:{user},error:authError}=await client.auth.getUser(bearer);
  if(authError||!user)return {error:NextResponse.json({error:"Sessão inválida."},{status:401})};
+ if(user.app_metadata?.must_change_password===true)return {error:NextResponse.json({error:"Redefina sua senha para continuar."},{status:403})};
  const admin=createClient(url,secret,{auth:{persistSession:false,autoRefreshToken:false}});
  const {data:profile}=await admin.from("operator_profiles").select("role,active").eq("user_id",user.id).maybeSingle();
  if(profile?.role!=="admin"||!profile.active)return {error:NextResponse.json({error:"Acesso restrito ao administrador."},{status:403})};
@@ -83,6 +84,7 @@ export async function POST(req:NextRequest){
  const client=createClient(url,pub,{auth:{persistSession:false}});
  const {data:{user},error:authError}=await client.auth.getUser(bearer);
  if(authError||!user)return NextResponse.json({error:"Sessão inválida."},{status:401});
+ if(user.app_metadata?.must_change_password===true)return NextResponse.json({error:"Redefina sua senha para continuar."},{status:403});
  const admin=createClient(url,secret,{auth:{persistSession:false,autoRefreshToken:false}});
  const {data:profile}=await admin.from("operator_profiles").select("role,active").eq("user_id",user.id).maybeSingle();
  if(profile?.role!=="admin"||!profile.active)return NextResponse.json({error:"Acesso restrito ao administrador."},{status:403});

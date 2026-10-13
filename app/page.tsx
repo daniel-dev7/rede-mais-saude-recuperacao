@@ -40,19 +40,26 @@ export default function Home(){
   try{
    const all:Appointment[]=[];
    const batchSize=500;
-   const columns=profile?.role==="admin"?"id,patient_name,patient_phone,specialty,appointment_at,status,unit_id,clinic_units(name),consultation_price,paid_amount":"id,patient_name,patient_phone,specialty,appointment_at,status,unit_id,clinic_units(name)";
+   const columns="id,patient_name,patient_phone,specialty,appointment_at,status,unit_id,clinic_units(name)";
    for(let offset=0;;offset+=batchSize){
-    let query=client!.from("missed_appointments").select(columns).order("appointment_at",{ascending:false}).range(offset,offset+batchSize-1);
+    let query=client!.from("missed_appointments").select(columns).order("appointment_at",{ascending:false}).order("id").range(offset,offset+batchSize-1);
     if(effectiveFrom)query=query.gte("appointment_at",effectiveFrom+"T00:00:00");
     if(effectiveTo){const next=new Date(effectiveTo+"T00:00:00Z");next.setUTCDate(next.getUTCDate()+1);query=query.lt("appointment_at",next.toISOString().slice(0,10)+"T00:00:00")}
     const {data,error}=await query;
     if(error)throw error;
     if(cancelled)return;
-    for(const item of data??[]){const r=item as unknown as Appointment;all.push({...r,clinic_units:Array.isArray(r.clinic_units)?(r.clinic_units[0]??null):r.clinic_units,consultation_price:r.consultation_price??0,paid_amount:r.paid_amount??0})}
+    const financials=new Map<string,{consultation_price:number;paid_amount:number}>();
+    if(profile?.role==="admin"&&data?.length){
+     const {data:values,error:financialError}=await client!.rpc("appointment_financials",{p_ids:data.map(item=>(item as unknown as Appointment).id)});
+     if(financialError)throw new Error("Não foi possível carregar os valores financeiros. Tente novamente.");
+     if(cancelled)return;
+     for(const value of values||[])financials.set(value.id,{consultation_price:Number(value.consultation_price),paid_amount:Number(value.paid_amount)});
+    }
+    for(const item of data??[]){const r=item as unknown as Appointment;all.push({...r,clinic_units:Array.isArray(r.clinic_units)?(r.clinic_units[0]??null):r.clinic_units,consultation_price:financials.get(r.id)?.consultation_price??0,paid_amount:financials.get(r.id)?.paid_amount??0})}
     if(!data||data.length<batchSize)break;
    }
    if(!cancelled)setRows(all);
-  }catch(err){if(!cancelled)setMessage(err instanceof Error?err.message:"Não foi possível carregar todos os agendamentos.")}
+  }catch{if(!cancelled){setRows([]);setMessage("Não foi possível carregar os agendamentos e indicadores. Tente aplicar os filtros novamente.")}}
   finally{if(!cancelled)setLoadingRecords(false)}
  }
  void loadAll();return()=>{cancelled=true}
