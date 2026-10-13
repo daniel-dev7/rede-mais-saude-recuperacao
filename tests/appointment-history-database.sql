@@ -1,4 +1,4 @@
--- Synthetic fixtures only. Run after the migration; all fixture changes roll back.
+-- Executar após a migração. Usa apenas dados fictícios e desfaz todas as alterações ao terminar.
 begin;
 create temp table activity_fixture as select gen_random_uuid() uid,gen_random_uuid() second_uid,gen_random_uuid() unit,gen_random_uuid() other_unit,gen_random_uuid() appointment,gen_random_uuid() other_appointment,gen_random_uuid() quote;
 grant select on activity_fixture to authenticated;

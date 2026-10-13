@@ -3,7 +3,7 @@ import {isCalendarDate,isUuid} from "./drclick-validation";
 import {parseAppointments} from "./drclick-records";
 import {isWithinMissedImportWindow} from "./import-window";
 
-/** Dr Click official missed-appointments API (integration guide v1.0). */
+/** API de faltosos do DrClick, conforme o guia de integração v1.0. */
 export type DrClickAppointment={
   idagendamento:string;
   status:string;
@@ -20,7 +20,7 @@ export type DrClickAppointment={
 };
 export type DrClickResult={records:DrClickAppointment[];rawShape:string};
 
-/** Clinic IDs observed in the DrClick scheduling system; verify acceptance by the missed-appointments API. */
+/** IDs das clínicas encontrados no agendamento do DrClick; falta confirmar se a API de faltosos aceita todos. */
 export const DRCLICK_CLINICS={
   "Almirante Barroso":"12706efb-9be9-47d6-a997-7a910c57ef4a",
   "Augusto Montenegro":"d24730aa-27e0-4666-9b1a-3cc220e2311b",

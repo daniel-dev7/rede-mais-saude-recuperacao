@@ -1,4 +1,4 @@
--- Compare clinic calendar days, allowing an earlier hour on the same day.
+-- Compara os dias no fuso da clínica, permitindo um horário anterior no mesmo dia.
 begin;
 create or replace function public.confirm_drclick_attendance(
  p_missed_id uuid,p_unit_id uuid,p_expected_status text,p_attended_external_id text,

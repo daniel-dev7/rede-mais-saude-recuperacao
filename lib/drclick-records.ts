@@ -4,7 +4,7 @@ import {missedAppointmentRow} from "./recovery";
 
 export {isAllowedMissedService} from "./recovery";
 
-/** Shared mapping for manual, historical and scheduled imports. No writes here. */
+/** Mapeamento usado nas importações manuais, históricas e agendadas. Não grava dados. */
 export function prepareMissedAppointments(records:DrClickAppointment[],unitId:string,clinicId?:string){
  const unique=new Map<string,DrClickAppointment>();
  for(const record of records)if(typeof record.idagendamento==="string"&&record.idagendamento.trim()&&!unique.has(record.idagendamento))unique.set(record.idagendamento,record);

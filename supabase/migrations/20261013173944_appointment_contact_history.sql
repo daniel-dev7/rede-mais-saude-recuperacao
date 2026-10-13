@@ -1,5 +1,5 @@
 begin;
--- No historical backfill: existing status alone does not prove a platform actor.
+-- Não atribui autoria retroativa: o status existente não comprova quem agiu pela plataforma.
 create function public.record_appointment_activity(p_appointment_id uuid,p_expected_status text,p_status text,p_action text)
 returns boolean language plpgsql security invoker set search_path='' as $$
 declare v_status text;v_unit uuid;v_outcome text;
@@ -19,7 +19,7 @@ end;$$;
 revoke all on function public.record_appointment_activity(uuid,text,text,text) from public,anon;
 grant execute on function public.record_appointment_activity(uuid,text,text,text) to authenticated;
 
--- Narrow name lookup: only names attached to contact events in accessible units.
+-- Retorna apenas nomes vinculados a eventos de contato em unidades autorizadas.
 create function private.appointment_contact_history(p_appointment_ids uuid[])
 returns table(id uuid,appointment_id uuid,outcome text,marker text,created_at timestamptz,operator_name text)
 language plpgsql stable security definer set search_path='' as $$

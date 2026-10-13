@@ -1,5 +1,5 @@
--- Run after the migration inside the same transaction, replacing its COMMIT with this script.
--- Uses synthetic fixtures only and ends with ROLLBACK. Never commit the test fixtures.
+-- Executar após a migração, na mesma transação, substituindo o COMMIT por este script.
+-- Usa apenas dados fictícios e termina com ROLLBACK. Não persistir os dados de teste.
 create temp table security_test_fixture as select gen_random_uuid() as uid,gen_random_uuid() as unit,gen_random_uuid() as patient,gen_random_uuid() as miss1,gen_random_uuid() as miss2;
 grant select on security_test_fixture to authenticated,service_role;
 insert into auth.users(id,aud,role,raw_app_meta_data) select uid,'authenticated','authenticated','{"must_change_password":false}'::jsonb from security_test_fixture;

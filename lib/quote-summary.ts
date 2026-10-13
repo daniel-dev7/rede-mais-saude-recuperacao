@@ -1,6 +1,6 @@
 import type {Quote} from "./quotes.ts";
 
-// Sum in cents to avoid accumulated floating-point errors in financial cards.
+// Soma em centavos para evitar erros de arredondamento nos indicadores financeiros.
 export function quoteSummary(quotes:Quote[],financial:boolean){
  const contacted=quotes.filter(q=>["contacted","no_response","recovered","not_recovered"].includes(q.contactStatus));
  const sum=(rows:Quote[])=>rows.reduce((total,q)=>total+Math.round((q.amount??0)*100),0)/100;

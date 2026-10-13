@@ -1,6 +1,6 @@
 export {attendanceMatches,type MissedAppointment as MissedCandidate} from "./recovery";
 
-/** Keyset pagination remains stable when statuses change during reconciliation. */
+/** Pagina pelo identificador para manter a ordem mesmo quando a conciliação altera os status. */
 export async function readAllById<T extends {id:string}>(read:(after:string|undefined,limit:number)=>Promise<T[]>,pageSize=500){
  const rows:T[]=[];let after:string|undefined;
  for(;;){
@@ -9,7 +9,7 @@ export async function readAllById<T extends {id:string}>(read:(after:string|unde
   const next=page[page.length-1].id;
   if(after!==undefined&&next<=after)throw new Error("Paginação sem progresso");
   rows.push(...page);after=next;
-  // A server-side cap can be lower than pageSize; keep going until empty.
+  // O servidor pode devolver menos itens que o solicitado. Continua até receber uma página vazia.
  }
  return rows;
 }
