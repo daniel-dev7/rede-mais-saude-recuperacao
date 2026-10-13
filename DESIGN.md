@@ -22,3 +22,6 @@ O acompanhamento do contato é separado do status aberto do DrClick: Pendente, E
 
 ## Verificação da retomada de 13/10
 Fluxo financeiro usa a RPC exclusiva de administrador; falha limpa resultados anteriores e apresenta uma mensagem para reaplicar filtros. A barra de filtros quebra em novas linhas no desktop quando faltar largura; a tabela mantém rolagem interna. Testes de navegador usam dados fictícios e cobrem administrador, operador, erro, vazio e tela estreita com teclado. Esta revisão preserva o visual atual, sem redefinir tokens.
+
+## Indicadores de orçamentos
+A lista aceita valor líquido a partir de R$ 300. Valor total soma todas as páginas da unidade e período. Valor recuperado total soma todos os orçamentos com contato registrado, conforme decisão do usuário; a legenda esclarece que não confirma pagamento. Valores restritos a administradores. Último contato registrado por mostra nome e data/hora, preservando RLS. Reutilizar cartões, tabela, DatePicker e tokens existentes. Falha de consulta limpa os totais; nunca apresentar totais parciais.
