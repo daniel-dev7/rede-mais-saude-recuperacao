@@ -28,7 +28,7 @@ export function attendanceMatches(misses:MissedAppointment[],records:DrClickAppo
  const pairs:{miss:MissedAppointment;attendance:DrClickAppointment}[]=[];
  for(const miss of misses){
   if(miss.unit_id!==unitId||!validUuid(miss.drclick_patient_id))continue;
-  const candidates=attended.filter(r=>r.status==="atendido"&&validUuid(r.patient_id)&&r.patient_id.toLowerCase()===miss.drclick_patient_id!.toLowerCase()&&Date.parse(r.scheduled_date)>Date.parse(miss.appointment_at)&&normalizeSpecialty(r.category_name||r.item_name||"")===normalizeSpecialty(miss.specialty));
+  const candidates=attended.filter(r=>r.status==="atendido"&&validUuid(r.patient_id)&&r.patient_id.toLowerCase()===miss.drclick_patient_id!.toLowerCase()&&Date.parse(r.scheduled_date)>Date.parse(miss.appointment_at)&&[r.item_name,r.category_name].some(v=>v&&normalizeSpecialty(v)===normalizeSpecialty(miss.specialty)));
   if(candidates.length===1)pairs.push({miss,attendance:candidates[0]});
  }
  return pairs.filter(pair=>pair.miss.status!=="attended"&&pairs.filter(p=>p.attendance.idagendamento===pair.attendance.idagendamento).length===1);

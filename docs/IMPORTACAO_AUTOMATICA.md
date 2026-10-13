@@ -4,7 +4,7 @@ O agendamento em `vercel.json` chama `/api/cron/drclick` diariamente às 04:00 U
 
 A cada execução, todas as unidades mapeadas são consultadas no DrClick com `start_date` igual a hoje menos 10 dias e `end_date` igual a ontem, no fuso `America/Belem`. A janela avança automaticamente e exclui hoje. A consulta usa um único intervalo por unidade, evitando dez chamadas por unidade.
 
-Registros existentes não são duplicados nem têm seu status ou histórico sobrescrito. IDs de pacientes ausentes podem ser preenchidos. Falhas por unidade são informadas na resposta HTTP, e a janela é consultada novamente na próxima execução. A confirmação de comparecimento continua consultando os atendimentos de ontem.
+Registros existentes não são duplicados nem têm seu status ou histórico sobrescrito. IDs de pacientes ausentes podem ser preenchidos. Falhas por unidade são informadas na resposta HTTP, e a janela é consultada novamente na próxima execução. A confirmação de comparecimento consulta os atendimentos da mesma janela de 10 dias, com correspondência única por paciente, unidade e procedimento e evidência persistida para impedir reutilização.
 
 Não é necessário abrir o sistema nem acionar a importação na gestão de usuários. O botão existente permite uma execução manual adicional.
 

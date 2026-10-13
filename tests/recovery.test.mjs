@@ -36,6 +36,9 @@ test('does not use one attendance for two missed appointments',()=>{
  assert.equal(attendanceMatches([missed,{...missed,id:'miss-2'}],[attended],unit).length,0);
  assert.equal(attendanceMatches([missed,{...missed,id:'miss-2',status:'attended'}],[attended],unit).length,0);
 });
+test('accepts a matching procedure even when the category is broader',()=>{
+ assert.equal(attendanceMatches([missed],[{...attended,category_name:'Consultas',item_name:'Consulta Geral'}],unit).length,1);
+});
 test('does not resolve multiple attendances ambiguously and deduplicates repeated API rows',()=>{
  assert.equal(attendanceMatches([missed],[attended,{...attended,idagendamento:'att-2'}],unit).length,0);
  assert.equal(attendanceMatches([missed],[attended,attended],unit).length,1);

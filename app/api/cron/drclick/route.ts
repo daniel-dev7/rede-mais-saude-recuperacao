@@ -38,13 +38,13 @@ export async function GET(request:Request){
    return {unit:name,received:records.length,unique:unique.size,eligible:eligible.length,skipped:unique.size-eligible.length,inserted,patientIdsUpdated};
   }catch(e){return {unit:name,error:e instanceof Error?e.message:"Erro desconhecido"}}
  }));
- // Reconcile yesterday's attended appointments without human approval.
+ // Recheck the same ten-day attendance window, including missed cron executions.
  // A patient match alone is insufficient: require a later appointment for the same procedure.
  const attendance=await Promise.all(Object.entries(DRCLICK_CLINICS).map(async([name,clinicId])=>{
   const unitId=unitIds.get(name);
   if(!unitId)return {unit:name,error:"Unidade não mapeada"};
   try{
-   const {records}=await fetchAttendedAppointments(date,clinicId);
+   const {records}=await fetchAttendedAppointments(startDate,clinicId,endDate);
    const patientIds=[...new Set(records.map(r=>r.patient_id).filter((id):id is string=>Boolean(id)))];
    if(!patientIds.length)return {unit:name,attended:records.length,confirmed:0};
    let confirmed=0;
@@ -65,6 +65,9 @@ export async function GET(request:Request){
    return {unit:name,attended:records.length,confirmed};
   }catch(e){return {unit:name,error:e instanceof Error?e.message:"Falha na validação de atendimentos"}}
  }));
- const failed=results.some(r=>"error" in r)||attendance.some(r=>"error" in r);
+ const errors=attendance.filter(r=>"error" in r);
+ const confirmedTotal=attendance.reduce((sum,r)=>sum+("confirmed" in r?(r.confirmed||0):0),0);
+ const {error:reconcileAuditError}=await admin.from("audit_events").insert({action:`drclick_attendance_check:${startDate}:${endDate}:confirmed=${confirmedTotal}:errors=${errors.length}`});
+ const failed=results.some(r=>"error" in r)||errors.length>0||Boolean(reconcileAuditError);
  return NextResponse.json({date,startDate,endDate,results,attendance,automaticSyncEnabled:true,success:!failed},{status:failed?502:200,headers:{"Cache-Control":"no-store"}});
 }

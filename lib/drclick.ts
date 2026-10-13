@@ -71,12 +71,12 @@ export async function fetchMissedAppointments(date:string,clinicId?:string,endDa
 }
 
 /** Detailed attended appointments only. Aggregated patient IDs are not proof of a matching procedure. */
-export async function fetchAttendedAppointments(date:string,clinicId:string):Promise<DrClickResult>{
- if(!validDate(date)||!validUuid(clinicId))throw new Error("Data ou clínica inválida");
+export async function fetchAttendedAppointments(date:string,clinicId:string,endDate=date):Promise<DrClickResult>{
+ if(!validDate(date)||!validDate(endDate)||endDate<date||!validUuid(clinicId))throw new Error("Data ou clínica inválida");
  const base=process.env.DRCLICK_API_BASE_URL,token=process.env.DRCLICK_API_TOKEN,apiKey=process.env.DRCLICK_API_KEY;
  if(!base||!/^https:\/\//i.test(base)||(!token&&!apiKey))throw new Error("Credenciais DrClick indisponíveis");
  const url=new URL("/api/bots/appointmentbystatus",base);
- for(const [k,v] of Object.entries({idclinica:clinicId,status:"atendido",start_date:date,end_date:date}))url.searchParams.set(k,v);
+ for(const [k,v] of Object.entries({idclinica:clinicId,status:"atendido",start_date:date,end_date:endDate}))url.searchParams.set(k,v);
  const headers:HeadersInit={Accept:"application/json"};
  if(token)headers.Authorization="Bearer "+token;
  if(apiKey)headers["x-api-key"]=apiKey;
