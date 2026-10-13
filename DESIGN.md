@@ -19,3 +19,6 @@ Atualizações usam comparação com o status carregado para detectar alteraçõ
 A aba usa consulta ao vivo por unidade e período, com paginação de seis registros, independente de faltosos e seus indicadores. O período inicial inclui hoje e os nove dias anteriores, mas pode ser ampliado. Reutilizar DatePicker, tabelas, cartões e cores existentes. Os selects de unidade e contato são nativos; a geometria do popup é controlada pelo navegador.
 
 O acompanhamento do contato é separado do status aberto do DrClick: Pendente, Em contato, Sem Resposta e Recuperado. Abrir o WhatsApp registra somente a solicitação de abertura e não muda o resultado do contato. Valores são apresentados apenas ao administrador; operadores recebem somente campos operacionais. Não incluir CPF, endereço, data de nascimento ou observações na resposta do painel.
+
+## Verificação da retomada de 13/10
+Fluxo financeiro usa a RPC exclusiva de administrador; falha limpa resultados anteriores e apresenta uma mensagem para reaplicar filtros. A barra de filtros quebra em novas linhas no desktop quando faltar largura; a tabela mantém rolagem interna. Testes de navegador usam dados fictícios e cobrem administrador, operador, erro, vazio e tela estreita com teclado. Esta revisão preserva o visual atual, sem redefinir tokens.

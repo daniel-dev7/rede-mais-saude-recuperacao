@@ -10,7 +10,7 @@ export function isAllowedMissedService(record:Pick<DrClickAppointment,"category_
 }
 
 export function missedAppointmentRow(record:DrClickAppointment,unitId:string){
- if(typeof record.idagendamento!=="string"||!record.idagendamento.trim()||record.status!=="faltou"||typeof record.patient_name!=="string"||!record.patient_name.trim()||typeof record.patient_phone!=="string"||typeof record.scheduled_date!=="string"||!Number.isFinite(Date.parse(record.scheduled_date)))return null;
+ if(typeof record.idagendamento!=="string"||!record.idagendamento.trim()||record.status!=="faltou"||typeof record.patient_name!=="string"||!record.patient_name.trim()||typeof record.patient_phone!=="string"||typeof record.scheduled_date!=="string"||!validDate(record.scheduled_date.slice(0,10))||!Number.isFinite(Date.parse(record.scheduled_date)))return null;
  const phone=record.patient_phone.replace(/\D/g,"");
  const amount=Number(record.amount);
  if(![10,11,12,13].includes(phone.length)||/^0+$/.test(phone)||!Number.isFinite(amount)||amount<=0||!isAllowedMissedService(record))return null;
@@ -31,13 +31,21 @@ export function attendanceOnOrAfterMiss(attendedAt:string,missedAt:string){
 }
 
 // Confirm only unambiguous one-to-one matches; historical reuse is prevented by the database ledger.
-export function attendanceMatches(misses:MissedAppointment[],records:DrClickAppointment[],unitId:string){
- const attended=[...new Map(records.map(r=>[r.idagendamento,r])).values()];
+export function attendanceMatches(misses:MissedAppointment[],records:DrClickAppointment[],unitId:string,usedIds:ReadonlySet<string>=new Set()){
+ const unique=new Map<string,DrClickAppointment>(),conflicts=new Set<string>();
+ for(const record of records){
+  const previous=unique.get(record.idagendamento);
+  if(previous&&["patient_id","scheduled_date","category_name","item_name"].some(key=>previous[key as keyof DrClickAppointment]!==record[key as keyof DrClickAppointment]))conflicts.add(record.idagendamento);
+  unique.set(record.idagendamento,record);
+ }
+ const attended=[...unique.values()].filter(r=>!conflicts.has(r.idagendamento));
  const pairs:{miss:MissedAppointment;attendance:DrClickAppointment}[]=[];
+ const reverse=new Map<string,Set<string>>();
  for(const miss of misses){
   if(miss.unit_id!==unitId||!validUuid(miss.drclick_patient_id))continue;
   const candidates=attended.filter(r=>r.status==="atendido"&&validUuid(r.patient_id)&&r.patient_id.toLowerCase()===miss.drclick_patient_id!.toLowerCase()&&attendanceOnOrAfterMiss(r.scheduled_date,miss.appointment_at)&&[r.item_name,r.category_name].some(v=>v&&normalizeSpecialty(v)===normalizeSpecialty(miss.specialty)));
+  for(const candidate of candidates){const ids=reverse.get(candidate.idagendamento)||new Set<string>();ids.add(miss.id);reverse.set(candidate.idagendamento,ids)}
   if(candidates.length===1)pairs.push({miss,attendance:candidates[0]});
  }
- return pairs.filter(pair=>pair.miss.status!=="attended"&&pairs.filter(p=>p.attendance.idagendamento===pair.attendance.idagendamento).length===1);
+ return pairs.filter(pair=>pair.miss.status!=="attended"&&!usedIds.has(pair.attendance.idagendamento)&&reverse.get(pair.attendance.idagendamento)?.size===1);
 }

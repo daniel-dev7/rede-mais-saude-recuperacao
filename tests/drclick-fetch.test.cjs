@@ -1,0 +1,20 @@
+const {test}=require('node:test');
+const assert=require('node:assert/strict');
+const {fetchMissedAppointments,fetchAttendedAppointments}=require('./helpers/load-ts.cjs')('lib/drclick.ts');
+const clinic='00000000-0000-4000-8000-000000000001';
+const date=require('./helpers/load-ts.cjs')('lib/import-window.ts').missedImportWindow().endDate;
+test('confirmed report endpoint sends expected query and authentication',async t=>{
+ Object.assign(process.env,{DRCLICK_API_BASE_URL:'https://drclick.invalid',DRCLICK_API_TOKEN:'fake-token'});delete process.env.DRCLICK_APPOINTMENTS_PATH;
+ const original=global.fetch;t.after(()=>{global.fetch=original});
+ global.fetch=async(url,init)=>{assert.equal(url.pathname,'/api/reports/appointmentbystatus');assert.equal(url.searchParams.get('idclinica'),clinic);assert.equal(url.searchParams.get('status'),'faltou');assert.equal(url.searchParams.get('start_date'),date);assert.equal(init.headers.Authorization,'Bearer fake-token');return Response.json({success:true,data:{analytic_results_appointments:[]}})};
+ assert.deepEqual((await fetchMissedAppointments(date,clinic)).records,[]);
+});
+test('invalid dates and clinic identifiers fail before network access',async t=>{
+ const original=global.fetch;t.after(()=>{global.fetch=original});global.fetch=async()=>{assert.fail('unexpected network')};
+ await assert.rejects(()=>fetchMissedAppointments('2026-02-30',clinic),/Data inválida/);
+ await assert.rejects(()=>fetchAttendedAppointments('2026-10-10','invalid'),/clínica/);
+});
+test('API errors, invalid JSON and aborts are sanitized',async t=>{
+ const original=global.fetch;t.after(()=>{global.fetch=original});
+ for(const response of [async()=>new Response('',{status:503}),async()=>new Response('not-json'),async()=>{throw Error('secret data should not appear')}]){global.fetch=response;await assert.rejects(()=>fetchMissedAppointments(date,clinic),error=>!error.message.includes('secret data'))}
+});

@@ -62,7 +62,7 @@ export default function Home(){
     if(!data||data.length<batchSize)break;
    }
    if(!cancelled)setRows(all);
-  }catch(err){if(!cancelled)setMessage(err instanceof Error?err.message:"Não foi possível carregar todos os agendamentos.")}
+  }catch{if(!cancelled){setRows([]);setMessage("Não foi possível carregar os agendamentos e indicadores. Tente aplicar os filtros novamente.")}}
   finally{if(!cancelled)setLoadingRecords(false)}
  }
  void loadAll();return()=>{cancelled=true}

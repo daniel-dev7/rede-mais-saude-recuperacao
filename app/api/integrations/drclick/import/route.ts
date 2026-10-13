@@ -1,11 +1,13 @@
+import {prepareMissedAppointments} from "../../../../../lib/drclick-records";
 import {NextResponse} from "next/server";
-import {isWithinMissedImportWindow} from "../../../../../lib/import-window";
 import {createClient} from "@supabase/supabase-js";
 import {DRCLICK_CLINICS,fetchMissedAppointments,yesterdayBelem} from "../../../../../lib/drclick";
-import {missedAppointmentRow,validDate} from "../../../../../lib/recovery";
+import {isCalendarDate} from "../../../../../lib/drclick-validation";
+import {isWithinMissedImportWindow} from "../../../../../lib/import-window";
 import {saveMissedAppointments} from "../../../../../lib/import-appointments";
 export const runtime="nodejs";
 export const dynamic="force-dynamic";
+export const maxDuration=300;
 
 const json=(body:unknown,status=200)=>NextResponse.json(body,{status,headers:{"Cache-Control":"no-store"}});
 export async function POST(request:Request){
@@ -16,14 +18,15 @@ export async function POST(request:Request){
  const client=createClient(url,key,{global:{headers:{Authorization:`Bearer ${token}`}}});
  const {data:{user},error:authError}=await client.auth.getUser(token);
  if(authError||!user)return json({error:"Não autorizado"},401);
- if(user.app_metadata?.must_change_password===true)return json({error:"Troque a senha provisória antes de continuar."},403);
+ if(user.app_metadata?.must_change_password===true)return json({error:"Redefina sua senha para continuar"},403);
  const {data:profile,error:profileError}=await client.from("operator_profiles").select("role,active").eq("user_id",user.id).maybeSingle();
  if(profileError||!profile?.active||profile.role!=="admin")return json({error:"Acesso negado"},403);
  let body:{date?:unknown;commit?:unknown;clinic?:unknown};
  try{body=await request.json()}catch{return json({error:"JSON inválido"},400)}
- if(!body||typeof body!=="object"||Array.isArray(body))return json({error:"Dados inválidos"},400);
+ if(!body||typeof body!=="object"||Array.isArray(body))return json({error:"JSON inválido"},400);
+ if(body.date!==undefined&&typeof body.date!=="string")return json({error:"Data inválida"},400);
  const date=typeof body.date==="string"?body.date:yesterdayBelem();
- if(!validDate(date))return json({error:"Data inválida"},400);
+ if(!isCalendarDate(date))return json({error:"Data inválida"},400);
  if(!isWithinMissedImportWindow(date))return json({error:"A busca de faltosos permite somente os 10 dias anteriores a hoje."},400);
  if(body.commit!==undefined&&typeof body.commit!=="boolean")return json({error:"commit inválido"},400);
  const commit=body.commit===true;
@@ -33,26 +36,22 @@ export async function POST(request:Request){
  const {data:units,error:unitsError}=await client.from("clinic_units").select("id,name");
  if(unitsError)return json({error:"Não foi possível consultar unidades"},502);
  const unitMap=new Map((units||[]).map(u=>[u.name,u.id]));
- const summaries:Record<string,unknown>[]=[];
+ const summaries:{unit:string;error?:string;[key:string]:unknown}[]=[];
  for(const [name,clinicId] of clinics){
   const unitId=unitMap.get(name);
   if(!unitId){summaries.push({unit:name,error:"Unidade sem correspondência no Supabase"});continue}
   try{
    const response=await fetchMissedAppointments(date,clinicId);
-   const unique=new Map<string,(typeof response.records)[number]>();
-   for(const record of response.records){
-    if(record.idagendamento&&!unique.has(record.idagendamento))unique.set(record.idagendamento,record);
-   }
-   const eligible=Array.from(unique.values()).map(r=>missedAppointmentRow(r,unitId)).filter(r=>r!==null);
+   const {unique,eligible,rows:records}=prepareMissedAppointments(response.records,unitId,clinicId);
    const skipped=unique.size-eligible.length;
    if(!commit){summaries.push({unit:name,raw:response.records.length,unique:unique.size,eligible:eligible.length,skipped,mode:"preview"});continue}
    const admin=createClient(url,process.env.SUPABASE_SERVICE_ROLE_KEY!,{auth:{autoRefreshToken:false,persistSession:false}});
-   const {inserted,patientIdsUpdated}=await saveMissedAppointments(admin,eligible);
+   const {inserted,patientIdsUpdated}=await saveMissedAppointments(admin,records);
    const {error:auditError}=await admin.from("audit_events").insert({operator_id:user.id,action:`drclick_manual_import:${date}:${name}:inserted=${inserted}`});
-   if(auditError){summaries.push({unit:name,inserted,patientIdsUpdated,error:"Registros salvos, mas houve falha ao registrar auditoria."});continue}
+   if(auditError)throw new Error("Falha ao registrar auditoria");
    summaries.push({unit:name,raw:response.records.length,unique:unique.size,eligible:eligible.length,skipped,inserted,patientIdsUpdated,mode:"import"});
   }catch(e){summaries.push({unit:name,error:e instanceof Error?e.message:"Falha na consulta"})}
  }
- const failed=summaries.some(summary=>"error" in summary);
- return json({date,commit,units:summaries,automaticSyncEnabled:false,success:!failed},failed?502:200);
+ const success=summaries.every(s=>!s.error);
+ return json({date,commit,units:summaries,success,automaticSyncConfigured:Boolean(process.env.CRON_SECRET&&process.env.SUPABASE_SERVICE_ROLE_KEY)},success?200:502);
 }

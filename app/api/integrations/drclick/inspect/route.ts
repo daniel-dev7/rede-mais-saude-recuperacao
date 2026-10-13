@@ -1,7 +1,7 @@
 import {NextResponse} from "next/server";
 import {isWithinMissedImportWindow} from "../../../../../lib/import-window";
 import {createClient} from "@supabase/supabase-js";
-import {fetchMissedAppointments,yesterdayBelem,DRCLICK_CLINICS,DRCLICK_CLINIC_IDS} from "../../../../../lib/drclick";
+import {fetchMissedAppointments,yesterdayBelem,DRCLICK_CLINICS,DRCLICK_CLINIC_IDS,drClickConfiguration} from "../../../../../lib/drclick";
 export const runtime="nodejs";
 export const dynamic="force-dynamic";
 function shape(value:unknown):string{
@@ -35,6 +35,6 @@ export async function POST(request:Request){
   const result=await fetchMissedAppointments(date,clinicId);
   const first=result.records.find(x=>x&&typeof x==="object"&&!Array.isArray(x));
   const fields=first?Object.entries(first as Record<string,unknown>).map(([name,value])=>({name,type:shape(value)})):[];
-  return NextResponse.json({date,clinicId,count:result.records.length,container:result.rawShape,fields,importEnabled:false},{headers:{"Cache-Control":"no-store"}});
+  return NextResponse.json({date,clinicId,count:result.records.length,container:result.rawShape,fields,mode:"inspection",importEnabled:drClickConfiguration().configured&&Boolean(process.env.SUPABASE_SERVICE_ROLE_KEY)},{headers:{"Cache-Control":"no-store"}});
  }catch(error){return NextResponse.json({error:error instanceof Error?error.message:"Falha na consulta"},{status:502,headers:{"Cache-Control":"no-store"}})}
 }

@@ -2,11 +2,12 @@ import {NextRequest,NextResponse} from "next/server";
 import {isWithinMissedImportWindow} from "../../../../lib/import-window";
 import {createClient} from "@supabase/supabase-js";
 import {DRCLICK_CLINICS,fetchMissedAppointments} from "../../../../lib/drclick";
-import {missedAppointmentRow,validDate} from "../../../../lib/recovery";
+import {validDate} from "../../../../lib/recovery";
+import {prepareMissedAppointments} from "../../../../lib/drclick-records";
 import {saveMissedAppointments} from "../../../../lib/import-appointments";
 export const runtime="nodejs";
 export const dynamic="force-dynamic";
-export const maxDuration=60;
+export const maxDuration=300;
 const FOUNDER="bfdcf3a9-331f-4541-a5d5-94026aef5b6c";
 export async function POST(req:NextRequest){
  const url=process.env.NEXT_PUBLIC_SUPABASE_URL,pub=process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,secret=process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -30,8 +31,7 @@ export async function POST(req:NextRequest){
   const unitId=unitIds.get(name);if(!unitId)return {unit:name,error:"Unidade não mapeada"};
   try{
    const {records}=await fetchMissedAppointments(date,clinicId);
-   const unique=new Map(records.map(r=>[r.idagendamento,r]));
-   const eligible=[...unique.values()].map(r=>missedAppointmentRow(r,unitId)).filter(r=>r!==null);
+   const {unique,rows:eligible}=prepareMissedAppointments(records,unitId,clinicId);
    const {inserted,patientIdsUpdated}=await saveMissedAppointments(admin,eligible);
    const {error:auditError}=await admin.from("audit_events").insert({operator_id:user.id,action:`drclick_backfill:${date}:${name}:inserted=${inserted}`});
    if(auditError)return {unit:name,inserted,patientIdsUpdated,error:"Registros salvos, mas houve falha ao registrar auditoria."};
