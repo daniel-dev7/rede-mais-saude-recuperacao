@@ -4,6 +4,15 @@ const {fetchMissedAppointments,fetchAttendedAppointments}=require('./helpers/loa
 const clinic='00000000-0000-4000-8000-000000000001';
 const date=require('./helpers/load-ts.cjs')('lib/import-window.ts').missedImportWindow().endDate;
 
+test('report response with a different container produces validated importable appointments',async t=>{
+ Object.assign(process.env,{DRCLICK_API_BASE_URL:'https://drclick.invalid',DRCLICK_API_TOKEN:'fake-token'});
+ const original=global.fetch;t.after(()=>global.fetch=original);
+ const record={idagendamento:'synthetic-appointment',status:'faltou',scheduled_date:date+'T12:00:00Z',patient_name:'Paciente fictício',patient_phone:'00000000001',category_name:'Consulta',amount:100};
+ global.fetch=async()=>Response.json({success:true,data:{report:{appointments:[record]},summary:{total:1}}});
+ const result=await fetchMissedAppointments(date,clinic);assert.equal(result.rawShape,'data.report.appointments');
+ const {prepareMissedAppointments}=require('./helpers/load-ts.cjs')('lib/drclick-records.ts');assert.equal(prepareMissedAppointments(result.records,'synthetic-unit',clinic).rows.length,1);
+});
+
 test('retries a temporary upstream failure but never retries rejected credentials',async t=>{
  Object.assign(process.env,{DRCLICK_API_BASE_URL:'https://drclick.invalid',DRCLICK_API_TOKEN:'fake-token'});
  const original=global.fetch;t.after(()=>global.fetch=original);let calls=0;
