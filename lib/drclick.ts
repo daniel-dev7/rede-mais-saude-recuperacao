@@ -1,7 +1,7 @@
 import "server-only";
 import {setTimeout as delay} from "node:timers/promises";
 import {isCalendarDate,isUuid} from "./drclick-validation";
-import {parseAppointments} from "./drclick-records";
+import {parseAppointmentResult} from "./drclick-records";
 import {isWithinMissedImportWindow} from "./import-window";
 
 /** API de faltosos do DrClick, conforme o guia de integração v1.0. */
@@ -75,7 +75,7 @@ async function fetchAppointments(date:string,clinicId:string|undefined,status:"f
  if(!res?.ok)throw new Error("Falha ou timeout na consulta DrClick");
  let payload:unknown;
  try{payload=await res.json()}catch{throw new Error("Resposta DrClick não é JSON válido")}
- return {records:parseAppointments(payload,status,clinicId),rawShape:"data.analytic_results_appointments"};
+ return parseAppointmentResult(payload,status,clinicId);
 }
 export function fetchMissedAppointments(date:string,clinicId?:string,endDate=date,signal?:AbortSignal){return fetchAppointments(date,clinicId||process.env.DRCLICK_CLINIC_ID,"faltou",endDate,signal)}
 export function fetchAttendedAppointments(date:string,clinicId:string,endDate=date,signal?:AbortSignal){return fetchAppointments(date,clinicId,"atendido",endDate,signal)}
