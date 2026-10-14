@@ -66,13 +66,13 @@ async function fetchAppointments(date:string,clinicId:string|undefined,status:"f
   signal?.throwIfAborted();
   const timeout=AbortSignal.timeout(20000);
   try{res=await fetch(url,{headers,cache:"no-store",signal:signal?AbortSignal.any([timeout,signal]):timeout})}
-  catch{if(attempt===1||signal?.aborted)throw new Error("Falha ou timeout na consulta DrClick");await delay(500,undefined,{signal});continue}
+  catch{if(attempt===1||signal?.aborted)throw new Error("Falha ou tempo limite excedido na consulta DrClick");await delay(500,undefined,{signal});continue}
   if(res.ok)break;
   if(attempt===1||![429,502,503,504].includes(res.status))throw new Error("DrClick retornou HTTP "+res.status);
   const retryAfter=Number(res.headers.get("retry-after"));
   await delay(Number.isFinite(retryAfter)&&retryAfter>0?Math.min(2000,retryAfter*1000):500,undefined,{signal});
  }
- if(!res?.ok)throw new Error("Falha ou timeout na consulta DrClick");
+ if(!res?.ok)throw new Error("Falha ou tempo limite excedido na consulta DrClick");
  let payload:unknown;
  try{payload=await res.json()}catch{throw new Error("Resposta DrClick não é JSON válido")}
  return parseAppointmentResult(payload,status,clinicId);

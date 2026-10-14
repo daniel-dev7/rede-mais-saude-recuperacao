@@ -18,5 +18,5 @@ export async function finishPasswordChange(client:SupabaseClient,password:string
   onSaved();
  }
  const {error}=await client.auth.signOut();
- if(error)throw Error("Sua senha foi atualizada, mas não foi possível encerrar a sessão. Clique em Sair e voltar ao login para tentar novamente.");
+ if(error)throw Error("Sua senha foi atualizada, mas não foi possível encerrar a sessão. Clique em Sair e voltar à tela de acesso para tentar novamente.");
 }

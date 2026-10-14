@@ -22,7 +22,7 @@ As três importações aplicam a mesma validação: consultas, ultrassonografias
 
 Cron: 04:00 UTC / 01:00 Belém; importa os dez dias anteriores a hoje, recuperando execuções perdidas. Consulta a mesma janela completa de atendidos em uma chamada por unidade. Só confirma correspondências únicas nos dois sentidos por paciente, unidade e procedimento, no mesmo dia da clínica ou depois da falta (America/Belem). Falha na consulta da janela bloqueia a conciliação daquela unidade. Consultas ao banco usam paginação por cursor, inclusive quando o servidor limita a página abaixo de 500 registros.
 
-Confirmação usa `public.confirm_drclick_attendance`, verificada no Supabase: bloqueio da falta, checagem de estado esperado, reserva única de atendimento por unidade e auditoria na mesma transação. RPC exclusiva de service role. Prazo do cron: 300 segundos, orçamento interno de 280 segundos e timeout de 20 segundos por chamada. Falhas retornam HTTP 502 com contagens parciais, sem dados de pacientes. O suporte do deploy a 300 segundos deve ser verificado antes de publicar.
+Confirmação usa `public.confirm_drclick_attendance`, verificada no Supabase: bloqueio da falta, checagem de estado esperado, reserva única de atendimento por unidade e auditoria na mesma transação. RPC exclusiva de service role. Prazo do cron: 300 segundos, orçamento interno de 280 segundos e tempo limite de 20 segundos por chamada. Falhas retornam HTTP 502 com contagens parciais, sem dados de pacientes. O suporte do implantação a 300 segundos deve ser verificado antes de publicar.
 
 ## Antes de homologar
 1. Confirmar o mecanismo de autenticação, permissões e política de acesso à API.

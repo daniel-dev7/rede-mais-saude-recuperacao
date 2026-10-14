@@ -57,7 +57,7 @@ const base=process.env.TEST_BASE_URL||'http://127.0.0.1:3117';
   await navigate('Orçamentos em aberto');await page.getByText('ORC-FICTICIO',{exact:true}).waitFor();await page.getByText('Operador de orçamento',{exact:true}).first().waitFor();await page.locator('summary').click();await page.getByText('Recuperados',{exact:true}).last().waitFor();
   assert.equal(await page.getByRole('button',{name:'Kanban',exact:true}).count(),0);assert.equal(await page.locator('.patient-table tbody tr').count(),1);if(role==='operator')assert.equal(await page.getByText(/Bronze/).count(),0);
   await page.getByLabel('Resultado do contato de Paciente de orçamento fictício').selectOption('not_recovered');await page.getByText('Acompanhamento salvo.',{exact:true}).waitFor();assert.equal(await page.getByLabel('Resultado do contato de Paciente de orçamento fictício').inputValue(),'not_recovered');
-  await navigate('Dashboard');assert.equal(await page.locator('.patient-table').count(),0);
+  await navigate('Painel');assert.equal(await page.locator('.patient-table').count(),0);
   historyFailure=true;await navigate('Contatos');await page.getByRole('alert').filter({hasText:'Não foi possível carregar o histórico'}).waitFor();
   await page.getByRole('button',{name:'Tentar novamente',exact:true}).click();await page.getByText('Paciente fictício 1',{exact:true}).waitFor();
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);assert.deepEqual(errors,[]);

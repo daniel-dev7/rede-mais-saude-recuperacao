@@ -37,4 +37,4 @@ Não houve alteração permanente de contas, pacientes, políticas ou tabelas no
 
 Node.js 22.23.3 foi usado a partir de uma pasta temporária, com checksum do download oficial verificado. Os testes TypeScript via `--experimental-strip-types` exigem Node.js compatível.
 
-Limite: não houve teste completo com login real, envio de recuperação de senha ou chamadas reais à DrClick. A conciliação ainda depende de especialidades textuais oferecidas pela integração; casos ambíguos exigem revisão humana. Registros confirmados incorretamente antes desta versão não foram alterados automaticamente.
+Limite: não houve teste completo com tela de acesso real, envio de recuperação de senha ou chamadas reais à DrClick. A conciliação ainda depende de especialidades textuais oferecidas pela integração; casos ambíguos exigem revisão humana. Registros confirmados incorretamente antes desta versão não foram alterados automaticamente.

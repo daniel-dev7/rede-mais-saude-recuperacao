@@ -57,7 +57,7 @@ export async function POST(req:Request){
     return {unit:name,received:records.length,eligible:rows.length,excluded:unique.size-rows.length,inserted,patientIdsUpdated};
    }catch(error){
     if(error instanceof ImportPersistenceError)return {unit:name,inserted:error.inserted,patientIdsUpdated:error.patientIdsUpdated,error:error.message,databaseCode:error.databaseCode};
-    const message=ctx.signal!.aborted?"Consulta cancelada ou prazo de execução excedido.":error instanceof Error&&/^(DrClick|Resposta DrClick|Envelope data|Campo analytic_results|Registro DrClick|Campos DrClick|Unidade DrClick|Falha ou timeout)/.test(error.message)?error.message:"Falha inesperada na importação da unidade.";
+    const message=ctx.signal!.aborted?"Consulta cancelada ou prazo de execução excedido.":error instanceof Error&&/^(DrClick|Resposta DrClick|Envelope data|Campo analytic_results|Registro DrClick|Campos DrClick|Unidade DrClick|Falha ou tempo limite excedido)/.test(error.message)?error.message:"Falha inesperada na importação da unidade.";
     return {unit:name,inserted,patientIdsUpdated,error:message};
    }
   })));

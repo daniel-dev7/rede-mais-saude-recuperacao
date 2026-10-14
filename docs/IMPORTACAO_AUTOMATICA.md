@@ -10,7 +10,7 @@ Não é necessário abrir o sistema nem acionar a importação na gestão de usu
 
 A execução manual envia o intervalo dos dez dias anteriores em uma requisição e consulta duas unidades por vez, com uma chamada DrClick por unidade. Erros temporários de transporte ou HTTP 429/502/503/504 recebem uma nova tentativa; falhas de autenticação não são repetidas. A resposta e a interface identificam a unidade, preservam contagens parciais e apresentam códigos de banco quando disponíveis, sem retornar mensagens brutas ou dados de pacientes. Reexecuções continuam usando deduplicação por external_id, sem substituir status ou contatos.
 
-As correções de 14/10/2026 foram verificadas com mocks, build e testes de navegador. Não foi executada sincronização real nessa validação; a causa exata das falhas anteriores não pôde ser comprovada porque a interface antiga descartava os detalhes por unidade e o acesso aos logs de execução da Vercel foi recusado.
+As correções de 14/10/2026 foram verificadas com respostas simuladas, build e testes de navegador. Não foi executada sincronização real nessa validação; a causa exata das falhas anteriores não pôde ser comprovada porque a interface antiga descartava os detalhes por unidade e o acesso aos logs de execução da Vercel foi recusado.
 
 O comparecimento é comparado pela data no fuso America/Belem: no mesmo dia da falta conta mesmo em horário anterior, e em dias posteriores também. Atendimentos em dias anteriores à falta são excluídos. As verificações de paciente, unidade, procedimento e correspondência única continuam obrigatórias.
 

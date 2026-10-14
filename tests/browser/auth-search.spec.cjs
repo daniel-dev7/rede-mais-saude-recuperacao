@@ -28,7 +28,7 @@ test('first access saves password, retains gate on logout failure and retries lo
  await expect(page.locator('.notice[role=alert]')).toContainText('não foi possível encerrar a sessão');
  await expect(page.getByRole('heading',{name:'Crie sua nova senha'})).toBeVisible();
  await expect(page.getByLabel('Nova senha',{exact:true})).toBeDisabled();
- await page.getByRole('button',{name:'Sair e voltar ao login'}).click();
+ await page.getByRole('button',{name:'Sair e voltar à tela de acesso'}).click();
  await expect(page.getByRole('button',{name:'Acessar plataforma'})).toBeVisible();
  expect(calls.password).toBe(1);expect(calls.logout).toBe(2);
 });
@@ -38,7 +38,7 @@ test('successful recovery does not display the expired-link fallback',async({pag
  await page.getByRole('button',{name:'Salvar nova senha'}).click();
  await expect(page.locator('.notice[role=alert]')).toContainText('Senha atualizada com sucesso');
  await expect(page.getByText('O link pode ter expirado ou já ter sido utilizado. Solicite outro para continuar.')).toHaveCount(0);
- await expect(page.getByRole('link',{name:'Voltar ao login'})).toBeVisible();
+ await expect(page.getByRole('link',{name:'Voltar à tela de acesso'})).toBeVisible();
 });
 test('recovery form closes when another tab signs out',async({page})=>{
  await setup(page);await page.goto('/redefinir-senha');await expect(page.getByRole('button',{name:'Salvar nova senha'})).toBeVisible();

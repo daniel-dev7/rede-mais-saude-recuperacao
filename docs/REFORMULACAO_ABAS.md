@@ -1,6 +1,6 @@
 # Reformulação das abas e autoria da recuperação
 
-- Dashboard: indicadores e gráficos, sem tabela de pacientes.
+- Painel: indicadores e gráficos, sem tabela de pacientes.
 - Faltosos: fila importada, filtros, status, registro explícito de contato e histórico.
 - Contatos: contatos registrados e comparecimentos. Abrir WhatsApp não comprova contato. Eventos antigos sem autoria não recebem atribuição retroativa.
 - Reagendamentos: lista específica preservada, com histórico.
@@ -21,10 +21,10 @@ As RPCs de histórico retornam nomes apenas vinculados a eventos de agendamentos
 
 1. Revisar e autorizar a migração `20261013173944_appointment_contact_history.sql` no Supabase.
 2. Aplicar a migração não destrutiva e conferir suas assinaturas/grants. Ela cria funções, sem atualização de pacientes, backfill ou alteração das políticas RLS existentes.
-3. Executar `tests/appointment-history-database.sql`, que usa somente fixtures fictícias e encerra com rollback. Não commitar as fixtures no banco.
-4. Após os testes do banco, publicar a interface pelo PR e conferir o deploy.
+3. Executar `tests/appointment-history-database.sql`, que usa somente dados de teste fictícias e encerra com rollback. Não commitar as dados de teste no banco.
+4. Após os testes do banco, publicar a interface pelo PR e conferir o implantação.
 
-Não publicar a interface antes da migração: a tela usa as novas RPCs e exibirá erro recuperável se elas não existirem. A migração appointment_contact_history foi aplicada com autorização. Os testes SQL da etapa de histórico passaram e o rollback das fixtures foi confirmado. O arquivo local foi alinhado ao timestamp registrado no Supabase. A migração quote_kanban_status também foi autorizada e aplicada, registrada como 20261013175649_quote_kanban_status.sql. Os testes SQL completos passaram, incluindo Não Recuperados, autoria por operador e restrições de unidade, com rollback das fixtures.
+Não publicar a interface antes da migração: a tela usa as novas RPCs e exibirá erro recuperável se elas não existirem. A migração appointment_contact_history foi aplicada com autorização. Os testes SQL da etapa de histórico passaram e o rollback das dados de teste foi confirmado. O arquivo local foi alinhado ao timestamp registrado no Supabase. A migração quote_kanban_status também foi autorizada e aplicada, registrada como 20261013175649_quote_kanban_status.sql. Os testes SQL completos passaram, incluindo Não Recuperados, autoria por operador e restrições de unidade, com rollback das dados de teste.
 
 ## Pendências adaptadas à organização final
 
@@ -34,6 +34,6 @@ Os rascunhos antigos de snapshots, janela D-2 e nova sincronização no cron for
 
 ## Validação reproduzível
 
-`npm test`, `npm run typecheck`, `npm run build` e `git diff --check`. O teste `tests/browser/reformulation.check.cjs` usa Playwright/Edge com mocks fictícios e valida as abas, contato confirmado, autoria, histórico de orçamentos, acesso de operador, viewport de 390 px e erro/nova tentativa. Iniciar um servidor local na porta 3117 com `NEXT_PUBLIC_SUPABASE_URL=https://mock.supabase.co` e uma chave pública fictícia; executar `node tests/browser/reformulation.check.cjs`. Nenhuma chamada desse teste consulta pacientes reais.
+`npm test`, `npm run typecheck`, `npm run build` e `git diff --check`. O teste `tests/browser/reformulation.check.cjs` usa Playwright/Edge com respostas simuladas fictícios e valida as abas, contato confirmado, autoria, histórico de orçamentos, acesso de operador, área visível de 390 px e erro/nova tentativa. Iniciar um servidor local na porta 3117 com `NEXT_PUBLIC_SUPABASE_URL=https://mock.supabase.co` e uma chave pública fictícia; executar `node tests/browser/reformulation.check.cjs`. Nenhuma chamada desse teste consulta pacientes reais.
 
 Metadados de banco verificados em modo somente leitura: não havia triggers de histórico em missed_appointments/contact_events; contacts_read/insert respeitam a unidade e o operador autenticado; profiles_read é limitado ao próprio usuário ou administrador. A migração fornece a consulta restrita de nomes para o histórico, sem ampliar a política dessa tabela.
