@@ -3,7 +3,7 @@ import {createClient} from "@supabase/supabase-js";
 import {DRCLICK_CLINICS} from "../../../lib/drclick";
 import {validDate,validUuid} from "../../../lib/recovery";
 import {parseQuotePage,quoteStoredStatuses,type QuoteContact} from "../../../lib/quotes";
-import {collectQuotePages,quoteSummary} from "../../../lib/quote-summary";
+import {collectQuotePages,mapConcurrent,quoteSummary} from "../../../lib/quote-summary";
 export const maxDuration=300;
 export const runtime="nodejs";
 export const dynamic="force-dynamic";
@@ -47,24 +47,25 @@ export async function GET(request:Request){
  try{
   const deadline=AbortSignal.timeout(280000);
   const headers:Record<string,string>={Accept:"application/json"};if(token)headers.Authorization=`Bearer ${token}`;if(apiKey)headers["x-api-key"]=apiKey;
-  const results=[];
-  for(const sourceUnit of ctx.units!){
+  // Consulta duas unidades por vez, com no máximo seis chamadas simultâneas ao DrClick.
+  const results=await mapConcurrent(ctx.units!,2,async sourceUnit=>{
   const result=await collectQuotePages(async(sourcePage)=>{
    const url=new URL("/api/customerquotes",base);
    for(const [key,value] of Object.entries({status:"aberto",start_date:start,end_date:end,changelogs:"true",idclinica:sourceUnit.clinicId,page:String(sourcePage),limit:"6"}))url.searchParams.set(key,value);
    const response=await fetch(url,{headers,cache:"no-store",signal:AbortSignal.any([deadline,request.signal,AbortSignal.timeout(15000)])});
    if(!response.ok)throw Error("Falha ao consultar orçamentos.");
    return parseQuotePage(await response.json(),sourceUnit.clinicId,sourcePage,ctx.financial!);
-  });
+  },ctx.units!.length>1?3:6);
   for(const quote of result.quotes){quote.unitName=sourceUnit.name;quote.unitId=sourceUnit.id}
   for(let offset=0;offset<result.quotes.length;offset+=100){
    const batch=result.quotes.slice(offset,offset+100);
    const {data:tracking,error}=await ctx.client!.from("quote_recovery").select("quote_id,status").eq("unit_id",sourceUnit.id).in("quote_id",batch.map(q=>q.id));
    if(error)throw Error("Falha ao consultar contatos.");
-   for(const quote of batch)quote.contactStatus=tracking?.find(t=>t.quote_id===quote.id)?.status||"pending";
+   const statuses=new Map(tracking?.map(t=>[t.quote_id,t.status]));
+   for(const quote of batch)quote.contactStatus=statuses.get(quote.id)||"pending";
   }
-  results.push(result);
-  }
+  return result;
+  });
   const result={quotes:results.flatMap(r=>r.quotes).sort((a,b)=>b.createdAt.localeCompare(a.createdAt)||(a.unitName||"").localeCompare(b.unitName||"")||a.id.localeCompare(b.id)),excluded:results.reduce((sum,r)=>sum+r.excluded,0)};
   const summary=quoteSummary(result.quotes,ctx.financial!);
   const quotes=result.quotes.slice((page-1)*6,page*6);

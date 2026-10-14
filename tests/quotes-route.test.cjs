@@ -27,6 +27,6 @@ test('quotes route returns whole-period totals, recorded contact author and no f
    if(role==='admin'){assert.equal(body.summary.openAmount,800*multiplier);assert.equal(body.summary.contactedAmount,300*multiplier)}
    else{assert.equal('openAmount' in body.summary,false);assert.equal('amount' in body.quotes[0],false)}
   }
-  assert.deepEqual(pages,[1,2,1,2,1,2,1,2,1,2]);
+  assert.deepEqual(pages,[1,2,1,2,1,1,2,2,1,2]);
  }finally{global.fetch=original}
 });

@@ -1,7 +1,25 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {quoteSummary,collectQuotePages} from '../lib/quote-summary.ts';
+import {quoteSummary,collectQuotePages,mapConcurrent} from '../lib/quote-summary.ts';
 const quote=(id,amount,status='pending')=>({id,amount,contactStatus:status});
+test('inicia a próxima consulta sem esperar a página lenta e mantém o limite e a ordem',async()=>{
+ let release;const slow=new Promise(resolve=>{release=resolve});
+ let notify;const advanced=new Promise(resolve=>{notify=resolve});
+ let active=0,maxActive=0;
+ const pending=mapConcurrent([1,2,3,4],2,async item=>{
+  active++;maxActive=Math.max(maxActive,active);
+  if(item===1)await slow;
+  if(item===3)notify();
+  active--;return item;
+ });
+ try{await advanced;assert.equal(maxActive,2)}finally{release()}
+ assert.deepEqual(await pending,[1,2,3,4]);
+});
+test('interrompe o agendamento de novas consultas quando uma delas falha',async()=>{
+ const started=[];
+ await assert.rejects(()=>mapConcurrent([1,2,3],1,async item=>{started.push(item);throw Error('falha fictícia')}));
+ assert.deepEqual(started,[1]);
+});
 test('sums individual quotes and every recorded contact outcome, without treating pending as contacted',()=>{
  const quotes=[quote('a',300.01),quote('b',400.02,'contacted'),quote('c',500.03,'recovered'),quote('d',600.04,'not_recovered'),quote('e',700.05,'no_response')];
  assert.deepEqual(quoteSummary(quotes,true),{openCount:5,contactedCount:4,openAmount:2500.15,contactedAmount:2200.14});

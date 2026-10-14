@@ -18,6 +18,8 @@ Atualizações usam comparação com o status carregado para detectar alteraçõ
 ## Orçamentos em aberto
 A aba usa consulta ao vivo por unidade e período, com paginação de seis registros, independente de faltosos e seus indicadores. O período inicial inclui hoje e os nove dias anteriores, mas pode ser ampliado. Reutilizar DatePicker, tabelas, cartões e cores existentes. Os selects de unidade e contato são nativos; a geometria do popup é controlada pelo navegador.
 
+A visualização atual usa somente a lista de orçamentos, com resultado do contato e histórico na própria linha. As consultas consolidam duas unidades por vez e até seis páginas simultâneas; uma falha bloqueia os totais completos. Pesquisa, novas tentativas e paginação respeitam o estado de carregamento.
+
 O acompanhamento do contato é separado do status aberto do DrClick: Pendente, Em contato, Sem Resposta e Recuperado. Abrir o WhatsApp registra somente a solicitação de abertura e não muda o resultado do contato. Valores são apresentados apenas ao administrador; operadores recebem somente campos operacionais. Não incluir CPF, endereço, data de nascimento ou observações na resposta do painel.
 
 ## Verificação da retomada de 13/10
@@ -33,3 +35,7 @@ Financeiro usa `app/financial-estimates.tsx` para separar Recuperação de agend
 ## Indicadores de orçamentos
 A opção Todas as unidades é padrão em Orçamentos e consolida somente unidades autorizadas no backend. Seleção individual permanece disponível em todas as abas operacionais. Na lista consolidada, a coluna Unidade identifica cada orçamento; contato e bloqueio sempre usam sua unidade de origem. Paginação e totais abrangem a seleção completa. Reutilizar seletores nativos e DatePicker existentes.
 A lista aceita valor líquido a partir de R$ 300. Valor total soma todas as páginas da unidade e período. Valor recuperado total soma todos os orçamentos com contato registrado, conforme decisão do usuário; a legenda esclarece que não confirma pagamento. Valores restritos a administradores. Último contato registrado por mostra nome e data/hora, preservando RLS. Reutilizar cartões, tabela, DatePicker e tokens existentes. Falha de consulta limpa os totais; nunca apresentar totais parciais.
+
+## Pesquisa e troca de senha
+
+Pesquisas bloqueiam o botão durante a consulta e exibem Pesquisando ou Consultando. A consulta financeira mantém o bloqueio até terminar também o resumo de orçamentos. Troca de senha só retorna ao login após logout confirmado; falha permite repetir apenas o logout, sem reenviar a senha. Recuperação concluída tem estado próprio, separado de link expirado.
