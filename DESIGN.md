@@ -39,3 +39,6 @@ Pesquisas bloqueiam o botão durante a consulta e exibem Pesquisando ou Consulta
 
 ## Importação exclusiva
 O botão de importação manual só aparece para a conta proprietária ativa após confirmação de permissão no servidor. Outros administradores e operadores não recebem o botão e são recusados também pelas APIs. Durante a execução, o botão fica desabilitado; o resumo mostra a unidade e o motivo de falha, além das contagens parciais. Não incluir dados de pacientes, credenciais ou erros brutos no resumo.
+
+## Referência do login
+Login usa duas colunas iguais no desktop: formulário branco de 368 px, marca vermelha, título em duas linhas e CTA verde; painel institucional com degradê verde escuro, título branco e cruz discreta no canto inferior. Reutiliza DM Sans e Plus Jakarta Sans. A classe login-entry delimita o estilo. Em telas até 720 px, mostrar somente o formulário centralizado, com margens de 24 px. Preservar o fluxo de primeiro acesso e recuperação de senha.
