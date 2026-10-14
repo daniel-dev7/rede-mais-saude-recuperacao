@@ -17,18 +17,18 @@ export default function QuotesPanel({client,units,financial,DatePicker}:{client:
  const [quotes,setQuotes]=useState<Quote[]>([]),[total,setTotal]=useState(0),[excluded,setExcluded]=useState(0),[loading,setLoading]=useState(false),[error,setError]=useState(""),[notice,setNotice]=useState(""),[saving,setSaving]=useState<string|null>(null);
  const [summary,setSummary]=useState<{openCount:number;contactedCount:number;openAmount?:number;contactedAmount?:number}|null>(null);
  const [view,setView]=useState<"list"|"board">("list");
- const savingRef=useRef(false),searchRef=useRef<HTMLInputElement>(null);
+ const queryPending=useRef(true),savingRef=useRef(false),searchRef=useRef<HTMLInputElement>(null);
  useEffect(()=>{if(!draft.unit&&units[0]){const next={...draft,unit:units[0]};setDraft(next);setFilters(next)}},[units,draft]);
  useEffect(()=>{
   if(!filters.unit)return;const controller=new AbortController();let active=true;
-  setLoading(true);setError("");setQuotes([]);setTotal(0);setSummary(null);
+  queryPending.current=true;setLoading(true);setError("");setQuotes([]);setTotal(0);setSummary(null);
   void (async()=>{try{
    const {data:{session}}=await client.auth.getSession();if(!session)throw Error("Sessão expirada. Entre novamente.");
    const query=new URLSearchParams({...filters,page:String(page)});
    const response=await fetch("/api/quotes?"+query,{headers:{Authorization:`Bearer ${session.access_token}`},signal:controller.signal,cache:"no-store"});
    const result=await response.json();if(!response.ok)throw Error(result.error||"Não foi possível carregar os orçamentos.");
    if(active){setQuotes(result.quotes);setTotal(result.total);setExcluded(result.excluded);setSummary(result.summary)}
-  }catch(e){if(active)setError(e instanceof Error?e.message:"Falha na consulta.")}finally{if(active)setLoading(false)}})();
+  }catch(e){if(active)setError(e instanceof Error?e.message:"Falha na consulta.")}finally{if(active){queryPending.current=false;setLoading(false)}}})();
   return()=>{active=false;controller.abort()};
  },[client,filters,page,reload]);
  async function record(quote:Quote,status:string,action="status_updated"){
@@ -54,13 +54,13 @@ export default function QuotesPanel({client,units,financial,DatePicker}:{client:
  return <>
   <div className="heading-row"><div><div className="eyebrow">RECUPERAÇÃO DE ORÇAMENTOS</div><h1>Orçamentos em aberto</h1><p className="page-description">Acompanhe os orçamentos do DrClick e organize os contatos para recuperar essas oportunidades.</p></div></div>
   <div className="quote-view-controls" role="group" aria-label="Visualização de orçamentos"><button type="button" className="icon-button" aria-pressed={view==="list"} onClick={()=>setView("list")}>Lista</button><button type="button" className="icon-button" aria-pressed={view==="board"} onClick={()=>setView("board")}>Kanban</button><span className="panel-description">Quadro organizado por resultado do contato, com os orçamentos desta página.</span></div>
-  <form className="filter-bar quotes-filters" noValidate onSubmit={e=>{e.preventDefault();if(savingRef.current)return;if(!draft.unit||!draft.start||!draft.end||draft.start>draft.end){setError("Selecione a unidade e um período válido.");return}setSearch("");setPage(1);setFilters({...draft});setReload(v=>v+1)}}>
+  <form className="filter-bar quotes-filters" noValidate onSubmit={e=>{e.preventDefault();if(queryPending.current||loading||savingRef.current)return;if(!draft.unit||!draft.start||!draft.end||draft.start>draft.end){setError("Selecione a unidade e um período válido.");return}queryPending.current=true;setLoading(true);setSearch("");setPage(1);setFilters({...draft});setReload(v=>v+1)}}>
    <label className="filter-select">Unidade<select value={draft.unit} onChange={e=>setDraft({...draft,unit:e.target.value})} disabled={Boolean(saving)}>{!units.length&&<option value="">Nenhuma unidade disponível</option>}<option value="Todas">Todas as unidades</option>{units.map(unit=><option key={unit}>{unit}</option>)}</select></label>
    <DatePicker label="De" value={draft.start} max={draft.end} onChange={start=>setDraft({...draft,start})}/><DatePicker label="Até" value={draft.end} min={draft.start} onChange={end=>setDraft({...draft,end})}/>
-   <button className="primary-btn" disabled={loading||Boolean(saving)||!units.length}>{loading?"Consultando...":"Consultar orçamentos"}</button>
+   <button className="primary-btn" aria-busy={loading} disabled={loading||Boolean(saving)||!units.length}>{loading?"Consultando...":"Consultar orçamentos"}</button>
   </form>
   {notice&&<p className="notice" role="status">{notice}</p>}
-  {error&&<div className="notice" role="alert">{error}<button type="button" className="icon-button" onClick={()=>setReload(v=>v+1)}>Tentar novamente</button></div>}
+  {error&&<div className="notice" role="alert">{error}<button type="button" className="icon-button" disabled={loading} onClick={()=>{if(!queryPending.current&&!loading){queryPending.current=true;setLoading(true);setReload(v=>v+1)}}}>Tentar novamente</button></div>}
   <div className="metric-grid" aria-busy={loading}>
    <div className="metric-card"><span>Orçamentos em aberto no período</span><strong className="metric-value">{summary?.openCount??"—"}</strong><div className="metric-foot">A partir de R$ 300 · {filters.unit==="Todas"?"Todas as unidades":filters.unit||"Selecione uma unidade"}</div></div>
    <div className="metric-card"><span>Orçamentos contatados</span><strong className="metric-value">{summary?.contactedCount??"—"}</strong><div className="metric-foot">Contato registrado pela equipe no período consultado</div></div>

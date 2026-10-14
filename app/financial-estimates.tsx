@@ -5,11 +5,11 @@ import type {SupabaseClient} from "@supabase/supabase-js";
 type QuoteTotals={openCount:number;contactedCount:number;openAmount:number;contactedAmount:number};
 const money=(value:number)=>value.toLocaleString("pt-BR",{style:"currency",currency:"BRL"});
 
-export default function FinancialEstimates({client,unit,start,end,appointmentPotential,appointmentRecovered,appointmentCount,loadingAppointments}:{client:SupabaseClient;unit:string;start:string;end:string;appointmentPotential:number;appointmentRecovered:number;appointmentCount:number;loadingAppointments:boolean}){
+export default function FinancialEstimates({client,unit,start,end,appointmentPotential,appointmentRecovered,appointmentCount,loadingAppointments,onLoadingChange}:{client:SupabaseClient;unit:string;start:string;end:string;appointmentPotential:number;appointmentRecovered:number;appointmentCount:number;loadingAppointments:boolean;onLoadingChange?:(loading:boolean)=>void}){
  const [totals,setTotals]=useState<QuoteTotals|null>(null),[loading,setLoading]=useState(true),[error,setError]=useState(""),[retry,setRetry]=useState(0);
  useEffect(()=>{
   const controller=new AbortController();let active=true;
-  setTotals(null);setError("");setLoading(true);
+  setTotals(null);setError("");setLoading(true);onLoadingChange?.(true);
   void (async()=>{try{
    if(!start||!end||start>end)throw Error("Informe as datas inicial e final para consultar os orçamentos.");
    const {data:{session}}=await client.auth.getSession();if(!session)throw Error("Sessão expirada. Entre novamente.");
@@ -19,9 +19,9 @@ export default function FinancialEstimates({client,unit,start,end,appointmentPot
    const summary=result.summary;
    if(!summary||![summary.openAmount,summary.contactedAmount].every(v=>typeof v==="number"&&Number.isFinite(v)&&v>=0))throw Error("Estimativa financeira de orçamentos indisponível.");
    if(active)setTotals(summary);
-  }catch(e){if(active)setError(e instanceof Error?e.message:"Falha ao consultar orçamentos.")}finally{if(active)setLoading(false)}})();
-  return()=>{active=false;controller.abort()};
- },[client,unit,start,end,retry]);
+  }catch(e){if(active)setError(e instanceof Error?e.message:"Falha ao consultar orçamentos.")}finally{if(active){setLoading(false);onLoadingChange?.(false)}}})();
+  return()=>{active=false;controller.abort();onLoadingChange?.(false)};
+ },[client,unit,start,end,retry,onLoadingChange]);
  return <section className="surface insight-panel" aria-label="Estimativas de recuperação">
   <span className="eyebrow">EXCLUSIVO DO ADMINISTRADOR</span><h2>Estimativas de recuperação</h2>
   <p className="panel-description">Agendamentos e orçamentos da unidade e período selecionados. Valores estimados, sem confirmação de pagamento.</p>
