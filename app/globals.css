@@ -79,3 +79,30 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline-color:#73d
 .appointment-history{min-width:210px;max-width:320px;white-space:normal}.appointment-history .panel-description{margin:0 0 6px}.appointment-history summary{cursor:pointer;min-height:44px;display:list-item;padding:10px 0;color:var(--green);font-weight:600}.appointment-history summary:focus-visible{outline:3px solid #80cbbb;outline-offset:2px}.appointment-history ol{padding-left:18px;margin:8px 0}.appointment-history li{margin-bottom:12px;font-size:12px;line-height:1.6}.appointment-history li div{color:var(--muted)}
 
 .quotes-filters{flex-wrap:wrap}.quotes-state{padding:20px 25px;color:var(--muted);font-size:12px}.quote-pagination{display:flex;gap:12px}
+
+/* Login conforme a referência aprovada: formulário branco e painel institucional verde. */
+.login-entry{min-height:100svh;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.login-entry .login-card{width:min(368px,calc(100% - 64px));padding:48px 0}
+.login-entry .login-symbol{width:44px;height:44px;margin-bottom:36px}
+.login-entry .eyebrow{font-size:9px;line-height:12px;letter-spacing:1.5px;color:#399784}
+.login-entry .login-card h1{font-size:26px;line-height:1.35;letter-spacing:-1.2px;margin:13px 0;font-weight:700}
+.login-entry .login-card h1 em{color:#329a83}
+.login-entry .login-card>.muted{font-size:11px;line-height:1.6;margin:16px 0 30px}
+.login-entry .login-form{gap:16px}
+.login-entry .login-form label{font-size:10px;line-height:14px;color:#526970}
+.login-entry .login-form input{height:40px;padding:10px 12px;font-size:11px;border-color:#e3e9e8;border-radius:8px;margin-top:7px;background:#fff}
+.login-entry .primary-btn{min-height:43px;padding:12px 14px;border-radius:8px;background:#218e78;font-size:13px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.login-entry .primary-btn:hover:not(:disabled){background:#187b67}
+.login-entry .login-form>.icon-button{justify-self:center;font-size:13px;line-height:18px;padding:8px 12px;color:#263e45}
+.login-entry .login-form>.icon-button:hover{background:#f0f7f4}
+.login-entry .login-footer{margin-top:18px;font-size:9px;gap:8px;color:#9ca9ad;line-height:16px}
+.login-entry .login-footer svg{width:13px;height:13px}
+.login-entry .login-side{min-height:100svh;padding:64px 13%;background:linear-gradient(145deg,#0c3434 0%,#11564e 55%,#20856f 100%)}
+.login-entry .login-side .eyebrow{color:#80cdbb}
+.login-entry .login-side h2{font-size:clamp(34px,3.25vw,52px);line-height:1.14;letter-spacing:-2px;font-weight:700;margin:25px 0 23px;max-width:490px}
+.login-entry .login-side p{font-size:12px;line-height:1.8;max-width:300px;color:#a4d1c7;margin-bottom:0}
+.login-entry .login-line{height:4px;width:59px;background:#5bd0ab;margin-top:29px}
+.login-entry .login-side:after{content:"";width:64px;height:280px;right:58px;bottom:-106px;background:#ffffff08}
+.login-entry .login-side:before{content:"";position:absolute;width:280px;height:64px;right:-50px;bottom:16px;background:#ffffff08}
+@media(max-width:900px) and (min-width:721px){.login-entry .login-card{width:calc(100% - 64px)}.login-entry .login-side{padding:48px 10%}.login-entry .login-side h2{font-size:34px;letter-spacing:-1.2px}}
+@media(max-width:720px){.login-entry{display:flex;min-height:100svh}.login-entry .login-card{width:min(368px,calc(100% - 48px));padding:40px 0}.login-entry .login-side{display:none}.login-entry .login-symbol{margin-bottom:32px}.login-entry .login-card h1{font-size:26px}}
