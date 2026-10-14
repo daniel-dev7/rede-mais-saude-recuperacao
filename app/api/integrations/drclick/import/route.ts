@@ -5,6 +5,7 @@ import {DRCLICK_CLINICS,fetchMissedAppointments,yesterdayBelem} from "../../../.
 import {isCalendarDate} from "../../../../../lib/drclick-validation";
 import {isWithinMissedImportWindow} from "../../../../../lib/import-window";
 import {saveMissedAppointments} from "../../../../../lib/import-appointments";
+import {isImportOwner} from "../../../../../lib/import-access";
 export const runtime="nodejs";
 export const dynamic="force-dynamic";
 export const maxDuration=300;
@@ -18,6 +19,7 @@ export async function POST(request:Request){
  const client=createClient(url,key,{global:{headers:{Authorization:`Bearer ${token}`}}});
  const {data:{user},error:authError}=await client.auth.getUser(token);
  if(authError||!user)return json({error:"Não autorizado"},401);
+ if(!isImportOwner(user.id))return json({error:"Importação exclusiva da conta proprietária."},403);
  if(user.app_metadata?.must_change_password===true)return json({error:"Redefina sua senha para continuar"},403);
  const {data:profile,error:profileError}=await client.from("operator_profiles").select("role,active").eq("user_id",user.id).maybeSingle();
  if(profileError||!profile?.active||profile.role!=="admin")return json({error:"Acesso negado"},403);

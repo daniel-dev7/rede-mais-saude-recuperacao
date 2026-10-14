@@ -36,3 +36,6 @@ A lista aceita valor líquido a partir de R$ 300. Valor total soma todas as pág
 
 ## Pesquisa e troca de senha
 Pesquisas bloqueiam o botão durante a consulta e exibem Pesquisando ou Consultando. A consulta financeira mantém o bloqueio até terminar também o resumo de orçamentos. Troca de senha só retorna ao login após logout confirmado; falha permite repetir apenas o logout, sem reenviar a senha. Recuperação concluída tem estado próprio, separado de link expirado.
+
+## Importação exclusiva
+O botão de importação manual só aparece para a conta proprietária ativa após confirmação de permissão no servidor. Outros administradores e operadores não recebem o botão e são recusados também pelas APIs. Durante a execução, o botão fica desabilitado; o resumo mostra a unidade e o motivo de falha, além das contagens parciais. Não incluir dados de pacientes, credenciais ou erros brutos no resumo.

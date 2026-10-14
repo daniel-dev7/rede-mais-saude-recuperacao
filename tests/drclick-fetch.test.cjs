@@ -3,6 +3,15 @@ const assert=require('node:assert/strict');
 const {fetchMissedAppointments,fetchAttendedAppointments}=require('./helpers/load-ts.cjs')('lib/drclick.ts');
 const clinic='00000000-0000-4000-8000-000000000001';
 const date=require('./helpers/load-ts.cjs')('lib/import-window.ts').missedImportWindow().endDate;
+
+test('retries a temporary upstream failure but never retries rejected credentials',async t=>{
+ Object.assign(process.env,{DRCLICK_API_BASE_URL:'https://drclick.invalid',DRCLICK_API_TOKEN:'fake-token'});
+ const original=global.fetch;t.after(()=>global.fetch=original);let calls=0;
+ global.fetch=async()=>{calls++;return calls===1?new Response('',{status:429}):Response.json({success:true,data:{analytic_results_appointments:[]}})};
+ await fetchMissedAppointments(date,clinic);assert.equal(calls,2);
+ calls=0;global.fetch=async()=>{calls++;return new Response('',{status:401})};
+ await assert.rejects(fetchMissedAppointments(date,clinic),/HTTP 401/);assert.equal(calls,1);
+});
 test('confirmed report endpoint sends expected query and authentication',async t=>{
  Object.assign(process.env,{DRCLICK_API_BASE_URL:'https://drclick.invalid',DRCLICK_API_TOKEN:'fake-token'});delete process.env.DRCLICK_APPOINTMENTS_PATH;
  const original=global.fetch;t.after(()=>{global.fetch=original});
