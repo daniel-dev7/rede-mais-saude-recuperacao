@@ -7,6 +7,7 @@ import {mapConcurrent,quoteSummary} from "../../../lib/quote-summary";
 import {loadQuoteImport,quoteImportPeriod,importedQuoteRows} from "../../../lib/quote-import";
 import {isImportOwner} from "../../../lib/import-access";
 import type {Quote} from "../../../lib/quotes";
+import {quoteImportIssue,QuoteUnitImportError} from "../../../lib/quote-import-issue";
 export const maxDuration=300;
 export const runtime="nodejs";
 export const dynamic="force-dynamic";
@@ -111,22 +112,28 @@ export async function POST(request:Request){
  if(!ctx.financial||!isImportOwner(ctx.user?.id))return json({error:"Importação exclusiva da conta proprietária."},403);
  const secret=process.env.SUPABASE_SERVICE_ROLE_KEY;
  if(!secret)return json({error:"Importação indisponível: configure a credencial de serviço no servidor."},503);
+ const admin=createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!,secret,{auth:{persistSession:false,autoRefreshToken:false}});
  try{
   const signal=AbortSignal.any([request.signal,AbortSignal.timeout(260000)]);
   const start=body.start,end=body.end;
   // Primeiro valida toda a seleção; uma falha impede qualquer escrita.
   const results=await mapConcurrent(ctx.units!,2,async unit=>{
-   const result=await loadQuoteImport(unit.clinicId,start,end,signal);
-   return {rows:importedQuoteRows(result.quotes,unit.id),excluded:result.excluded};
+   try{
+    const result=await loadQuoteImport(unit.clinicId,start,end,signal);
+    return {rows:importedQuoteRows(result.quotes,unit.id),excluded:result.excluded};
+   }catch(error){throw new QuoteUnitImportError(unit.name,unit.id,quoteImportIssue(error))}
   });
   signal.throwIfAborted();
-  const admin=createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!,secret,{auth:{persistSession:false,autoRefreshToken:false}});
   const {data,error}=await admin.rpc("save_imported_quotes",{p_rows:results.flatMap(r=>r.rows),p_operator_id:ctx.user!.id});
-  if(error)return json({error:"Não foi possível salvar a importação. Verifique a estrutura de importação no banco."},502);
+  if(error)throw Error("Não foi possível salvar a importação. Verifique a estrutura de importação no banco.");
   return json({success:true,processed:data,excluded:results.reduce((sum,r)=>sum+r.excluded,0)});
  }catch(e){
-  const known=["Configuração DrClick inválida.","Credencial DrClick não configurada.","Tempo limite ou falha de conexão com o DrClick.","DrClick recusou a credencial ou a permissão de orçamentos.","DrClick indisponível para consultar orçamentos.","DrClick retornou uma resposta inválida.","DrClick retornou orçamentos fora do período solicitado."];
-  return json({error:e instanceof Error&&known.includes(e.message)?e.message:"Não foi possível confirmar a importação. Consulte os registros salvos e tente novamente; a reimportação não duplica orçamentos."},502);
+  const issue=e instanceof QuoteUnitImportError?e.issue:quoteImportIssue(e);
+  const unitName=e instanceof QuoteUnitImportError?e.unitName:undefined;
+  const unitId=e instanceof QuoteUnitImportError?e.unitId:undefined;
+  // Só códigos internos e ID de unidade; nunca corpo DrClick, dados de paciente ou erro bruto.
+  try{await admin.from("audit_events").insert({operator_id:ctx.user!.id,action:`quote_import_failed:code=${issue.code}${unitId?":unit="+unitId:""}${issue.shape?":shape="+issue.shape:""}`})}catch{/* A auditoria não substitui a causa da falha. */}
+  return json({error:`${unitName?unitName+": ":""}${issue.message} (código ${issue.code})`,code:issue.code,unit:unitName},502);
  }
 }
 export async function PATCH(request:Request){

@@ -1,5 +1,13 @@
 # Importação persistente de orçamentos
 
+## Revisão da falha após publicação — 15/10/2026
+
+O banco foi consultado somente por contagens: nenhuma importação nem auditoria de sucesso havia sido registrada na ocasião. A mensagem genérica da tela não distinguia validação da resposta, total, página, resposta incompleta, duplicidade ou tempo limite. Não se atribui uma causa específica ao DrClick sem evidência de uma tentativa real.
+
+A revisão aceita inteiros decimais em texto para `total` e `page`, preservando rejeição de valores inválidos. Uma primeira página com lista vazia e total zero pode omitir `page`, pois não há paginação restante. Páginas não vazias continuam exigindo metadados consistentes, e a importação continua rejeitando totais parciais ou duplicados. Esses casos foram testados com respostas fictícias; o formato real não foi presumido.
+
+Falhas agora informam unidade e código seguro (`SOURCE_TOTAL`, `SOURCE_PAGE`, `SOURCE_INCOMPLETE`, entre outros). A auditoria `quote_import_failed` registra operador, código interno, ID da unidade e tipos de campos de metadados em caminhos fixos; não registra valores da resposta DrClick, chaves desconhecidas, mensagens brutas, nomes/telefones de pacientes ou credenciais. Não é necessária uma nova migração. Os 84 testes de domínio/rotas passaram, incluindo um teste de não exposição de conteúdo na auditoria. A primeira tentativa após essa revisão ainda é necessária para confirmar o comportamento real.
+
 ## Decisão de produto
 
 Solicitação de 15/10/2026: importar e salvar no banco, permitindo trabalhar depois sem consultar o DrClick. Esta decisão substitui a consulta ao vivo descrita anteriormente em ORCAMENTOS.md e DESIGN.md, inclusive para os indicadores de orçamentos do Financeiro.
