@@ -10,8 +10,9 @@ export default function QuotesBoard({quotes,financial,saving,onStatus,onWhatsapp
    {items.map(quote=><article className="mac-card" key={(quote.unitName||"")+quote.id}>
     <h4>{quote.patientName}</h4><p className="mac-meta">{quote.unitName} · {quote.code}</p>
     {financial&&<p className="mac-meta">{quote.amount?.toLocaleString("pt-BR",{style:"currency",currency:"BRL"})} · {quoteBand(quote.amount)}</p>}
-    <label className="mac-stage">Resultado do contato<select className={"status-select status-"+quote.contactStatus} aria-label={"Resultado do contato de "+quote.patientName} value={quote.contactStatus} disabled={saving} onChange={e=>onStatus(quote,e.target.value)}>{Object.entries(quoteContactStatuses).map(([value,label])=><option key={value} value={value}>{label}</option>)}</select></label>
-    <button type="button" className="whatsapp-btn" disabled={saving||!quote.phone||quote.contactBlocked} onClick={()=>onWhatsapp(quote)}>WhatsApp</button>
+    <label className="mac-stage">Resultado do contato<select className={"status-select status-"+quote.contactStatus} aria-label={"Resultado do contato de "+quote.patientName} value={quote.contactStatus} disabled={saving} onChange={e=>onStatus(quote,e.target.value)}>{!Object.hasOwn(quoteContactStatuses,quote.contactStatus)&&<option value={quote.contactStatus}>Pendente</option>}{Object.entries(quoteContactStatuses).map(([value,label])=><option key={value} value={value}>{label}</option>)}</select></label>
+    <p className="mac-meta">{quote.contactedAt?<>Último contato: {quote.contactOperatorName||"Usuário não disponível"} · <time dateTime={quote.contactedAt}>{new Date(quote.contactedAt).toLocaleString("pt-BR",{timeZone:"America/Belem",dateStyle:"short",timeStyle:"short"})}</time></>:"Sem contato registrado"}</p>
+    <button type="button" className="whatsapp-btn" disabled={saving||!quote.phone||quote.contactBlocked} title={quote.contactBlocked?"Contato bloqueado por solicitação do paciente":!quote.phone?"Telefone não informado":undefined} onClick={()=>onWhatsapp(quote)}>WhatsApp</button>
     <QuoteHistory events={quote.contactHistory||[]}/>
    </article>)}
    {!items.length&&<p className="mac-empty">Nenhum orçamento nesta página.</p>}

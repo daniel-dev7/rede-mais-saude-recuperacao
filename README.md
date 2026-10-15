@@ -28,6 +28,8 @@ A estrutura e as políticas do Supabase foram consultadas em modo somente leitur
 
 A aba Orçamentos passa a ler os dados salvos no Supabase. A conta proprietária com perfil administrador pode usar **Importar do DrClick (até 10 dias)** para salvar o período selecionado; o padrão inclui hoje e os nove dias anteriores. Períodos históricos de até dez dias também são aceitos, sem datas futuras. A consulta dos registros já salvos não precisa das credenciais DrClick.
 
+A lista de orçamentos permite alternar entre **Lista** e **Kanban**, com os mesmos filtros, busca e paginação. O quadro apresenta somente os registros da página atual; status, WhatsApp e histórico usam o acompanhamento existente. Os valores permanecem restritos a administradores.
+
 Antes de publicar esta versão, revisar e aplicar `supabase/migrations/20261015110728_imported_quotes.sql` em ambiente de testes e executar `tests/imported-quotes-database.sql`. A migração adiciona tabelas protegidas por unidade, valores financeiros exclusivos de administrador e uma RPC de gravação exclusiva de `service_role`. Não foi aplicada automaticamente. A importação exige `SUPABASE_SERVICE_ROLE_KEY`, `DRCLICK_API_BASE_URL` e `DRCLICK_API_TOKEN` e/ou `DRCLICK_API_KEY` no servidor, além das variáveis públicas Supabase já documentadas.
 
 O lote é validado integralmente antes de uma gravação transacional. Reimportar atualiza pela chave orçamento/unidade e preserva status e histórico. Os registros são uma cópia dos orçamentos abertos elegíveis no momento da importação, a partir de R$ 300; não há conciliação automática de fechamento/pagamento nem exclusão de registros ausentes em novas consultas. Veja [o fluxo e seus limites](docs/IMPORTACAO_ORCAMENTOS.md).
