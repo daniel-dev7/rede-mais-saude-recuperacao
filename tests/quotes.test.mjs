@@ -31,3 +31,10 @@ test('excludes paid, other-unit and malformed records, and deduplicates quotes',
 test('rejects invalid envelopes and mismatched pagination',()=>{
  for(const input of [null,{success:false},{success:true,data:{customer_quotes:[],total:172,page:2}}])assert.throws(()=>parseQuotePage(input,clinic,1,true));
 });
+test('accepts exact decimal metadata in text and a provably empty first page without page metadata',()=>{
+ assert.equal(parseQuotePage({success:true,data:{customer_quotes:[record],total:'1',page:'1'}},clinic,1,true).quotes.length,1);
+ assert.equal(parseQuotePage({success:true,data:{customer_quotes:[],total:'0'}},clinic,1,true).total,0);
+ for(const total of [null,undefined,true,'','1.1','1e3','-1','9007199254740992'])assert.throws(()=>parseQuotePage({success:true,data:{customer_quotes:[],total,page:1}},clinic,1,true));
+ assert.throws(()=>parseQuotePage({success:true,data:{customer_quotes:[record],total:1}},clinic,1,true));
+ assert.throws(()=>parseQuotePage({success:true,data:{customer_quotes:[],total:0}},clinic,2,true));
+});

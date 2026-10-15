@@ -36,6 +36,7 @@ export async function loadQuoteImport(clinicId:string,start:string,end:string,si
    // Datas sem deslocamento na API pertencem ao calendário das clínicas.
    if(/^\d{4}-\d{2}-\d{2}$/.test(quote.createdAt))quote.createdAt+="T00:00:00-03:00";
    else if(!/(?:Z|[+-]\d{2}:?\d{2})$/i.test(quote.createdAt))quote.createdAt+="-03:00";
+   if(!Number.isFinite(Date.parse(quote.createdAt)))throw Error("DrClick retornou datas de orçamento inválidas.");
   }
   if(parsed.quotes.some(q=>{const parts=new Intl.DateTimeFormat("en-CA",{timeZone:"America/Belem",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date(q.createdAt));const day=["year","month","day"].map(type=>parts.find(p=>p.type===type)!.value).join("-");return day<start||day>end}))throw Error("DrClick retornou orçamentos fora do período solicitado.");
   return parsed;
