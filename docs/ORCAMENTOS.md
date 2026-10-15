@@ -1,5 +1,7 @@
 # Orçamentos em aberto
 
+Atualização de 15/10/2026: a decisão atual é importar e persistir os orçamentos. O fluxo vigente e a migração estão em [IMPORTACAO_ORCAMENTOS.md](IMPORTACAO_ORCAMENTOS.md). As descrições de consulta ao vivo abaixo registram o comportamento anterior.
+
 Fonte informada pelo usuário: GET `/api/customerquotes`, parâmetros `status=aberto`, `start_date`, `end_date`, `changelogs=true`, `idclinica`, `page` e `limit=6`. Resposta: `success=true`, lista `data.customer_quotes`, `total` e `page`. A consulta pública sem credencial retornou 401; a homologação autenticada depende das permissões da credencial já configurada no servidor.
 
 Os campos confirmados são `idorcamento`, `codigo`, `status`, `idclinica`, `idpaciente`, `datacriacao`, `quantidadedeitems`, `valorliquido` e `paciente.nomepaciente` / telefones. IDs ou dados fornecidos pelo usuário não são incluídos em dados de teste; os testes usam valores fictícios.

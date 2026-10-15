@@ -1,5 +1,11 @@
 # Projeto visual da Central de Recuperação
 
+## Importação persistente de orçamentos — decisão de 15/10/2026
+
+Orçamentos e seus indicadores financeiros passam a ler os registros salvos no banco. A conta proprietária com perfil administrador tem uma ação separada, Importar do DrClick (até 10 dias), usando unidade e datas dos filtros existentes. O período inicial inclui hoje e os nove dias anteriores. A importação atualiza pela chave orçamento/unidade, sem alterar contatos; a consulta não depende da API DrClick. Esta decisão substitui as referências à consulta ao vivo neste documento.
+
+Reutilizar DatePicker, seletores nativos, botões, avisos com região de status e tokens existentes. Bloquear reenvio durante a importação, apresentar progresso e permitir nova tentativa em falha. O status de origem representa a situação na importação; não há conciliação de pagamento ou remoção automática de ausentes. Migração e políticas novas exigem revisão antes de ativação. Detalhes em docs/IMPORTACAO_ORCAMENTOS.md.
+
 ## Contexto
 Aplicação de operação da Rede Mais Saúde em português brasileiro. Datas da operação usam America/Belem. A alteração de status mantém a organização visual existente de painel, filtros e tabela.
 

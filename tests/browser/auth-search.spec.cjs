@@ -47,6 +47,8 @@ test('recovery form closes when another tab signs out',async({page})=>{
 });
 test('search blocks repeated clicks and budget form submits while loading',async({page})=>{
  const calls=await setup(page);await page.goto('/');const button=page.getByRole('button',{name:'Pesquisar com filtros selecionados'});
+ // Aguarda a consulta inicial antes de medir a consulta disparada pelo clique.
+ await expect.poll(()=>calls.appointments).toBeGreaterThan(0);
  await expect(button).toBeEnabled();const previous=calls.appointments;await button.click();await expect(button).toBeDisabled();await expect(button).toHaveText('Pesquisando...');await expect(button).toBeEnabled();expect(calls.appointments).toBe(previous+1);
  await page.getByRole('button',{name:'Orçamentos em aberto',exact:true}).click();
  await expect(page.getByRole('button',{name:'Consultando...'})).toBeDisabled();

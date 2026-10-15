@@ -2,8 +2,11 @@ import {NextResponse} from "next/server";
 import {createClient} from "@supabase/supabase-js";
 import {DRCLICK_CLINICS} from "../../../lib/drclick";
 import {validDate,validUuid} from "../../../lib/recovery";
-import {parseQuotePage,quoteStoredStatuses,type QuoteContact} from "../../../lib/quotes";
-import {collectQuotePages,mapConcurrent,quoteSummary} from "../../../lib/quote-summary";
+import {quoteStoredStatuses,type QuoteContact} from "../../../lib/quotes";
+import {mapConcurrent,quoteSummary} from "../../../lib/quote-summary";
+import {loadQuoteImport,quoteImportPeriod,importedQuoteRows} from "../../../lib/quote-import";
+import {isImportOwner} from "../../../lib/import-access";
+import type {Quote} from "../../../lib/quotes";
 export const maxDuration=300;
 export const runtime="nodejs";
 export const dynamic="force-dynamic";
@@ -42,20 +45,28 @@ export async function GET(request:Request){
  const start=params.get("start")||"",end=params.get("end")||"",page=Number(params.get("page")||1);
  if(!validDate(start)||!validDate(end)||end<start||!Number.isSafeInteger(page)||page<1||page>10000)return json({error:"Informe um período válido."},400);
  const ctx=await access(request,params.get("unit")||"");if(ctx.error)return ctx.error;
- const base=process.env.DRCLICK_API_BASE_URL,token=process.env.DRCLICK_API_TOKEN,apiKey=process.env.DRCLICK_API_KEY;
- if(!base||!base.startsWith("https://")||(!token&&!apiKey))return json({error:"Consulta ao DrClick indisponível."},503);
  try{
-  const deadline=AbortSignal.timeout(280000);
-  const headers:Record<string,string>={Accept:"application/json"};if(token)headers.Authorization=`Bearer ${token}`;if(apiKey)headers["x-api-key"]=apiKey;
-  // Consulta duas unidades por vez, com no máximo seis chamadas simultâneas ao DrClick.
   const results=await mapConcurrent(ctx.units!,2,async sourceUnit=>{
-  const result=await collectQuotePages(async(sourcePage)=>{
-   const url=new URL("/api/customerquotes",base);
-   for(const [key,value] of Object.entries({status:"aberto",start_date:start,end_date:end,changelogs:"true",idclinica:sourceUnit.clinicId,page:String(sourcePage),limit:"6"}))url.searchParams.set(key,value);
-   const response=await fetch(url,{headers,cache:"no-store",signal:AbortSignal.any([deadline,request.signal,AbortSignal.timeout(15000)])});
-   if(!response.ok)throw Error("Falha ao consultar orçamentos.");
-   return parseQuotePage(await response.json(),sourceUnit.clinicId,sourcePage,ctx.financial!);
-  },ctx.units!.length>1?3:6);
+  const stored:Quote[]=[];
+  const endExclusive=new Date(Date.parse(end+"T00:00:00-03:00")+86400000).toISOString();
+  for(let offset=0;;){
+   const {data,error}=await ctx.client!.from("imported_quotes").select("quote_id,code,patient_id,patient_name,phone,created_at,item_count")
+    .eq("unit_id",sourceUnit.id).gte("created_at",start+"T00:00:00-03:00").lt("created_at",endExclusive).order("created_at",{ascending:false}).order("quote_id").range(offset,offset+499);
+   if(error)throw Error("Falha ao consultar orçamentos importados. Verifique a instalação da estrutura de importação.");
+   if(!data?.length)break;
+   for(const row of data)stored.push({id:row.quote_id,code:row.code,patientId:row.patient_id,patientName:row.patient_name,phone:row.phone,createdAt:row.created_at,itemCount:row.item_count,contactStatus:"pending",contactBlocked:false});
+   offset+=data.length;
+  }
+  if(ctx.financial){
+   for(let offset=0;offset<stored.length;offset+=100){
+    const batch=stored.slice(offset,offset+100);
+    const {data,error}=await ctx.client!.from("imported_quote_amounts").select("quote_id,amount").eq("unit_id",sourceUnit.id).in("quote_id",batch.map(q=>q.id));
+    if(error||data?.length!==batch.length)throw Error("Falha ao consultar valores dos orçamentos importados.");
+    const amounts=new Map(data.map(r=>[r.quote_id,Number(r.amount)]));
+    for(const quote of batch)quote.amount=amounts.get(quote.id);
+   }
+  }
+  const result={quotes:stored,excluded:0};
   for(const quote of result.quotes){quote.unitName=sourceUnit.name;quote.unitId=sourceUnit.id}
   for(let offset=0;offset<result.quotes.length;offset+=100){
    const batch=result.quotes.slice(offset,offset+100);
@@ -91,7 +102,32 @@ export async function GET(request:Request){
   for(const quote of unitQuotes)quote.contactBlocked=Boolean(blocked?.some(b=>b.drclick_patient_id===quote.patientId));
   }
   return json({quotes,total:summary.openCount,page,pageSize:6,excluded:result.excluded,summary});
- }catch{return json({error:"Não foi possível calcular todos os orçamentos. Tente novamente ou consulte um período menor."},502)}
+ }catch{return json({error:"Não foi possível carregar os orçamentos salvos. Verifique a estrutura de importação no banco e tente novamente."},502)}
+}
+export async function POST(request:Request){
+ let body:Record<string,unknown>;try{body=await request.json()}catch{return json({error:"Dados inválidos."},400)}
+ if(!body||typeof body!=="object"||Array.isArray(body)||typeof body.unit!=="string"||typeof body.start!=="string"||typeof body.end!=="string"||!quoteImportPeriod(body.start,body.end))return json({error:"Selecione um período de até 10 dias, sem datas futuras."},400);
+ const ctx=await access(request,body.unit);if(ctx.error)return ctx.error;
+ if(!ctx.financial||!isImportOwner(ctx.user?.id))return json({error:"Importação exclusiva da conta proprietária."},403);
+ const secret=process.env.SUPABASE_SERVICE_ROLE_KEY;
+ if(!secret)return json({error:"Importação indisponível: configure a credencial de serviço no servidor."},503);
+ try{
+  const signal=AbortSignal.any([request.signal,AbortSignal.timeout(260000)]);
+  const start=body.start,end=body.end;
+  // Primeiro valida toda a seleção; uma falha impede qualquer escrita.
+  const results=await mapConcurrent(ctx.units!,2,async unit=>{
+   const result=await loadQuoteImport(unit.clinicId,start,end,signal);
+   return {rows:importedQuoteRows(result.quotes,unit.id),excluded:result.excluded};
+  });
+  signal.throwIfAborted();
+  const admin=createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!,secret,{auth:{persistSession:false,autoRefreshToken:false}});
+  const {data,error}=await admin.rpc("save_imported_quotes",{p_rows:results.flatMap(r=>r.rows),p_operator_id:ctx.user!.id});
+  if(error)return json({error:"Não foi possível salvar a importação. Verifique a estrutura de importação no banco."},502);
+  return json({success:true,processed:data,excluded:results.reduce((sum,r)=>sum+r.excluded,0)});
+ }catch(e){
+  const known=["Configuração DrClick inválida.","Credencial DrClick não configurada.","Tempo limite ou falha de conexão com o DrClick.","DrClick recusou a credencial ou a permissão de orçamentos.","DrClick indisponível para consultar orçamentos.","DrClick retornou uma resposta inválida.","DrClick retornou orçamentos fora do período solicitado."];
+  return json({error:e instanceof Error&&known.includes(e.message)?e.message:"Não foi possível confirmar a importação. Consulte os registros salvos e tente novamente; a reimportação não duplica orçamentos."},502);
+ }
 }
 export async function PATCH(request:Request){
  let body:Record<string,unknown>;try{body=await request.json()}catch{return json({error:"Dados inválidos."},400)}

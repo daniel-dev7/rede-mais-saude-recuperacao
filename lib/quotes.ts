@@ -19,5 +19,5 @@ export function parseQuotePage(payload:unknown,clinicId:string,page:number,finan
   if(!Number.isFinite(amount)||amount<300){excluded++;continue}
   quotes.push({id:record.idorcamento,code:typeof record.codigo==="string"?record.codigo:"—",patientId:uuid(record.idpaciente)?record.idpaciente:null,patientName:typeof patient.nomepaciente==="string"&&patient.nomepaciente.trim()?patient.nomepaciente.trim():"Paciente não informado",phone,createdAt:record.datacriacao,updatedAt:typeof record.dataatualizacao==="string"&&Number.isFinite(Date.parse(record.dataatualizacao))?record.dataatualizacao:undefined,itemCount:Number.isSafeInteger(record.quantidadedeitems)?Number(record.quantidadedeitems):null,...(financial&&Number.isFinite(amount)&&amount>=0?{amount}:{}),contactStatus:"pending",contactBlocked:false});
  }
- return {quotes,total:Number(total),page,excluded};
+ return {quotes,total:Number(total),page,excluded,sourceCount:customer_quotes.length};
 }

@@ -24,6 +24,14 @@ Interface em `app/page.tsx`, com orçamentos em `app/quotes-panel.tsx`; conector
 
 A estrutura e as políticas do Supabase foram consultadas em modo somente leitura. Veja [a revisão do banco](docs/SUPABASE_REVISAO.md) e [o contrato implementado DrClick](docs/INTEGRACAO_DRCLICK.md). A estrutura completa do banco ainda não é um ambiente local reproduzível; não aplicar SQL ao banco sem revisão.
 
+## Importação persistente de orçamentos
+
+A aba Orçamentos passa a ler os dados salvos no Supabase. A conta proprietária com perfil administrador pode usar **Importar do DrClick (até 10 dias)** para salvar o período selecionado; o padrão inclui hoje e os nove dias anteriores. Períodos históricos de até dez dias também são aceitos, sem datas futuras. A consulta dos registros já salvos não precisa das credenciais DrClick.
+
+Antes de publicar esta versão, revisar e aplicar `supabase/migrations/20261015110728_imported_quotes.sql` em ambiente de testes e executar `tests/imported-quotes-database.sql`. A migração adiciona tabelas protegidas por unidade, valores financeiros exclusivos de administrador e uma RPC de gravação exclusiva de `service_role`. Não foi aplicada automaticamente. A importação exige `SUPABASE_SERVICE_ROLE_KEY`, `DRCLICK_API_BASE_URL` e `DRCLICK_API_TOKEN` e/ou `DRCLICK_API_KEY` no servidor, além das variáveis públicas Supabase já documentadas.
+
+O lote é validado integralmente antes de uma gravação transacional. Reimportar atualiza pela chave orçamento/unidade e preserva status e histórico. Os registros são uma cópia dos orçamentos abertos elegíveis no momento da importação, a partir de R$ 300; não há conciliação automática de fechamento/pagamento nem exclusão de registros ausentes em novas consultas. Veja [o fluxo e seus limites](docs/IMPORTACAO_ORCAMENTOS.md).
+
 ## Mensagens
 Consulte [a organização das abas e a autoria da recuperação](docs/REFORMULACAO_ABAS.md) para a divisão entre Painel, Faltosos, Contatos, Financeiro e Orçamentos. Essa reformulação depende da migração não destrutiva de histórico descrita no documento; aplicar e testar o banco antes de publicar a interface.
 
