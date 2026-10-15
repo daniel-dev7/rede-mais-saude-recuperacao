@@ -4,9 +4,9 @@ import {quoteBand,quoteLane} from "../lib/quote-mac";
 import QuoteHistory from "./quote-history";
 export default function QuotesBoard({quotes,financial,saving,onStatus,onWhatsapp}:{quotes:Quote[];financial:boolean;saving:boolean;onStatus:(quote:Quote,status:string)=>void;onWhatsapp:(quote:Quote)=>void}){
  const lanes=[{id:"active",name:"A recuperar / em atendimento"},{id:"recovered",name:"Recuperados"},{id:"not_recovered",name:"Não recuperados"}];
- return <div className="mac-board" aria-label="Kanban de orçamentos desta página">{lanes.map(lane=>{
+ return <div className="mac-board" aria-label="Kanban de orçamentos do período">{lanes.map(lane=>{
   const items=quotes.filter(q=>quoteLane(q.contactStatus)===lane.id);
-  return <section className={"mac-lane mac-lane-"+lane.id} key={lane.id}><header><h3>{lane.name}</h3><span>{items.length} nesta página</span></header><div className="mac-lane-body">
+  return <section className={"mac-lane mac-lane-"+lane.id} key={lane.id}><header><h3>{lane.name}</h3><span>{items.length} no período</span></header><div className="mac-lane-body">
    {items.map(quote=><article className="mac-card" key={(quote.unitName||"")+quote.id}>
     <h4>{quote.patientName}</h4><p className="mac-meta">{quote.unitName} · {quote.code}</p>
     {financial&&<p className="mac-meta">{quote.amount?.toLocaleString("pt-BR",{style:"currency",currency:"BRL"})} · {quoteBand(quote.amount)}</p>}
@@ -15,7 +15,7 @@ export default function QuotesBoard({quotes,financial,saving,onStatus,onWhatsapp
     <button type="button" className="whatsapp-btn" disabled={saving||!quote.phone||quote.contactBlocked} title={quote.contactBlocked?"Contato bloqueado por solicitação do paciente":!quote.phone?"Telefone não informado":undefined} onClick={()=>onWhatsapp(quote)}>WhatsApp</button>
     <QuoteHistory events={quote.contactHistory||[]}/>
    </article>)}
-   {!items.length&&<p className="mac-empty">Nenhum orçamento nesta página.</p>}
+   {!items.length&&<p className="mac-empty">Nenhum orçamento nesta coluna.</p>}
   </div></section>;
  })}</div>;
 }

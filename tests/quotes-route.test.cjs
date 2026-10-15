@@ -3,6 +3,29 @@ const assert=require('node:assert/strict');
 const load=require('./helpers/load-ts.cjs');
 const clinic='00000000-0000-4000-8000-000000000001';
 const quoteId='00000000-0000-4000-8000-000000000002';
+
+test('kanban includes contacted quotes beyond list pagination and batches history safely',async()=>{
+ Object.assign(process.env,{NEXT_PUBLIC_SUPABASE_URL:'https://supabase.invalid',NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY:'fake'});
+ const stored=Array.from({length:105},(_,i)=>({quote_id:`00000000-0000-4000-8000-${String(i+10).padStart(12,'0')}`,code:`SYN-${i}`,patient_id:null,patient_name:'Paciente fictício',phone:null,created_at:'2026-10-10T12:00:00Z',item_count:1}));
+ const contacted=stored.at(-1).quote_id,batches=[];
+ const client={auth:{getUser:async()=>({data:{user:{id:'synthetic',app_metadata:{}}},error:null})},from:table=>{
+  let offset=0;
+  const q={select:()=>q,eq:()=>q,in:()=>q,gte:()=>q,lt:()=>q,order:()=>q,range:from=>{offset=from;return q},maybeSingle:async()=>({data:table==='operator_profiles'?{active:true,role:'operator'}:table==='clinic_units'?{id:'unit-test'}:{unit_id:'unit-test'},error:null}),then:resolve=>resolve({data:table==='imported_quotes'?(offset===0?stored:[]):table==='quote_recovery'?[{quote_id:contacted,status:'contacted'}]:[],error:null})};return q;
+ },rpc:(name,args)=>{
+  assert.equal(name,'quote_activity_history');assert.ok(args.p_quote_ids.length<=100);batches.push(args.p_quote_ids);
+  let offset=0;const q={order:()=>q,range:from=>{offset=from;return q},then:resolve=>resolve({data:offset===0&&args.p_quote_ids.includes(contacted)?[{id:'synthetic-event',quote_id:contacted,action:'status_updated',status:'contacted',operator_name:'Operador fictício',created_at:'2026-10-13T12:00:00Z'}]:[],error:null})};return q;
+ }};
+ const route=load('app/api/quotes/route.ts',{'next/server':{NextResponse:{json:(body,options)=>Response.json(body,options)}},'@supabase/supabase-js':{createClient:()=>client},'../../../lib/drclick':{DRCLICK_CLINICS:{Test:clinic}}});
+ const get=async view=>{
+  const response=await route.GET(new Request(`https://local.invalid/api/quotes?unit=Test&start=2026-10-01&end=2026-10-13&page=1&view=${view}`,{headers:{authorization:'Bearer fake'}}));
+  assert.equal(response.status,200);return response.json();
+ };
+ const list=await get('list');assert.equal(list.quotes.length,6);assert.equal(list.quotes.some(q=>q.id===contacted),false);
+ batches.length=0;
+ const board=await get('kanban');assert.equal(board.quotes.length,105);assert.deepEqual(batches.map(ids=>ids.length),[100,5,5]);
+ const quote=board.quotes.find(q=>q.id===contacted);assert.equal(quote.contactStatus,'contacted');assert.equal(quote.contactOperatorName,'Operador fictício');assert.equal(board.summary.contactedCount,1);
+ assert.equal(board.quotes.some(q=>'amount' in q),false);
+});
 test('saved quotes return whole-period totals, recorded author and no finances to operators without DrClick',async()=>{
  const original=global.fetch;
  try{
