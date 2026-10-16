@@ -40,7 +40,7 @@ export function appointmentContainer(data:Record<string,unknown>):{records:unkno
  throw new Error("Campo analytic_results_appointments ausente; nenhuma lista de agendamentos identificável. Estrutura: "+(structure.join(", ")||"data sem campos reconhecíveis"));
 }
 
-export function parseAppointmentResult(payload:unknown,status:"faltou"|"atendido",clinicId:string):{records:DrClickAppointment[];rawShape:string}{
+export function parseAppointmentResult(payload:unknown,status:string,clinicId:string):{records:DrClickAppointment[];rawShape:string}{
  if(!payload||typeof payload!=="object"||Array.isArray(payload))throw new Error("Resposta DrClick inválida");
  const root=payload as Record<string,unknown>;
  if(root.success!==true)throw new Error("DrClick informou falha na consulta");

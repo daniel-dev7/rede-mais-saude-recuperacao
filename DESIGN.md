@@ -1,5 +1,11 @@
 # Projeto visual da Central de Recuperação
 
+## Pacientes cancelados
+
+Lista de consulta separada dos faltosos, conforme pedido do usuário de consultar cancelamentos no DrClick. Reutilizar barra lateral, `DatePicker` de `app/page.tsx`, seletor nativo de unidade, filtros, tabela semântica, botões, avisos e tokens de `app/globals.css`. A geometria da lista de unidades é controlada pelo navegador; o calendário continua sendo o componente existente. O rótulo Cancelado é informativo e não oferece transição de status. Não incluir valores, telefones ou ações de contato nesta consulta.
+
+Filtros por unidade e período de até quinze dias; busca explícita antes da paginação de vinte agendamentos. A busca nominal permanece transitória, sem URL de navegação ou armazenamento persistente, seguindo o cuidado com dados de pacientes. Carregamento, vazio e erro ocupam a área da tabela; falhas limpam os resultados e permitem nova tentativa. A altura mínima pertence ao painel, preservando a rolagem natural das outras abas. Datas seguem pt-BR e America/Belem. Contrato externo e limites em `docs/PACIENTES_CANCELADOS.md`; não presumir homologação DrClick.
+
 ## Importação persistente de orçamentos — decisão de 15/10/2026
 
 Orçamentos e seus indicadores financeiros passam a ler os registros salvos no banco. A conta proprietária com perfil administrador tem uma ação separada, Importar do DrClick (até 10 dias), usando unidade e datas dos filtros existentes. O período inicial inclui hoje e os nove dias anteriores. A importação atualiza pela chave orçamento/unidade, sem alterar contatos; a consulta não depende da API DrClick. Esta decisão substitui as referências à consulta ao vivo neste documento.

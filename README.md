@@ -18,6 +18,7 @@ Configure `.env.local` com as variáveis abaixo, sem publicar valores:
 - `DRCLICK_APPOINTMENTS_PATH` — opcional, padrão `/api/reports/appointmentbystatus`, confirmado pelo usuário.
 - `DRCLICK_API_TOKEN` e/ou `DRCLICK_API_KEY` — autenticação a confirmar.
 - `DRCLICK_CLINIC_ID` — alternativa padrão do conector.
+- `DRCLICK_CANCELLED_STATUS` — opcional; padrão `cancelado`, confirmado pelo endpoint fornecido para a aba Pacientes cancelados. Consulte [o fluxo e as pendências de homologação](docs/PACIENTES_CANCELADOS.md).
 - `CRON_SECRET`
 
 Interface em `app/page.tsx`, com orçamentos em `app/quotes-panel.tsx`; conector em `lib/drclick.ts`; rotas em `app/api/`. Cron em `vercel.json`: 04:00 UTC (01:00 Belém). Importação e conciliação usam os dez dias anteriores a hoje; confirmação exige correspondência única e é atômica e idempotente no banco. Comparecimento no mesmo dia da clínica é permitido. Quatro status de atendimento e bloqueio de contato independente preservados da main atual. Administradores carregam valores pela RPC `appointment_financials`; operadores não recebem valores financeiros.

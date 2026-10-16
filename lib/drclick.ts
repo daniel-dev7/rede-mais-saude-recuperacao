@@ -48,7 +48,7 @@ export function drClickConfiguration(){
  const validPath=["/api/bots/appointmentbystatus","/api/reports/appointmentbystatus"].includes(path);
  return {base,path,configured:validBase&&validPath&&Boolean(process.env.DRCLICK_API_TOKEN||process.env.DRCLICK_API_KEY)};
 }
-async function fetchAppointments(date:string,clinicId:string|undefined,status:"faltou"|"atendido",endDate:string,signal?:AbortSignal):Promise<DrClickResult>{
+async function fetchAppointments(date:string,clinicId:string|undefined,status:string,endDate:string,signal?:AbortSignal):Promise<DrClickResult>{
  if(!isCalendarDate(date))throw new Error("Data inválida");
  if(!isCalendarDate(endDate)||endDate<date)throw new Error("Período inválido");
  const now=new Date();
@@ -79,4 +79,14 @@ async function fetchAppointments(date:string,clinicId:string|undefined,status:"f
 }
 export function fetchMissedAppointments(date:string,clinicId?:string,endDate=date,signal?:AbortSignal){return fetchAppointments(date,clinicId||process.env.DRCLICK_CLINIC_ID,"faltou",endDate,signal)}
 export function fetchAttendedAppointments(date:string,clinicId:string,endDate=date,signal?:AbortSignal){return fetchAppointments(date,clinicId,"atendido",endDate,signal)}
+/** status=cancelado confirmado pelo usuário no endpoint reports em 16/10/2026. */
+export function cancelledAppointmentStatus(){
+ const status=process.env.DRCLICK_CANCELLED_STATUS?.trim()??"cancelado";
+ return status&&/^[a-z_]{1,40}$/.test(status)&&!["faltou","atendido"].includes(status)?status:null;
+}
+export function fetchCancelledAppointments(date:string,clinicId:string,endDate:string,signal?:AbortSignal){
+ const status=cancelledAppointmentStatus();
+ if(!status)throw new Error("Status de cancelamento DrClick não configurado.");
+ return fetchAppointments(date,clinicId,status,endDate,signal);
+}
 export {isAllowedMissedService} from "./drclick-records";
