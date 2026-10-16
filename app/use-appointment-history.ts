@@ -6,9 +6,11 @@ import type {AppointmentContact} from "../lib/appointment-history";
 export function useAppointmentHistory(client:SupabaseClient|null,ids:string[],enabled:boolean,revision:number){
  const [history,setHistory]=useState<Record<string,AppointmentContact[]>>({}),[loading,setLoading]=useState(false),[error,setError]=useState("");
  const key=ids.join(",");
+ const [loadedKey,setLoadedKey]=useState<string|null>(null);
+ const requestKey=key+":"+revision;
  useEffect(()=>{
   let active=true;const controller=new AbortController();
-  setHistory({});setError("");
+  setHistory({});setError("");setLoadedKey(null);
   if(!client||!enabled||!key){setLoading(false);return}
   setLoading(true);
   void (async()=>{try{
@@ -22,9 +24,9 @@ export function useAppointmentHistory(client:SupabaseClient|null,ids:string[],en
      offset+=data.length;
     }
    }
-   if(active)setHistory(result);
+   if(active){setHistory(result);setLoadedKey(key+":"+revision)}
   }catch{if(active)setError("Não foi possível carregar o histórico de contatos. Tente novamente.")}finally{if(active)setLoading(false)}})();
   return()=>{active=false;controller.abort()};
  },[client,key,enabled,revision]);
- return {history,loading,error};
+ return {history,loading,error,ready:enabled&&(!key||loadedKey===requestKey&&!loading&&!error)};
 }

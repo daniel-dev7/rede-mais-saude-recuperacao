@@ -49,5 +49,8 @@ Pesquisas bloqueiam o botão durante a consulta e exibem Pesquisando ou Consulta
 ## Idioma da interface
 Os textos da aplicação usam português brasileiro: Painel para a visão de indicadores e tela de acesso para autenticação. Nomes de bibliotecas, comandos, caminhos, identificadores de banco e contratos de API permanecem com sua grafia técnica original.
 
-## Filtro por categoria de or�amento
-O seletor Categoria reutiliza as faixas de lib/quote-mac.ts: Bronze, Prata, Ouro e Diamante, com Todas as categorias como padr�o. � restrito ao administrador, pois as faixas revelam informa��o financeira. A API valida a categoria e a permiss�o e filtra o conjunto completo antes dos indicadores e da pagina��o. A sele��o vale para Lista e Kanban, preserva a busca e reinicia a p�gina. N�o altera o escopo da importa��o do DrClick.
+## Filtro por categoria de orçamento
+O seletor Categoria reutiliza as faixas de lib/quote-mac.ts: Bronze, Prata, Ouro e Diamante, com Todas as categorias como padrão. É restrito ao administrador, pois as faixas revelam informação financeira. A API valida a categoria e a permissão e filtra o conjunto completo antes dos indicadores e da paginação. A seleção vale para Lista e Kanban, preserva a busca e reinicia a página. Não altera o escopo da importação do DrClick.
+
+## Recuperação ativa e passiva
+Decisão confirmada em 16/10/2026, detalhada em docs/RECUPERACAO_ORIGEM.md. Reagendamento registrado na plataforma antes do retorno é ativo; retorno confirmado pelo DrClick sem esse registro é passivo. Histórico insuficiente permanece com origem não identificada. A classificação é compartilhada por lib/recovery-origin.ts e app/recovery-breakdown.tsx no Painel, Reagendamentos e Financeiro. A lista de Reagendamentos oferece filtro por origem e as listas indicam a origem de cada recuperação. Reutilizar cartões, seletores nativos e tokens existentes; não alterar status, cron ou políticas de acesso. Contagens aguardam o histórico completo e permitem nova tentativa em falha. Somente administradores veem valores estimados.
