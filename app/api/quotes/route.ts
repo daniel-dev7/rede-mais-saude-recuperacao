@@ -6,6 +6,7 @@ import {quoteStoredStatuses,type QuoteContact} from "../../../lib/quotes";
 import {mapConcurrent,quoteSummary} from "../../../lib/quote-summary";
 import {loadQuoteImport,quoteImportPeriod,importedQuoteRows} from "../../../lib/quote-import";
 import {isImportOwner} from "../../../lib/import-access";
+import {quoteBand,quoteBands} from "../../../lib/quote-mac";
 import type {Quote} from "../../../lib/quotes";
 import {quoteImportIssue,QuoteUnitImportError} from "../../../lib/quote-import-issue";
 export const maxDuration=300;
@@ -46,6 +47,9 @@ export async function GET(request:Request){
  const start=params.get("start")||"",end=params.get("end")||"",page=Number(params.get("page")||1);
  if(!validDate(start)||!validDate(end)||end<start||!Number.isSafeInteger(page)||page<1||page>10000)return json({error:"Informe um período válido."},400);
  const ctx=await access(request,params.get("unit")||"");if(ctx.error)return ctx.error;
+ const category=params.get("category")||"";
+ if(category&&!quoteBands.some(band=>band.name===category))return json({error:"Selecione uma categoria válida."},400);
+ if(category&&!ctx.financial)return json({error:"Filtro por categoria exclusivo de administradores."},403);
  try{
   const results=await mapConcurrent(ctx.units!,2,async sourceUnit=>{
   const stored:Quote[]=[];
@@ -79,15 +83,19 @@ export async function GET(request:Request){
   return result;
   });
   const result={quotes:results.flatMap(r=>r.quotes).sort((a,b)=>b.createdAt.localeCompare(a.createdAt)||(a.unitName||"").localeCompare(b.unitName||"")||a.id.localeCompare(b.id)),excluded:results.reduce((sum,r)=>sum+r.excluded,0)};
-  const summary=quoteSummary(result.quotes,ctx.financial!);
-  const quotes=result.quotes.slice((page-1)*6,page*6);
+  const filtered=category?result.quotes.filter(quote=>quoteBand(quote.amount)===category):result.quotes;
+  const summary=quoteSummary(filtered,ctx.financial!);
+  const quotes=params.get("view")==="kanban"?filtered:filtered.slice((page-1)*6,page*6);
   for(const sourceUnit of ctx.units!){
    const unitQuotes=quotes.filter(q=>q.unitId===sourceUnit.id);if(!unitQuotes.length)continue;
    const events:QuoteContact[]=[];
+   for(let batchOffset=0;batchOffset<unitQuotes.length;batchOffset+=100){
+   const batch=unitQuotes.slice(batchOffset,batchOffset+100);
    for(let offset=0;;){
-    const {data,error}=await ctx.client!.rpc("quote_activity_history",{p_unit_id:sourceUnit.id,p_quote_ids:unitQuotes.map(q=>q.id)}).order("created_at",{ascending:false}).order("id").range(offset,offset+499);
+    const {data,error}=await ctx.client!.rpc("quote_activity_history",{p_unit_id:sourceUnit.id,p_quote_ids:batch.map(q=>q.id)}).order("created_at",{ascending:false}).order("id").range(offset,offset+499);
     if(error)throw Error("Falha ao carregar o histórico dos orçamentos.");
     if(!data?.length)break;events.push(...data);offset+=data.length;
+   }
    }
    for(const quote of unitQuotes){
     quote.contactHistory=events.filter(e=>e.quote_id===quote.id);
@@ -97,10 +105,13 @@ export async function GET(request:Request){
   }
   for(const sourceUnit of ctx.units!){
   const unitQuotes=quotes.filter(q=>q.unitId===sourceUnit.id);
-  const ids=unitQuotes.map(q=>q.patientId).filter((id):id is string=>Boolean(id));
+  for(let batchOffset=0;batchOffset<unitQuotes.length;batchOffset+=100){
+  const batch=unitQuotes.slice(batchOffset,batchOffset+100);
+  const ids=batch.map(q=>q.patientId).filter((id):id is string=>Boolean(id));
   const {data:blocked,error:blockError}=ids.length?await ctx.client!.from("missed_appointments").select("drclick_patient_id").eq("unit_id",sourceUnit.id).eq("contact_blocked",true).in("drclick_patient_id",ids):{data:[],error:null};
   if(blockError)throw Error("Falha ao verificar bloqueios de contato.");
-  for(const quote of unitQuotes)quote.contactBlocked=Boolean(blocked?.some(b=>b.drclick_patient_id===quote.patientId));
+  for(const quote of batch)quote.contactBlocked=Boolean(blocked?.some(b=>b.drclick_patient_id===quote.patientId));
+  }
   }
   return json({quotes,total:summary.openCount,page,pageSize:6,excluded:result.excluded,summary});
  }catch{return json({error:"Não foi possível carregar os orçamentos salvos. Verifique a estrutura de importação no banco e tente novamente."},502)}
