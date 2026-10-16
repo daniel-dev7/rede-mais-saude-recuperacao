@@ -29,7 +29,7 @@ test('owner imports the initial ten days, sees progress and refreshes saved budg
  const calls=await setup(page);const button=page.getByRole('button',{name:'Importar do DrClick (até 10 dias)'});
  await expect(button).toBeEnabled();await button.focus();await page.keyboard.press('Enter');
  await expect(page.getByRole('button',{name:'Importando e salvando...'})).toBeDisabled();
- await expect(page.getByRole('status')).toContainText('1 orçamentos salvos ou atualizados');
+ await expect(page.getByRole('status').filter({hasText:'Importação concluída:'})).toContainText('1 orçamentos salvos ou atualizados');
  await expect.poll(()=>calls.queries).toBe(2);expect(calls.imports).toBe(1);
 });
 test('failed import permits retry and remains usable on a narrow viewport',async({page})=>{
