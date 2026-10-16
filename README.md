@@ -46,3 +46,7 @@ Não armazenar credenciais de autenticação, senhas nem dados reais de paciente
 ## Cancelados em D-1
 
 A atualização diária dos cancelados passa a usar o cron existente, com persistência no Supabase e janela de quinze dias até ontem. A migração nova deve ser aplicada antes de publicar esta versão; veja [a ordem de ativação e os limites](docs/CANCELADOS_D1.md).
+
+## Gráficos de recuperação
+
+Painel com valores de recuperação ativa, passiva e pendente; Financeiro com evolução diária selecionável, variação entre dias e consulta tabular. As séries refletem a situação atual por data do agendamento/criação do orçamento, sem confirmar pagamento ou reconstruir snapshots históricos. Valores exclusivos de administradores, sem nova migração. Consulte [os critérios e a interação dos gráficos](docs/GRAFICOS_RECUPERACAO.md).

@@ -3,7 +3,7 @@ import {createClient} from "@supabase/supabase-js";
 import {DRCLICK_CLINICS} from "../../../lib/drclick";
 import {validDate,validUuid} from "../../../lib/recovery";
 import {quoteStoredStatuses,type QuoteContact} from "../../../lib/quotes";
-import {mapConcurrent,quoteSummary} from "../../../lib/quote-summary";
+import {mapConcurrent,quoteSummary,quoteDailySummary} from "../../../lib/quote-summary";
 import {loadQuoteImport,quoteImportPeriod,importedQuoteRows} from "../../../lib/quote-import";
 import {isImportOwner} from "../../../lib/import-access";
 import {quoteBand,quoteBands} from "../../../lib/quote-mac";
@@ -47,6 +47,8 @@ export async function GET(request:Request){
  const start=params.get("start")||"",end=params.get("end")||"",page=Number(params.get("page")||1);
  if(!validDate(start)||!validDate(end)||end<start||!Number.isSafeInteger(page)||page<1||page>10000)return json({error:"Informe um período válido."},400);
  const ctx=await access(request,params.get("unit")||"");if(ctx.error)return ctx.error;
+ const financialView=params.get("view")==="financial";
+ if(financialView&&!ctx.financial)return json({error:"Indicadores financeiros exclusivos de administradores."},403);
  const category=params.get("category")||"";
  if(category&&!quoteBands.some(band=>band.name===category))return json({error:"Selecione uma categoria válida."},400);
  if(category&&!ctx.financial)return json({error:"Filtro por categoria exclusivo de administradores."},403);
@@ -85,6 +87,7 @@ export async function GET(request:Request){
   const result={quotes:results.flatMap(r=>r.quotes).sort((a,b)=>b.createdAt.localeCompare(a.createdAt)||(a.unitName||"").localeCompare(b.unitName||"")||a.id.localeCompare(b.id)),excluded:results.reduce((sum,r)=>sum+r.excluded,0)};
   const filtered=category?result.quotes.filter(quote=>quoteBand(quote.amount)===category):result.quotes;
   const summary=quoteSummary(filtered,ctx.financial!);
+  if(financialView)return json({summary,daily:quoteDailySummary(filtered)});
   const quotes=params.get("view")==="kanban"?filtered:filtered.slice((page-1)*6,page*6);
   for(const sourceUnit of ctx.units!){
    const unitQuotes=quotes.filter(q=>q.unitId===sourceUnit.id);if(!unitQuotes.length)continue;

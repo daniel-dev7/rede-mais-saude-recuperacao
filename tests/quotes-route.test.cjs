@@ -22,8 +22,13 @@ test('category filters all saved quotes before pagination and summary, and rejec
  const second=await (await get('Ouro',2)).json();assert.equal(second.quotes.length,3);assert.ok(second.quotes.every(q=>q.amount===950));
  const board=await (await get('Ouro',1,'kanban')).json();assert.equal(board.quotes.length,9);assert.equal(board.summary.openAmount,8849.99);
  assert.equal((await (await get()).json()).total,15);
+ const financial=await (await get('',1,'financial')).json();
+ assert.deepEqual(Object.keys(financial).sort(),['daily','summary']);
+ assert.equal(financial.daily.length,1);assert.equal(financial.daily[0].openCount,15);
+ assert.equal(financial.daily[0].openAmount,financial.summary.openAmount);
+ assert.equal(JSON.stringify(financial).includes('Paciente fictício'),false);
  assert.equal((await get('Inválida')).status,400);
- role='operator';assert.equal((await get('Ouro')).status,403);
+ role='operator';assert.equal((await get('Ouro')).status,403);assert.equal((await get('',1,'financial')).status,403);
  const operator=await (await get()).json();assert.equal(operator.total,15);assert.ok(operator.quotes.every(q=>!('amount' in q)));
 });
 

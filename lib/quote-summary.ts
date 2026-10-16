@@ -31,3 +31,11 @@ export async function collectQuotePages(load:(page:number)=>Promise<{quotes:Quot
  if(new Set(quotes.map(q=>q.id)).size!==quotes.length)throw Error("A paginação repetiu orçamentos. Atualize a lista.");
  return {quotes,excluded:results.reduce((sum,r)=>sum+r.excluded,0)};
 }
+
+// Agregado financeiro sem nomes, telefones ou identificação de pacientes.
+export function quoteDailySummary(quotes:Quote[]){
+ const groups=new Map<string,Quote[]>();
+ const formatter=new Intl.DateTimeFormat("en-CA",{timeZone:"America/Belem",year:"numeric",month:"2-digit",day:"2-digit"});
+ for(const quote of quotes){const day=formatter.format(new Date(quote.createdAt));const group=groups.get(day)||[];group.push(quote);groups.set(day,group)}
+ return [...groups].sort(([a],[b])=>a.localeCompare(b)).map(([day,rows])=>({day,...quoteSummary(rows,true)}));
+}
