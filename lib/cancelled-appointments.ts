@@ -8,10 +8,19 @@ function amount(value:unknown){
  const parsed=Number(value);
  return Number.isFinite(parsed)&&parsed>=0?parsed:null;
 }
-/** Sem valor/pagamento conhecido não se presume elegibilidade para abordagem. */
+/** No relatório DrClick, amount_paid pode repetir o preço sem recebimento real. */
 export function isEligibleCancelledAppointment(record:DrClickAppointment){
  const price=amount(record.amount),paid=amount(record.amount_paid);
- return isAllowedMissedService(record)&&price!==null&&price>0&&paid===0;
+ if(!isAllowedMissedService(record)||price===null||price<=0)return false;
+ // Qualquer data de pagamento, inclusive em item ainda aberto, impede abordagem.
+ if(record.paid_date!==undefined&&record.paid_date!==null)return false;
+ const settlement=typeof record.quitado==="string"?record.quitado.trim().toLocaleLowerCase("pt-BR"):null;
+ if(record.quitado!==undefined&&settlement!=="aberto")return false;
+ // Caso confirmado: aberto, sem data e amount_paid repetindo o preço do item.
+ // Valores positivos diferentes do preço continuam excluídos (possível parcial).
+ if(settlement==="aberto"&&record.paid_date===null&&paid===price)return true;
+ // Compatibilidade com respostas antigas sem os dois indicadores confirmados.
+ return paid===0;
 }
 export const cancelledPageSize=20;
 export function cancelledPeriod(start:string,end:string){

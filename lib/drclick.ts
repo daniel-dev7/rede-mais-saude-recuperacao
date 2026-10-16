@@ -16,8 +16,10 @@ export type DrClickAppointment={
   category_name?:string;
   item_name?:string;
   clinica?:{idclinica?:string;nome?:string};
-  amount?:number;
-  amount_paid?:number;
+  amount?:number|string;
+  amount_paid?:number|string;
+  paid_date?:string|null;
+  quitado?:string|null;
 };
 export type DrClickResult={records:DrClickAppointment[];rawShape:string};
 

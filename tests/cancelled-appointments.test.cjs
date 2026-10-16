@@ -116,6 +116,48 @@ test('a paid duplicate suppresses an unpaid duplicate regardless of upstream ord
  const unpaid=record('duplicate'),paid={...unpaid,amount_paid:10};
  for(const records of [[unpaid,paid],[paid,unpaid]])assert.equal((await (await setup({records}).get()).json()).total,0);
 });
+test('includes the confirmed open consultation without a payment date even when amount_paid repeats its price',async()=>{
+ const source={...record('synthetic-open-consultation'),category_name:'Proctologia',item_name:'Proctologia consulta',amount:'130',amount_paid:'130',paid_date:null,quitado:'Aberto'};
+ const response=await setup({records:[source]}).get();assert.equal(response.status,200);
+ const body=await response.json();assert.equal(body.total,1);assert.equal(body.appointments[0].specialty,'Proctologia consulta');
+ assert.equal('amount_paid' in body.appointments[0],false);
+ const {isEligibleCancelledAppointment}=load('lib/cancelled-appointments.ts');
+ for(const patch of [
+  {paid_date:'2026-10-13T12:00:00Z'},
+  {paid_date:''},
+  {quitado:'Quitado'},
+  {quitado:'Pago'},
+  {quitado:'Parcial'},
+  {quitado:null},
+  {amount_paid:'30'},
+  {amount_paid:'0.01'},
+  {amount_paid:'invalid'},
+  {paid_date:undefined},
+  {quitado:undefined},
+  {amount:'0'},
+  {category_name:'Exames',item_name:'Radiografia'},
+ ])assert.equal(isEligibleCancelledAppointment({...source,...patch}),false,JSON.stringify(patch));
+ assert.equal(isEligibleCancelledAppointment({...source,quitado:' ABERTO ',amount_paid:'0'}),true);
+});
+test('confirmed unpaid report records are included across pages while actual receipts stay excluded',async()=>{
+ const sources=Array.from({length:23},(_,i)=>({...record('confirmed-open-'+i),amount:'130',amount_paid:'130',paid_date:null,quitado:'Aberto'}));
+ sources.push({...sources[0],idagendamento:'received',paid_date:'2026-10-13T12:00:00Z'});
+ sources.push({...sources[0],idagendamento:'partial',amount_paid:'20'});
+ const {get}=setup({records:sources});
+ const first=await (await get()).json(),second=await (await get({page:'2'})).json();
+ assert.equal(first.total,23);assert.equal(first.appointments.length,20);assert.equal(second.appointments.length,3);
+});
+test('recognizes the reported service_general all_patients list without confusing aggregate counts with prices',()=>{
+ const {parseAppointmentResult}=load('lib/drclick-records.ts');
+ const {isEligibleCancelledAppointment}=load('lib/cancelled-appointments.ts');
+ const parsed=parseAppointmentResult({success:true,data:{service_general:{
+  all_patients:[{...record('synthetic-report'),amount:'130',amount_paid:'130',paid_date:null,quitado:'Aberto'}],
+  total_patients:1,total_services_by_type_items:1,total_services_by_status:1,
+  services_by_type_items:[{name:'CONSULTAS',amount:1}],
+  services_by_status:[{name:'cancelado',amount:1,amount_bill_forecast:130}],
+ }}},'cancelado',clinics.Test);
+ assert.equal(parsed.records.length,1);assert.equal(isEligibleCancelledAppointment(parsed.records[0]),true);
+});
 test('contact blocking matches patient identity or normalized phone in the same authorized unit',async()=>{
  const patient='00000000-0000-4000-8000-000000000010';
  for(const source of [
