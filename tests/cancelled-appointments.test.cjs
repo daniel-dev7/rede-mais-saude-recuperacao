@@ -6,11 +6,12 @@ const record=(id='appointment-1')=>({idagendamento:id,status:'cancelado',schedul
 function setup(options={}){
  Object.assign(process.env,{NEXT_PUBLIC_SUPABASE_URL:'https://supabase.invalid',NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY:'fake'});
  const calls=[],blockRequests=[];
+ const prepared=load('lib/cancelled-sync.ts',{'./drclick':{}}).cancelledImportRows(options.records||[record()],'2026-10-10','2026-10-19').rows;
  const units=[{id:'unit-1',name:'Test'},{id:'unit-2',name:'Other'}];
  const client={auth:{getUser:async()=>({data:{user:options.noUser?null:{id:'user-test',app_metadata:{must_change_password:options.firstPassword}}},error:null})},from:table=>{
   let offset=0,unitId,column,values;
-  const value=()=>({data:table==='clinic_units'?units:table==='missed_appointments'?(offset===0?(options.blocked||[]).filter(row=>(!row.unit_id||row.unit_id===unitId)&&values.includes(row[column])):[]):[{unit_id:'unit-1'}],error:options.failTable===table?{message:'Synthetic failure'}:null});
-  const q={select:()=>q,eq:(key,value)=>{if(key==='unit_id')unitId=value;if(table==='missed_appointments'&&key==='contact_blocked')assert.equal(value,true);return q},in:(key,list)=>{column=key;values=list;return q},range:from=>{offset=from;blockRequests.push({unitId,column,values});return q},order:()=>q,maybeSingle:async()=>({data:{active:options.active!==false,role:options.role||'operator'},error:options.failTable===table?{message:'Synthetic failure'}:null}),then:(resolve,reject)=>Promise.resolve(value()).then(resolve,reject)};
+  const value=()=>({data:table==='clinic_units'?units:table==='imported_cancelled_appointments'?(offset===0?prepared:[]):table==='missed_appointments'?(offset===0?(options.blocked||[]).filter(row=>(!row.unit_id||row.unit_id===unitId)&&values.includes(row[column])):[]):[{unit_id:'unit-1'}],error:options.failTable===table?{message:'Synthetic failure'}:null});
+  const q={select:()=>q,eq:(key,value)=>{if(key==='unit_id')unitId=value;if(table==='missed_appointments'&&key==='contact_blocked')assert.equal(value,true);return q},in:(key,list)=>{column=key;values=list;return q},gte:()=>q,lt:()=>q,range:from=>{offset=from;if(table==='imported_cancelled_appointments'&&from===0)calls.push(clinics[unitId==='unit-1'?'Test':'Other']);if(table==='missed_appointments')blockRequests.push({unitId,column,values});return q},order:()=>q,maybeSingle:async()=>({data:table==='cancelled_import_runs'?(options.noSync?null:{end_date:'2026-10-15',last_synced_at:'2026-10-16T04:00:00Z'}):{active:options.active!==false,role:options.role||'operator'},error:options.failTable===table?{message:'Synthetic failure'}:null}),then:(resolve,reject)=>Promise.resolve(value()).then(resolve,reject)};
   return q;
  }};
  const api=load('app/api/appointments/cancelled/route.ts',{
@@ -45,8 +46,9 @@ test('permissions and unit failures deny upstream access',async()=>{
  }
  assert.equal((await setup().get({unit:'Unknown'})).status,403);
 });
-test('missing cancelled status and missing integration return actionable 503 without upstream calls',async()=>{
- for(const options of [{noStatus:true},{noConfig:true}]){const {get,calls}=setup(options);assert.equal((await get()).status,503);assert.deepEqual(calls,[])}
+test('saved cancellation reads do not depend on DrClick configuration and report synchronization coverage',async()=>{
+ for(const options of [{noStatus:true},{noConfig:true}]){const response=await setup(options).get();assert.equal(response.status,200);const body=await response.json();assert.equal(body.sync.through,'2026-10-15');assert.equal(body.sync.completedUnits,1)}
+ const result=await (await setup({noSync:true,records:[]}).get()).json();assert.equal(result.sync.completedUnits,0);assert.equal(result.sync.updatedAt,null);
 });
 test('cancelled date range, query length and pagination are validated',async()=>{
  for(const params of [{start:'2026-02-30'},{end:'2026-10-25'},{end:'2026-10-09'},{page:'0'},{page:'1.5'},{page:'Infinity'},{search:'x'.repeat(201)}]){
@@ -63,11 +65,12 @@ test('deduplicates per unit, filters all records before pagination and clamps ou
  const empty=await (await get({search:'inexistente'})).json();assert.equal(empty.total,0);assert.equal(empty.page,1);assert.deepEqual(empty.appointments,[]);
 });
 test('does not expose partial results or upstream details after a unit failure',async()=>{
- const response=await setup({role:'admin',failClinic:clinics.Other}).get();assert.equal(response.status,502);
+ const response=await setup({role:'admin',failTable:'imported_cancelled_appointments'}).get();assert.equal(response.status,502);
  const body=await response.json();assert.equal('appointments' in body,false);assert.equal(JSON.stringify(body).includes('PRIVATE'),false);
 });
 test('rejects out-of-period and unnamed records instead of displaying an incorrect cancellation list',async()=>{
- for(const records of [[{...record(),scheduled_date:'2026-10-20T12:00:00Z'}],[{...record(),patient_name:''}]])assert.equal((await setup({records}).get()).status,502);
+ const {cancelledImportRows}=load('lib/cancelled-sync.ts',{'./drclick':{}});
+ for(const records of [[{...record(),scheduled_date:'2026-10-20T12:00:00Z'}],[{...record(),patient_name:''}]])assert.throws(()=>cancelledImportRows(records,'2026-10-10','2026-10-19'));
 });
 test('cancelled parser enforces exact configured status, appointment identity, dates and clinic',()=>{
  const {parseAppointmentResult}=load('lib/drclick-records.ts');

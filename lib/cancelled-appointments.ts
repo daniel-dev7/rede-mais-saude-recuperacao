@@ -28,7 +28,8 @@ export function cancelledPeriod(start:string,end:string){
   (Date.parse(end+"T12:00:00Z")-Date.parse(start+"T12:00:00Z"))/86400000<15;
 }
 export function initialCancelledPeriod(now=new Date()){
- const end=new Intl.DateTimeFormat("en-CA",{timeZone:"America/Belem",year:"numeric",month:"2-digit",day:"2-digit"}).format(now);
- const start=new Date(end+"T12:00:00Z");start.setUTCDate(start.getUTCDate()-14);
- return {start:start.toISOString().slice(0,10),end};
+ const today=new Intl.DateTimeFormat("en-CA",{timeZone:"America/Belem",year:"numeric",month:"2-digit",day:"2-digit"}).format(now);
+ const end=new Date(today+"T12:00:00Z");end.setUTCDate(end.getUTCDate()-1);
+ const start=new Date(end);start.setUTCDate(start.getUTCDate()-14);
+ return {start:start.toISOString().slice(0,10),end:end.toISOString().slice(0,10)};
 }

@@ -1,3 +1,4 @@
+import {syncCancelledAppointments} from "../../../../lib/cancelled-sync";
 import {NextResponse} from "next/server";
 import {createClient} from "@supabase/supabase-js";
 import {prepareMissedAppointments} from "../../../../lib/drclick-records";
@@ -23,6 +24,7 @@ export async function GET(request:Request){
  const admin=createClient(url,key,{auth:{autoRefreshToken:false,persistSession:false},global:{fetch:boundedFetch}});
  const {data:units,error:unitError}=await admin.from("clinic_units").select("id,name");
  if(unitError||!units)return json({error:"Falha ao carregar unidades"},502);
+ const cancellationsPromise=syncCancelledAppointments(admin,units,signal);
  const unitIds=new Map(units.map(u=>[u.name,u.id]));
  const {startDate,endDate}=missedImportWindow();
  const date=endDate;
@@ -82,6 +84,7 @@ export async function GET(request:Request){
  const errors=attendance.filter(r=>"error" in r);
  const confirmedTotal=attendance.reduce((sum,r)=>sum+r.confirmed,0);
  const {error:auditError}=await admin.from("audit_events").insert({action:`drclick_attendance_check:${date}:confirmed=${confirmedTotal}:errors=${errors.length}`});
- const failed=Boolean(auditError)||results.some(r=>"error" in r)||errors.length>0;
- return json({date,startDate,endDate,results,attendance,automaticSyncEnabled:true,success:!failed,...(auditError?{auditError:"Falha ao registrar resumo da conciliação"}:{})},failed?502:200);
+ const cancellations=await cancellationsPromise;
+ const failed=!cancellations.success||Boolean(auditError)||results.some(r=>"error" in r)||errors.length>0;
+ return json({date,startDate,endDate,results,attendance,cancellations,automaticSyncEnabled:true,success:!failed,...(auditError?{auditError:"Falha ao registrar resumo da conciliação"}:{})},failed?502:200);
 }

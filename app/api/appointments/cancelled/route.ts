@@ -1,9 +1,8 @@
 import {NextResponse} from "next/server";
 import {createClient} from "@supabase/supabase-js";
-import {DRCLICK_CLINICS,cancelledAppointmentStatus,drClickConfiguration,fetchCancelledAppointments} from "../../../../lib/drclick";
-import {cancelledPageSize,cancelledPeriod,isEligibleCancelledAppointment,type CancelledAppointment} from "../../../../lib/cancelled-appointments";
+import {DRCLICK_CLINICS} from "../../../../lib/drclick";
+import {cancelledPageSize,cancelledPeriod,type CancelledAppointment} from "../../../../lib/cancelled-appointments";
 import {mapConcurrent} from "../../../../lib/quote-summary";
-import {isUuid} from "../../../../lib/drclick-validation";
 import {whatsappPhone} from "../../../../lib/whatsapp";
 
 export const runtime="nodejs";
@@ -34,28 +33,30 @@ export async function GET(request:Request){
   if(permissionError)return json({error:"Não foi possível verificar as unidades permitidas."},502);
   const units=(available||[]).filter(u=>(unit==="Todas"||u.name===unit)&&Object.hasOwn(DRCLICK_CLINICS,u.name)&&(profile.role==="admin"||permissions?.some(p=>p.unit_id===u.id)));
   if(!units.length)return json({error:"Nenhuma unidade permitida para esta consulta."},403);
-  if(!cancelledAppointmentStatus())return json({error:"A consulta de cancelados ainda não está configurada. Solicite ao administrador a confirmação do status de cancelamento no DrClick."},503);
-  if(!drClickConfiguration().configured)return json({error:"Consulta de cancelados indisponível. Configure a integração DrClick no servidor."},503);
-  const signal=AbortSignal.any([request.signal,AbortSignal.timeout(110000)]);
   const results=await mapConcurrent(units,2,async sourceUnit=>{
-   const clinicId=DRCLICK_CLINICS[sourceUnit.name as keyof typeof DRCLICK_CLINICS];
-   const {records}=await fetchCancelledAppointments(start,clinicId,end,signal);
-   if(records.length>10000)throw Error("Limite excedido");
-   type InternalAppointment=CancelledAppointment&{patientId:string|null;unitId:string};
-   const unique=new Map<string,InternalAppointment>();
-   // Um duplicado pago/inválido também impede abordar pelo registro não pago.
-   const excluded=new Set(records.filter(r=>!isEligibleCancelledAppointment(r)).map(r=>r.idagendamento));
-   for(const record of records){
-    if(excluded.has(record.idagendamento))continue;
-    const day=record.scheduled_date.slice(0,10);
-    if(day<start||day>end||!record.patient_name?.trim())throw Error("Resposta fora do contrato");
-    if(unique.has(record.idagendamento))continue;
-    unique.set(record.idagendamento,{id:sourceUnit.id+":"+record.idagendamento,unitName:sourceUnit.name,unitId:sourceUnit.id,patientId:isUuid(record.patient_id)?record.patient_id.toLowerCase():null,patientName:record.patient_name,specialty:record.item_name||record.category_name||"Não informado",appointmentAt:record.scheduled_date,phone:whatsappPhone(record.patient_phone),contactBlocked:false});
+   const rows:(CancelledAppointment&{unitId:string;patientId:string|null})[]=[];
+   const endExclusive=new Date(Date.parse(end+"T12:00:00Z")+86400000).toISOString().slice(0,10)+"T00:00:00-03:00";
+   for(let offset=0;;){
+    const {data,error}=await client.from("imported_cancelled_appointments").select("external_id,patient_id,patient_name,phone,specialty,appointment_at")
+     .eq("unit_id",sourceUnit.id).gte("appointment_at",start+"T00:00:00-03:00").lt("appointment_at",endExclusive)
+     .order("appointment_at",{ascending:false}).order("external_id").range(offset,offset+499);
+    if(error)throw Error("Falha ao ler cancelados salvos");
+    if(!data?.length)break;
+    for(const record of data)rows.push({id:sourceUnit.id+":"+record.external_id,unitName:sourceUnit.name,unitId:sourceUnit.id,
+     patientId:record.patient_id,patientName:record.patient_name,specialty:record.specialty,appointmentAt:record.appointment_at,
+     phone:whatsappPhone(record.phone),contactBlocked:false});
+    offset+=data.length;
    }
-   return [...unique.values()];
+   const {data:run,error:runError}=await client.from("cancelled_import_runs").select("end_date,last_synced_at").eq("unit_id",sourceUnit.id).maybeSingle();
+   if(runError)throw Error("Falha ao ler sincronização de cancelados");
+   return {rows,run};
   });
+  const runs=results.flatMap(result=>result.run?[result.run]:[]);
+  const sync={completedUnits:runs.length,totalUnits:units.length,
+   through:runs.length===units.length?runs.map(run=>run.end_date).sort()[0]:null,
+   updatedAt:runs.length===units.length?runs.map(run=>run.last_synced_at).sort((a,b)=>Date.parse(a)-Date.parse(b))[0]:null};
   const query=search.toLocaleLowerCase("pt-BR");
-  const rows=results.flat().filter(row=>(row.patientName+" "+row.specialty+" "+row.unitName).toLocaleLowerCase("pt-BR").includes(query))
+  const rows=results.flatMap(result=>result.rows).filter(row=>(row.patientName+" "+row.specialty+" "+row.unitName).toLocaleLowerCase("pt-BR").includes(query))
    .sort((a,b)=>b.appointmentAt.localeCompare(a.appointmentAt)||a.id.localeCompare(b.id));
   const pages=Math.max(1,Math.ceil(rows.length/cancelledPageSize)),currentPage=Math.min(page,pages);
   const selected=rows.slice((currentPage-1)*cancelledPageSize,currentPage*cancelledPageSize);
@@ -79,9 +80,9 @@ export async function GET(request:Request){
    for(const row of batch){row.contactBlocked=Boolean(row.patientId&&blockedIds.has(row.patientId)||row.phone&&blockedPhones.has(row.phone));if(row.contactBlocked)row.phone=null}
   }
   const appointments:CancelledAppointment[]=selected.map(({patientId:_,unitId:__,...row})=>row);
-  return json({appointments,total:rows.length,page:currentPage,pageSize:cancelledPageSize});
+  return json({appointments,total:rows.length,page:currentPage,pageSize:cancelledPageSize,sync});
  }catch{
   // Não propagar respostas externas, nomes, tokens ou detalhes de pacientes nos erros.
-  return json({error:"Não foi possível consultar os cancelamentos no DrClick. Nenhum resultado parcial foi exibido. Tente novamente ou reduza o período/unidades."},502);
+  return json({error:"Não foi possível carregar os cancelados salvos. Verifique a estrutura de sincronização no banco e tente novamente."},502);
  }
 }

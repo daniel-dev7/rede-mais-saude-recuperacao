@@ -42,3 +42,7 @@ O envio pelo WhatsApp Business será manual, via link pré-preenchido, sem integ
 
 ## Segurança
 Não armazenar credenciais de autenticação, senhas nem dados reais de pacientes neste repositório. Configurar autenticação e controle de acesso antes de importar informações sensíveis.
+
+## Cancelados em D-1
+
+A atualização diária dos cancelados passa a usar o cron existente, com persistência no Supabase e janela de quinze dias até ontem. A migração nova deve ser aplicada antes de publicar esta versão; veja [a ordem de ativação e os limites](docs/CANCELADOS_D1.md).

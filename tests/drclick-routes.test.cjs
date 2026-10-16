@@ -11,7 +11,7 @@ test('cron denies missing credentials before accessing any external service',asy
  assert.equal((await route.GET(new Request('https://local.invalid/api/cron/drclick'))).status,401);
 });
 
-function cronHarness({partial=false,ambiguous=false,rpcFailure=false,auditFailure=false}={}){
+function cronHarness({partial=false,ambiguous=false,rpcFailure=false,auditFailure=false,cancelledFailure=false}={}){
  const state={misses:[{id:'miss-1',unit_id:'unit-1',drclick_patient_id:patientId,specialty:'Consulta',appointment_at:'2026-10-01T12:00:00Z',status:'rescheduled'}],confirmations:[],rpcCalls:0};
  if(ambiguous)state.misses.push({...state.misses[0],id:'miss-2'});
  const client={from:table=>{
@@ -29,7 +29,7 @@ function cronHarness({partial=false,ambiguous=false,rpcFailure=false,auditFailur
   if(partial)throw Error('fake unavailable');
   return {records:[{idagendamento:'attendance-1',status:'atendido',patient_id:patientId,category_name:'Consulta',scheduled_date:'2026-10-10T12:00:00Z'}]};
  }};
- const route=load('app/api/cron/drclick/route.ts',{'next/server':{NextResponse:response},'@supabase/supabase-js':{createClient:()=>client},'../../../../lib/drclick':drclick});
+ const route=load('app/api/cron/drclick/route.ts',{'next/server':{NextResponse:response},'@supabase/supabase-js':{createClient:()=>client},'../../../../lib/drclick':drclick,'../../../../lib/cancelled-sync':{syncCancelledAppointments:async()=>({startDate:'2026-10-01',endDate:'2026-10-15',results:[],success:!cancelledFailure})}});
  const run=()=>route.GET(new Request('https://local.invalid/api/cron/drclick',{headers:{authorization:'Bearer test-secret'}}));
  return {state,run};
 }
@@ -60,3 +60,5 @@ test('health rejects pending password changes and operators',async()=>{
   assert.equal((await route.GET(new Request('https://local.invalid/health',{headers:{authorization:'Bearer session-test'}}))).status,403);
  }
 });
+
+test('cron includes cancellation sync failures without preventing existing attendance reconciliation',async()=>{const {run,state}=cronHarness({cancelledFailure:true});const response=await run();assert.equal(response.status,502);const body=await response.json();assert.equal(body.cancellations.success,false);assert.equal(state.rpcCalls,1)});
