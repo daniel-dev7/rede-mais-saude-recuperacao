@@ -25,8 +25,9 @@ export async function PATCH(req:NextRequest){
  const ctx=await authorized(req);if(ctx.error)return ctx.error;
  let input:Record<string,unknown>;try{input=await req.json()}catch{return NextResponse.json({error:"Dados inválidos."},{status:400})}
  if(!input||typeof input!=="object"||Array.isArray(input))return NextResponse.json({error:"Dados inválidos."},{status:400});
- const userId=input.userId,role=input.role,active=input.active;
- if(typeof userId!=="string"||!/^[a-f0-9-]{36}$/i.test(userId)||!(role===undefined||role==="admin"||role==="operator")||!(active===undefined||typeof active==="boolean")||(role===undefined&&active===undefined))return NextResponse.json({error:"Alteração inválida."},{status:400});
+ const userId=input.userId,role=input.role,active=input.active,name=input.name;
+ if(typeof userId!=="string"||!/^[a-f0-9-]{36}$/i.test(userId)||!(role===undefined||role==="admin"||role==="operator")||!(active===undefined||typeof active==="boolean")||(role===undefined&&active===undefined&&name===undefined))return NextResponse.json({error:"Alteração inválida."},{status:400});
+ if(name!==undefined&&(typeof name!=="string"||name.trim().length<2||name.trim().length>120))return NextResponse.json({error:"Informe um nome de 2 a 120 caracteres."},{status:400});
  if(userId===ctx.user!.id&&(active===false||role==="operator"))return NextResponse.json({error:"Você não pode remover seu próprio acesso administrativo."},{status:400});
  const {data:existing}=await ctx.admin!.from("operator_profiles").select("role,active").eq("user_id",userId).maybeSingle();
  if(!existing)return NextResponse.json({error:"Usuário não encontrado."},{status:404});
@@ -34,9 +35,10 @@ export async function PATCH(req:NextRequest){
   const {data:admins,error:countError}=await ctx.admin!.from("operator_profiles").select("user_id").eq("role","admin").eq("active",true);
   if(countError||!admins||admins.length<=1)return NextResponse.json({error:"É obrigatório manter pelo menos um administrador ativo."},{status:400});
  }
- const changes:{role?:string;active?:boolean}={};if(role!==undefined)changes.role=role as string;if(active!==undefined)changes.active=active as boolean;
- const {error}=await ctx.admin!.from("operator_profiles").update(changes).eq("user_id",userId);
+ const changes:{role?:string;active?:boolean;display_name?:string}={};if(role!==undefined)changes.role=role as string;if(active!==undefined)changes.active=active as boolean;if(typeof name==="string")changes.display_name=name.trim();
+ const {data:updated,error}=await ctx.admin!.from("operator_profiles").update(changes).eq("user_id",userId).select("user_id").maybeSingle();
  if(error)return NextResponse.json({error:"Não foi possível atualizar o usuário."},{status:500});
+ if(!updated)return NextResponse.json({error:"O cadastro mudou. Atualize a lista e tente novamente."},{status:409});
  return NextResponse.json({ok:true});
 }
 // Somente a conta fundadora pode excluir cadastros. O histórico de atendimentos permanece preservado.
