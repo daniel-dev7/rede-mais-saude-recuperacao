@@ -116,3 +116,6 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline-color:#73d
 .cancelled-search{display:grid;gap:6px;flex:1 1 240px;min-width:0}
 .cancelled-search>label{font-size:12px;color:var(--muted)}
 .cancelled-search>.filter-search{margin:0;min-width:0;width:100%}
+.operator-name-editor{min-width:180px;max-width:300px;overflow-wrap:anywhere}.operator-name-editor form{display:grid;gap:8px}.operator-name-editor label{font-size:12px;font-weight:700}.operator-name-editor input{width:100%;min-height:40px;border:1px solid var(--border);border-radius:8px;padding:8px 10px;color:var(--ink);background:#fff}.operator-name-editor input[aria-invalid=true]{border-color:#b42318}.operator-name-editor [role=alert]{color:#b42318;font-size:12px;line-height:1.5;margin:0}.operator-name-actions{display:flex;flex-wrap:wrap;gap:8px}.operator-name-actions .primary-btn{padding:10px 12px;font-size:12px}.operator-name-editor>.icon-button{font-size:11px;color:var(--green);padding:8px 0}
+
+.operator-management>.insight-panel{min-width:0}
