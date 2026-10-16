@@ -1,4 +1,4 @@
-/** Calendar days in the clinics' timezone; today is excluded. */
+/** Usa os dias no fuso das clínicas e exclui o dia de hoje. */
 export function missedImportWindow(now=new Date()){
  const parts=new Intl.DateTimeFormat("en-US",{timeZone:"America/Belem",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(now);
  const get=(type:string)=>Number(parts.find(p=>p.type===type)!.value);

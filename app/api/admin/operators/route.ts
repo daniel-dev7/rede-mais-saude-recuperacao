@@ -68,7 +68,7 @@ export async function DELETE(req:NextRequest){
  if(targetError)return NextResponse.json({error:"Não foi possível validar o cadastro."},{status:500});
  if(!target)return NextResponse.json({error:"Cadastro não encontrado."},{status:404});
  if(target.role==="admin"&&target.active){const {data:admins,error:countError}=await ctx.admin!.from("operator_profiles").select("user_id").eq("role","admin").eq("active",true);if(countError||!admins||admins.length<=1)return NextResponse.json({error:"É obrigatório manter pelo menos um administrador ativo."},{status:400})}
- // Soft delete mantém as referências históricas de contato e auditoria.
+ // Desativa o cadastro sem perder as referências do histórico de contatos e da auditoria.
  const {error:deleteError}=await ctx.admin!.auth.admin.deleteUser(userId,true);
  if(deleteError)return NextResponse.json({error:"Não foi possível excluir a conta de acesso."},{status:500});
  const {error:profileError}=await ctx.admin!.from("operator_profiles").delete().eq("user_id",userId);

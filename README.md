@@ -3,7 +3,7 @@
 Aplicação web de gestão de faltosos, reagendamentos, comparecimentos e indicadores financeiros.
 
 ## Estado
-Código recuperado e implementado em Next.js 15, React 19 e TypeScript, com Supabase e integração DrClick. Há login, painel, filtros, gestão de operadores, importação e conciliação de comparecimentos. Homologação externa pendente. Consulte [o diagnóstico de retomada](docs/DIAGNOSTICO_2026-10-13.md).
+Código recuperado e implementado em Next.js 15, React 19 e TypeScript, com Supabase e integração DrClick. Há tela de acesso, painel, filtros, gestão de operadores, importação e conciliação de comparecimentos. Homologação externa pendente. Consulte [o diagnóstico de retomada](docs/DIAGNOSTICO_2026-10-13.md).
 
 ## Execução local
 
@@ -17,17 +17,27 @@ Configure `.env.local` com as variáveis abaixo, sem publicar valores:
 - `DRCLICK_API_BASE_URL`
 - `DRCLICK_APPOINTMENTS_PATH` — opcional, padrão `/api/reports/appointmentbystatus`, confirmado pelo usuário.
 - `DRCLICK_API_TOKEN` e/ou `DRCLICK_API_KEY` — autenticação a confirmar.
-- `DRCLICK_CLINIC_ID` — fallback do conector.
+- `DRCLICK_CLINIC_ID` — alternativa padrão do conector.
 - `CRON_SECRET`
 
 Interface em `app/page.tsx`, com orçamentos em `app/quotes-panel.tsx`; conector em `lib/drclick.ts`; rotas em `app/api/`. Cron em `vercel.json`: 04:00 UTC (01:00 Belém). Importação e conciliação usam os dez dias anteriores a hoje; confirmação exige correspondência única e é atômica e idempotente no banco. Comparecimento no mesmo dia da clínica é permitido. Quatro status de atendimento e bloqueio de contato independente preservados da main atual. Administradores carregam valores pela RPC `appointment_financials`; operadores não recebem valores financeiros.
 
-A estrutura e as políticas do Supabase foram consultadas em modo somente leitura. Veja [a revisão do banco](docs/SUPABASE_REVISAO.md) e [o contrato implementado DrClick](docs/INTEGRACAO_DRCLICK.md). O schema completo ainda não é um ambiente local reproduzível; não aplicar SQL ao banco sem revisão.
+A estrutura e as políticas do Supabase foram consultadas em modo somente leitura. Veja [a revisão do banco](docs/SUPABASE_REVISAO.md) e [o contrato implementado DrClick](docs/INTEGRACAO_DRCLICK.md). A estrutura completa do banco ainda não é um ambiente local reproduzível; não aplicar SQL ao banco sem revisão.
+
+## Importação persistente de orçamentos
+
+A aba Orçamentos passa a ler os dados salvos no Supabase. A conta proprietária com perfil administrador pode usar **Importar do DrClick (até 10 dias)** para salvar o período selecionado; o padrão inclui hoje e os nove dias anteriores. Períodos históricos de até dez dias também são aceitos, sem datas futuras. A consulta dos registros já salvos não precisa das credenciais DrClick.
+
+A lista de orçamentos permite alternar entre **Lista** e **Kanban**, com os mesmos filtros, busca e paginação. O quadro apresenta somente os registros da página atual; status, WhatsApp e histórico usam o acompanhamento existente. Os valores permanecem restritos a administradores.
+
+Antes de publicar esta versão, revisar e aplicar `supabase/migrations/20261015110728_imported_quotes.sql` em ambiente de testes e executar `tests/imported-quotes-database.sql`. A migração adiciona tabelas protegidas por unidade, valores financeiros exclusivos de administrador e uma RPC de gravação exclusiva de `service_role`. Não foi aplicada automaticamente. A importação exige `SUPABASE_SERVICE_ROLE_KEY`, `DRCLICK_API_BASE_URL` e `DRCLICK_API_TOKEN` e/ou `DRCLICK_API_KEY` no servidor, além das variáveis públicas Supabase já documentadas.
+
+O lote é validado integralmente antes de uma gravação transacional. Reimportar atualiza pela chave orçamento/unidade e preserva status e histórico. Os registros são uma cópia dos orçamentos abertos elegíveis no momento da importação, a partir de R$ 300; não há conciliação automática de fechamento/pagamento nem exclusão de registros ausentes em novas consultas. Veja [o fluxo e seus limites](docs/IMPORTACAO_ORCAMENTOS.md).
 
 ## Mensagens
-Consulte [a organização das abas e a autoria da recuperação](docs/REFORMULACAO_ABAS.md) para a divisão entre Dashboard, Faltosos, Contatos, Financeiro e Orçamentos. Essa reformulação depende da migração não destrutiva de histórico descrita no documento; aplicar e testar o banco antes de publicar a interface.
+Consulte [a organização das abas e a autoria da recuperação](docs/REFORMULACAO_ABAS.md) para a divisão entre Painel, Faltosos, Contatos, Financeiro e Orçamentos. Essa reformulação depende da migração não destrutiva de histórico descrita no documento; aplicar e testar o banco antes de publicar a interface.
 
 O envio pelo WhatsApp Business será manual, via link pré-preenchido, sem integração com API de mensageria.
 
 ## Segurança
-Não armazenar tokens, credenciais nem dados reais de pacientes neste repositório. Configurar autenticação e controle de acesso antes de importar informações sensíveis.
+Não armazenar credenciais de autenticação, senhas nem dados reais de pacientes neste repositório. Configurar autenticação e controle de acesso antes de importar informações sensíveis.

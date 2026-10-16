@@ -1,13 +1,19 @@
-# Design da Central de Recuperação
+# Projeto visual da Central de Recuperação
+
+## Importação persistente de orçamentos — decisão de 15/10/2026
+
+Orçamentos e seus indicadores financeiros passam a ler os registros salvos no banco. A conta proprietária com perfil administrador tem uma ação separada, Importar do DrClick (até 10 dias), usando unidade e datas dos filtros existentes. O período inicial inclui hoje e os nove dias anteriores. A importação atualiza pela chave orçamento/unidade, sem alterar contatos; a consulta não depende da API DrClick. Esta decisão substitui as referências à consulta ao vivo neste documento.
+
+Reutilizar DatePicker, seletores nativos, botões, avisos com região de status e tokens existentes. Bloquear reenvio durante a importação, apresentar progresso e permitir nova tentativa em falha. O status de origem representa a situação na importação; não há conciliação de pagamento ou remoção automática de ausentes. Migração e políticas novas exigem revisão antes de ativação. Detalhes em docs/IMPORTACAO_ORCAMENTOS.md.
 
 ## Contexto
-Aplicação de operação da Rede Mais Saúde em português brasileiro. Datas da operação usam America/Belem. A alteração de status mantém o layout existente de dashboard, filtros e tabela.
+Aplicação de operação da Rede Mais Saúde em português brasileiro. Datas da operação usam America/Belem. A alteração de status mantém a organização visual existente de painel, filtros e tabela.
 
 ## Identidade e fontes de estilo
-`app/globals.css` é a fonte dos tokens de cor, tipografia, espaçamento e estados visuais. Preservar DM Sans, Plus Jakarta Sans, barra lateral verde escura e superfícies claras. Esta alteração não redefine tokens.
+`app/globals.css` é a fonte das variáveis de estilo de cor, tipografia, espaçamento e estados visuais. Preservar DM Sans, Plus Jakarta Sans, barra lateral verde escura e superfícies claras. Esta alteração não redefine variáveis de estilo.
 
 ## Status e interação
-`lib/appointment-status.ts` define os quatro status de atendimento: Pendente, Reagendado, Compareceu e Sem Resposta. Os seletores nativos existentes compartilham essa lista; o popup permanece sob controle do navegador. O funil conta cada status separadamente.
+`lib/appointment-status.ts` define os quatro status de atendimento: Pendente, Reagendado, Compareceu e Sem Resposta. Os seletores nativos existentes compartilham essa lista; o janela suspensa permanece sob controle do navegador. O funil conta cada status separadamente.
 
 Os cartões de análise mostram Reagendados e Compareceu separadamente, sem o indicador agregado de pacientes contatados. Reagendados conta somente `rescheduled`; Compareceu conta somente `attended`. A taxa geral de recuperação pode somar os dois e deve ser identificada como Recuperados.
 
@@ -16,20 +22,32 @@ Recusa de contato é uma informação independente (`contact_blocked`), preserva
 Atualizações usam comparação com o status carregado para detectar alterações concorrentes. Registros legados Contatado e Não deseja contato são exibidos como Pendente; a migração deve ser aplicada antes da publicação da interface.
 
 ## Orçamentos em aberto
-A aba usa consulta ao vivo por unidade e período, com paginação de seis registros, independente de faltosos e seus indicadores. O período inicial inclui hoje e os nove dias anteriores, mas pode ser ampliado. Reutilizar DatePicker, tabelas, cartões e cores existentes. Os selects de unidade e contato são nativos; a geometria do popup é controlada pelo navegador.
+A aba usa consulta ao vivo por unidade e período, com paginação de seis registros, independente de faltosos e seus indicadores. O período inicial inclui hoje e os nove dias anteriores, mas pode ser ampliado. Reutilizar DatePicker, tabelas, cartões e cores existentes. Os seletores de unidade e contato são nativos; a geometria do janela suspensa é controlada pelo navegador.
+
+A visualização alterna entre Lista (padrão) e Kanban, reutilizando filtros, status e ações. A Lista mantém seis registros por página e busca na página atual. O Kanban consulta todos os registros do período e das unidades autorizadas, com busca no conjunto completo e paginação local independente de seis cartões por coluna. Cada coluna informa página, intervalo visível e total, com Anterior/Próxima bloqueados nos limites e durante gravação. Alterar a busca, consultar filtros ou recarregar após salvar reinicia as páginas; os indicadores continuam considerando o período completo. Assim, os contatos contabilizados nos indicadores não ficam escondidos em outras páginas. Históricos e bloqueios são consultados em lotes de até 100 IDs. Usa o componente QuotesBoard e os estilos mac-board existentes, com colunas A recuperar / em atendimento, Recuperados e Não recuperados. Mudanças de status usam a mesma gravação da lista, sem arrastar cartões. Autoria, histórico e bloqueios são preservados; valores permanecem exclusivos de administradores. A preferência permanece durante filtros e paginação na aba. Pesquisa, novas tentativas e paginação respeitam o estado de carregamento.
 
 O acompanhamento do contato é separado do status aberto do DrClick: Pendente, Em contato, Sem Resposta e Recuperado. Abrir o WhatsApp registra somente a solicitação de abertura e não muda o resultado do contato. Valores são apresentados apenas ao administrador; operadores recebem somente campos operacionais. Não incluir CPF, endereço, data de nascimento ou observações na resposta do painel.
 
 ## Verificação da retomada de 13/10
-Fluxo financeiro usa a RPC exclusiva de administrador; falha limpa resultados anteriores e apresenta uma mensagem para reaplicar filtros. A barra de filtros quebra em novas linhas no desktop quando faltar largura; a tabela mantém rolagem interna. Testes de navegador usam dados fictícios e cobrem administrador, operador, erro, vazio e tela estreita com teclado. Esta revisão preserva o visual atual, sem redefinir tokens.
+Fluxo financeiro usa a RPC exclusiva de administrador; falha limpa resultados anteriores e apresenta uma mensagem para reaplicar filtros. A barra de filtros quebra em novas linhas no computador quando faltar largura; a tabela mantém rolagem interna. Testes de navegador usam dados fictícios e cobrem administrador, operador, erro, vazio e tela estreita com teclado. Esta revisão preserva o visual atual, sem redefinir variáveis de estilo.
 
 ## Organização das abas e histórico
-Dashboard apresenta indicadores e gráficos, sem tabela de pacientes. Faltosos concentra a lista importada e suas ações. Contatos inclui pacientes com eventos confirmados de contato ou comparecimento registrado, sem considerar abertura isolada do WhatsApp como contato. Reagendamentos conserva sua lista específica. Financeiro apresenta somente indicadores financeiros, com recuperação total estimada e categorias separadas de agendamentos e orçamentos; não recebe tabela de pacientes nem busca nominal.
+Painel apresenta indicadores e gráficos, sem tabela de pacientes. Faltosos concentra a lista importada e suas ações. Contatos inclui pacientes com eventos confirmados de contato ou comparecimento registrado, sem considerar abertura isolada do WhatsApp como contato. Reagendamentos conserva sua lista específica. Financeiro apresenta somente indicadores financeiros, com recuperação total estimada e categorias separadas de agendamentos e orçamentos; não recebe tabela de pacientes nem busca nominal.
 
-Status e autoria de agendamentos são gravados numa transação pela RPC record_appointment_activity. Registrar contato confirma uma abordagem feita; abrir WhatsApp continua registrando apenas a abertura. O histórico usa um disclosure nativo em cada linha, com nome do operador, evento e data/hora. A autoria de recuperação prioriza o último reagendamento registrado; confirmar comparecimento depois não substitui o responsável pelo reagendamento. Comparecimento manual sem reagendamento exibe Comparecimento registrado por. Dados antigos sem autoria não são atribuídos retroativamente. A consulta de nomes é restrita a eventos de unidades autorizadas, sem liberar a lista global de operadores.
+Status e autoria de agendamentos são gravados numa transação pela RPC record_appointment_activity. Registrar contato confirma uma abordagem feita; abrir WhatsApp continua registrando apenas a abertura. O histórico usa um seção expansível nativo em cada linha, com nome do operador, evento e data/hora. A autoria de recuperação prioriza o último reagendamento registrado; confirmar comparecimento depois não substitui o responsável pelo reagendamento. Comparecimento manual sem reagendamento exibe Comparecimento registrado por. Dados antigos sem autoria não são atribuídos retroativamente. A consulta de nomes é restrita a eventos de unidades autorizadas, sem liberar a lista global de operadores.
 
 ### Estimativas financeiras
 Financeiro usa `app/financial-estimates.tsx` para separar Recuperação de agendamentos e Recuperação de orçamentos. Cada grupo apresenta potencial e recuperação estimada. Agendamentos reutilizam os cálculos existentes; orçamentos reutilizam o resumo autorizado de `/api/quotes`, com todas as páginas e mínimo de R$ 300. Unidade e período aplicados são compartilhados; busca de paciente/especialidade continua limitada aos agendamentos. Sem período completo, pedir datas para os orçamentos. Carregamento ou falha dos orçamentos exibe travessão, permite nova tentativa e não substitui o resultado por zero. Consultas antigas são canceladas ao mudar filtros. Valores estimados não confirmam pagamento.
 ## Indicadores de orçamentos
-A opção Todas as unidades é padrão em Orçamentos e consolida somente unidades autorizadas no backend. Seleção individual permanece disponível em todas as abas operacionais. Na lista consolidada, a coluna Unidade identifica cada orçamento; contato e bloqueio sempre usam sua unidade de origem. Paginação e totais abrangem a seleção completa. Reutilizar seletores nativos e DatePicker existentes.
-A lista aceita valor líquido a partir de R$ 300. Valor total soma todas as páginas da unidade e período. Valor recuperado total soma todos os orçamentos com contato registrado, conforme decisão do usuário; a legenda esclarece que não confirma pagamento. Valores restritos a administradores. Último contato registrado por mostra nome e data/hora, preservando RLS. Reutilizar cartões, tabela, DatePicker e tokens existentes. Falha de consulta limpa os totais; nunca apresentar totais parciais.
+A opção Todas as unidades é padrão em Orçamentos e consolida somente unidades autorizadas no servidor. Seleção individual permanece disponível em todas as abas operacionais. Na lista consolidada, a coluna Unidade identifica cada orçamento; contato e bloqueio sempre usam sua unidade de origem. Paginação e totais abrangem a seleção completa. Reutilizar seletores nativos e DatePicker existentes.
+A lista aceita valor líquido a partir de R$ 300. Valor total soma todas as páginas da unidade e período. Valor recuperado total soma todos os orçamentos com contato registrado, conforme decisão do usuário; a legenda esclarece que não confirma pagamento. Valores restritos a administradores. Último contato registrado por mostra nome e data/hora, preservando RLS. Reutilizar cartões, tabela, DatePicker e variáveis de estilo existentes. Falha de consulta limpa os totais; nunca apresentar totais parciais.
+
+## Pesquisa e troca de senha
+
+Pesquisas bloqueiam o botão durante a consulta e exibem Pesquisando ou Consultando. A consulta financeira mantém o bloqueio até terminar também o resumo de orçamentos. Troca de senha só retorna à tela de acesso após o encerramento confirmado da sessão; falha permite repetir apenas o encerramento da sessão, sem reenviar a senha. Recuperação concluída tem estado próprio, separado de link expirado.
+
+## Idioma da interface
+Os textos da aplicação usam português brasileiro: Painel para a visão de indicadores e tela de acesso para autenticação. Nomes de bibliotecas, comandos, caminhos, identificadores de banco e contratos de API permanecem com sua grafia técnica original.
+
+## Filtro por categoria de or�amento
+O seletor Categoria reutiliza as faixas de lib/quote-mac.ts: Bronze, Prata, Ouro e Diamante, com Todas as categorias como padr�o. � restrito ao administrador, pois as faixas revelam informa��o financeira. A API valida a categoria e a permiss�o e filtra o conjunto completo antes dos indicadores e da pagina��o. A sele��o vale para Lista e Kanban, preserva a busca e reinicia a p�gina. N�o altera o escopo da importa��o do DrClick.

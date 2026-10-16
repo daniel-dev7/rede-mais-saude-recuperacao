@@ -1,7 +1,7 @@
--- Apply together with the updated application: financial reads now use appointment_financials.
+-- Aplicar junto com a atualização do aplicativo: os valores passam a ser consultados por appointment_financials.
 begin;
 
--- Current Auth metadata is checked in the database, avoiding stale JWT flags after a password reset.
+-- Confere os metadados atuais de autenticação no banco para evitar informações desatualizadas no JWT após redefinir a senha.
 create or replace function private.is_admin()
 returns boolean language sql stable security definer set search_path = '' as $$
  select exists (
@@ -23,7 +23,7 @@ $$;
 revoke all on function private.is_admin(), private.has_unit_access(uuid) from public, anon;
 grant execute on function private.is_admin(), private.has_unit_access(uuid) to authenticated;
 
--- RLS does not protect TRUNCATE. Remove unused privileges and grant only required operations.
+-- A RLS não protege TRUNCATE. Remove permissões desnecessárias e libera apenas as operações usadas.
 revoke all on public.clinic_units, public.operator_profiles, public.operator_units,
  public.audit_events, public.contact_events, public.missed_appointments from anon, authenticated;
 grant select on public.clinic_units, public.operator_profiles, public.operator_units,
@@ -33,8 +33,8 @@ grant select (id,external_id,unit_id,patient_name,patient_phone,specialty,appoin
  created_at,updated_at,drclick_patient_id) on public.missed_appointments to authenticated;
 grant update (status) on public.missed_appointments to authenticated;
 
--- A narrow private definer is needed to read financial columns denied to browser clients.
--- It independently verifies the current authenticated admin before accessing any values.
+-- A função privada consulta as colunas financeiras que o navegador não pode acessar diretamente.
+-- Antes de ler os valores, confirma se o usuário autenticado é administrador.
 create or replace function private.appointment_financials(p_ids uuid[])
 returns table(id uuid,consultation_price numeric,paid_amount numeric)
 language plpgsql stable security definer set search_path = '' as $$
@@ -62,7 +62,7 @@ alter table public.contact_events drop constraint contact_events_outcome_check;
 alter table public.contact_events add constraint contact_events_outcome_check
  check (outcome in ('whatsapp_opened','whatsapp_open_requested','contacted','no_response','rescheduled','opted_out'));
 
--- Permanent one-to-one evidence, including across cron retries and concurrent executions.
+-- Mantém uma correspondência única mesmo nas novas tentativas do cron e em execuções simultâneas.
 create table public.drclick_attendance_confirmations (
  missed_appointment_id uuid primary key references public.missed_appointments(id),
  unit_id uuid not null references public.clinic_units(id),

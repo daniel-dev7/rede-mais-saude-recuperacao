@@ -12,7 +12,7 @@ export const dynamic="force-dynamic";
 export const maxDuration=300;
 const json=(body:unknown,status=200)=>NextResponse.json(body,{status,headers:{"Cache-Control":"no-store"}});
 
-// Daily at 04:00 UTC / 01:00 Belém. Leave time to return a partial-failure report.
+// Executa diariamente às 04h UTC (01h em Belém), com margem para informar falhas parciais.
 export async function GET(request:Request){
  const expected=process.env.CRON_SECRET;
  if(!expected||request.headers.get("authorization")!==`Bearer ${expected}`)return json({error:"Não autorizado"},401);
@@ -45,7 +45,7 @@ export async function GET(request:Request){
   try{
    signal.throwIfAborted();
    const unitId=unitIds.get(name);if(!unitId)throw new Error("Unidade não mapeada");
-   // Do not reconcile a partial window: missing dates could hide ambiguous matches.
+   // Só concilia o período completo: datas ausentes podem esconder correspondências ambíguas.
    const {records}=await fetchAttendedAppointments(startDate,clinicId,endDate,signal);
    const patientIds=[...new Set(records.map(r=>r.patient_id!))];
    const misses:MissedCandidate[]=[];
@@ -53,7 +53,7 @@ export async function GET(request:Request){
     const batch=patientIds.slice(i,i+100);
     misses.push(...await readAllById<MissedCandidate>(async(after,limit)=>{
      signal.throwIfAborted();
-     // Include attended rows: they also make reuse of a historical match ambiguous.
+     // Inclui quem já compareceu para detectar tentativas de reutilizar um atendimento anterior.
      let query=admin.from("missed_appointments").select("id,unit_id,drclick_patient_id,specialty,appointment_at,status").eq("unit_id",unitId).in("drclick_patient_id",batch).order("id").limit(limit);
      if(after)query=query.gt("id",after);
      const {data,error}=await query;if(error)throw new Error("Falha ao consultar faltosos");return data||[];
@@ -72,7 +72,7 @@ export async function GET(request:Request){
    const matches=attendanceMatches(misses,records,unitId,usedIds);
    for(const {miss,attendance:attended} of matches){
     signal.throwIfAborted();
-    // Existing service-role-only RPC locks the row, deduplicates attendance and audits atomically.
+    // A RPC restrita à chave de serviço bloqueia a linha, evita duplicidade e grava a auditoria na mesma transação.
     const {data,error}=await admin.rpc("confirm_drclick_attendance",{p_missed_id:miss.id,p_unit_id:unitId,p_expected_status:miss.status,p_attended_external_id:attended.idagendamento,p_patient_id:attended.patient_id,p_attended_at:attended.scheduled_date,p_expected_specialty:miss.specialty});
     if(error)throw new Error("Falha ao confirmar recuperação");if(data===true)confirmed++;
    }

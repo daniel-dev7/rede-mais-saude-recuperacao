@@ -30,7 +30,7 @@ export function attendanceOnOrAfterMiss(attendedAt:string,missedAt:string){
  return day(attended)>=day(missed);
 }
 
-// Confirm only unambiguous one-to-one matches; historical reuse is prevented by the database ledger.
+// Só confirma correspondências únicas; o registro no banco impede reutilizar um atendimento.
 export function attendanceMatches(misses:MissedAppointment[],records:DrClickAppointment[],unitId:string,usedIds:ReadonlySet<string>=new Set()){
  const unique=new Map<string,DrClickAppointment>(),conflicts=new Set<string>();
  for(const record of records){

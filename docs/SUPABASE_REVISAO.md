@@ -15,7 +15,7 @@ Projeto identificado pelo nome rede-mais-saude-recuperacao. Consultas executadas
 1. Dois CHECKs de status coexistem: o original permite seis e missed_appointments_four_statuses_check restringe a quatro. Após consultar os nove commits mais recentes, confirmou-se que a redução é intencional. Interface e regras atualizadas foram integradas: Pendente, Reagendado, Compareceu e Sem Resposta; bloqueio de contato é independente. A proposta inicial de remover a restrição foi descartada; nenhuma mudança de banco é necessária para esse ponto.
 2. Advisor WARN: proteção contra senhas vazadas desativada. Revisar elegibilidade/configuração no Supabase Auth: https://supabase.com/docs/guides/auth/password-security#password-strength-and-leaked-password-protection
 3. Testar sessões reais de administrador, operador vinculado, operador de outra unidade, conta desativada e senha obrigatória em homologação. A inspeção do catálogo confirma as regras instaladas, mas não comprova o fluxo completo com JWTs.
-4. Os nove commits remotos até 4d8e435 foram integrados nesta branch, incluindo recuperação de orçamentos, quatro status, recuperação no mesmo dia e dependências corrigidas. Confirmar deployment e configuração efetiva antes de publicar.
+4. Os nove commits remotos até 4d8e435 foram integrados nesta branch, incluindo recuperação de orçamentos, quatro status, recuperação no mesmo dia e dependências corrigidas. Confirmar implantação e configuração efetiva antes de publicar.
 
 ## Fontes
 RLS: https://supabase.com/docs/guides/database/postgres/row-level-security

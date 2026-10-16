@@ -2,8 +2,13 @@ import {NextResponse} from "next/server";
 import {createClient} from "@supabase/supabase-js";
 import {DRCLICK_CLINICS} from "../../../lib/drclick";
 import {validDate,validUuid} from "../../../lib/recovery";
-import {parseQuotePage,quoteStoredStatuses,type QuoteContact} from "../../../lib/quotes";
-import {collectQuotePages,quoteSummary} from "../../../lib/quote-summary";
+import {quoteStoredStatuses,type QuoteContact} from "../../../lib/quotes";
+import {mapConcurrent,quoteSummary} from "../../../lib/quote-summary";
+import {loadQuoteImport,quoteImportPeriod,importedQuoteRows} from "../../../lib/quote-import";
+import {isImportOwner} from "../../../lib/import-access";
+import {quoteBand,quoteBands} from "../../../lib/quote-mac";
+import type {Quote} from "../../../lib/quotes";
+import {quoteImportIssue,QuoteUnitImportError} from "../../../lib/quote-import-issue";
 export const maxDuration=300;
 export const runtime="nodejs";
 export const dynamic="force-dynamic";
@@ -42,39 +47,55 @@ export async function GET(request:Request){
  const start=params.get("start")||"",end=params.get("end")||"",page=Number(params.get("page")||1);
  if(!validDate(start)||!validDate(end)||end<start||!Number.isSafeInteger(page)||page<1||page>10000)return json({error:"Informe um período válido."},400);
  const ctx=await access(request,params.get("unit")||"");if(ctx.error)return ctx.error;
- const base=process.env.DRCLICK_API_BASE_URL,token=process.env.DRCLICK_API_TOKEN,apiKey=process.env.DRCLICK_API_KEY;
- if(!base||!base.startsWith("https://")||(!token&&!apiKey))return json({error:"Consulta ao DrClick indisponível."},503);
+ const category=params.get("category")||"";
+ if(category&&!quoteBands.some(band=>band.name===category))return json({error:"Selecione uma categoria válida."},400);
+ if(category&&!ctx.financial)return json({error:"Filtro por categoria exclusivo de administradores."},403);
  try{
-  const deadline=AbortSignal.timeout(280000);
-  const headers:Record<string,string>={Accept:"application/json"};if(token)headers.Authorization=`Bearer ${token}`;if(apiKey)headers["x-api-key"]=apiKey;
-  const results=[];
-  for(const sourceUnit of ctx.units!){
-  const result=await collectQuotePages(async(sourcePage)=>{
-   const url=new URL("/api/customerquotes",base);
-   for(const [key,value] of Object.entries({status:"aberto",start_date:start,end_date:end,changelogs:"true",idclinica:sourceUnit.clinicId,page:String(sourcePage),limit:"6"}))url.searchParams.set(key,value);
-   const response=await fetch(url,{headers,cache:"no-store",signal:AbortSignal.any([deadline,request.signal,AbortSignal.timeout(15000)])});
-   if(!response.ok)throw Error("Falha ao consultar orçamentos.");
-   return parseQuotePage(await response.json(),sourceUnit.clinicId,sourcePage,ctx.financial!);
-  });
+  const results=await mapConcurrent(ctx.units!,2,async sourceUnit=>{
+  const stored:Quote[]=[];
+  const endExclusive=new Date(Date.parse(end+"T00:00:00-03:00")+86400000).toISOString();
+  for(let offset=0;;){
+   const {data,error}=await ctx.client!.from("imported_quotes").select("quote_id,code,patient_id,patient_name,phone,created_at,item_count")
+    .eq("unit_id",sourceUnit.id).gte("created_at",start+"T00:00:00-03:00").lt("created_at",endExclusive).order("created_at",{ascending:false}).order("quote_id").range(offset,offset+499);
+   if(error)throw Error("Falha ao consultar orçamentos importados. Verifique a instalação da estrutura de importação.");
+   if(!data?.length)break;
+   for(const row of data)stored.push({id:row.quote_id,code:row.code,patientId:row.patient_id,patientName:row.patient_name,phone:row.phone,createdAt:row.created_at,itemCount:row.item_count,contactStatus:"pending",contactBlocked:false});
+   offset+=data.length;
+  }
+  if(ctx.financial){
+   for(let offset=0;offset<stored.length;offset+=100){
+    const batch=stored.slice(offset,offset+100);
+    const {data,error}=await ctx.client!.from("imported_quote_amounts").select("quote_id,amount").eq("unit_id",sourceUnit.id).in("quote_id",batch.map(q=>q.id));
+    if(error||data?.length!==batch.length)throw Error("Falha ao consultar valores dos orçamentos importados.");
+    const amounts=new Map(data.map(r=>[r.quote_id,Number(r.amount)]));
+    for(const quote of batch)quote.amount=amounts.get(quote.id);
+   }
+  }
+  const result={quotes:stored,excluded:0};
   for(const quote of result.quotes){quote.unitName=sourceUnit.name;quote.unitId=sourceUnit.id}
   for(let offset=0;offset<result.quotes.length;offset+=100){
    const batch=result.quotes.slice(offset,offset+100);
    const {data:tracking,error}=await ctx.client!.from("quote_recovery").select("quote_id,status").eq("unit_id",sourceUnit.id).in("quote_id",batch.map(q=>q.id));
    if(error)throw Error("Falha ao consultar contatos.");
-   for(const quote of batch)quote.contactStatus=tracking?.find(t=>t.quote_id===quote.id)?.status||"pending";
+   const statuses=new Map(tracking?.map(t=>[t.quote_id,t.status]));
+   for(const quote of batch)quote.contactStatus=statuses.get(quote.id)||"pending";
   }
-  results.push(result);
-  }
+  return result;
+  });
   const result={quotes:results.flatMap(r=>r.quotes).sort((a,b)=>b.createdAt.localeCompare(a.createdAt)||(a.unitName||"").localeCompare(b.unitName||"")||a.id.localeCompare(b.id)),excluded:results.reduce((sum,r)=>sum+r.excluded,0)};
-  const summary=quoteSummary(result.quotes,ctx.financial!);
-  const quotes=result.quotes.slice((page-1)*6,page*6);
+  const filtered=category?result.quotes.filter(quote=>quoteBand(quote.amount)===category):result.quotes;
+  const summary=quoteSummary(filtered,ctx.financial!);
+  const quotes=params.get("view")==="kanban"?filtered:filtered.slice((page-1)*6,page*6);
   for(const sourceUnit of ctx.units!){
    const unitQuotes=quotes.filter(q=>q.unitId===sourceUnit.id);if(!unitQuotes.length)continue;
    const events:QuoteContact[]=[];
+   for(let batchOffset=0;batchOffset<unitQuotes.length;batchOffset+=100){
+   const batch=unitQuotes.slice(batchOffset,batchOffset+100);
    for(let offset=0;;){
-    const {data,error}=await ctx.client!.rpc("quote_activity_history",{p_unit_id:sourceUnit.id,p_quote_ids:unitQuotes.map(q=>q.id)}).order("created_at",{ascending:false}).order("id").range(offset,offset+499);
+    const {data,error}=await ctx.client!.rpc("quote_activity_history",{p_unit_id:sourceUnit.id,p_quote_ids:batch.map(q=>q.id)}).order("created_at",{ascending:false}).order("id").range(offset,offset+499);
     if(error)throw Error("Falha ao carregar o histórico dos orçamentos.");
     if(!data?.length)break;events.push(...data);offset+=data.length;
+   }
    }
    for(const quote of unitQuotes){
     quote.contactHistory=events.filter(e=>e.quote_id===quote.id);
@@ -84,13 +105,47 @@ export async function GET(request:Request){
   }
   for(const sourceUnit of ctx.units!){
   const unitQuotes=quotes.filter(q=>q.unitId===sourceUnit.id);
-  const ids=unitQuotes.map(q=>q.patientId).filter((id):id is string=>Boolean(id));
+  for(let batchOffset=0;batchOffset<unitQuotes.length;batchOffset+=100){
+  const batch=unitQuotes.slice(batchOffset,batchOffset+100);
+  const ids=batch.map(q=>q.patientId).filter((id):id is string=>Boolean(id));
   const {data:blocked,error:blockError}=ids.length?await ctx.client!.from("missed_appointments").select("drclick_patient_id").eq("unit_id",sourceUnit.id).eq("contact_blocked",true).in("drclick_patient_id",ids):{data:[],error:null};
   if(blockError)throw Error("Falha ao verificar bloqueios de contato.");
-  for(const quote of unitQuotes)quote.contactBlocked=Boolean(blocked?.some(b=>b.drclick_patient_id===quote.patientId));
+  for(const quote of batch)quote.contactBlocked=Boolean(blocked?.some(b=>b.drclick_patient_id===quote.patientId));
+  }
   }
   return json({quotes,total:summary.openCount,page,pageSize:6,excluded:result.excluded,summary});
- }catch{return json({error:"Não foi possível calcular todos os orçamentos. Tente novamente ou consulte um período menor."},502)}
+ }catch{return json({error:"Não foi possível carregar os orçamentos salvos. Verifique a estrutura de importação no banco e tente novamente."},502)}
+}
+export async function POST(request:Request){
+ let body:Record<string,unknown>;try{body=await request.json()}catch{return json({error:"Dados inválidos."},400)}
+ if(!body||typeof body!=="object"||Array.isArray(body)||typeof body.unit!=="string"||typeof body.start!=="string"||typeof body.end!=="string"||!quoteImportPeriod(body.start,body.end))return json({error:"Selecione um período de até 10 dias, sem datas futuras."},400);
+ const ctx=await access(request,body.unit);if(ctx.error)return ctx.error;
+ if(!ctx.financial||!isImportOwner(ctx.user?.id))return json({error:"Importação exclusiva da conta proprietária."},403);
+ const secret=process.env.SUPABASE_SERVICE_ROLE_KEY;
+ if(!secret)return json({error:"Importação indisponível: configure a credencial de serviço no servidor."},503);
+ const admin=createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!,secret,{auth:{persistSession:false,autoRefreshToken:false}});
+ try{
+  const signal=AbortSignal.any([request.signal,AbortSignal.timeout(260000)]);
+  const start=body.start,end=body.end;
+  // Primeiro valida toda a seleção; uma falha impede qualquer escrita.
+  const results=await mapConcurrent(ctx.units!,2,async unit=>{
+   try{
+    const result=await loadQuoteImport(unit.clinicId,start,end,signal);
+    return {rows:importedQuoteRows(result.quotes,unit.id),excluded:result.excluded};
+   }catch(error){throw new QuoteUnitImportError(unit.name,unit.id,quoteImportIssue(error))}
+  });
+  signal.throwIfAborted();
+  const {data,error}=await admin.rpc("save_imported_quotes",{p_rows:results.flatMap(r=>r.rows),p_operator_id:ctx.user!.id});
+  if(error)throw Error("Não foi possível salvar a importação. Verifique a estrutura de importação no banco.");
+  return json({success:true,processed:data,excluded:results.reduce((sum,r)=>sum+r.excluded,0)});
+ }catch(e){
+  const issue=e instanceof QuoteUnitImportError?e.issue:quoteImportIssue(e);
+  const unitName=e instanceof QuoteUnitImportError?e.unitName:undefined;
+  const unitId=e instanceof QuoteUnitImportError?e.unitId:undefined;
+  // Só códigos internos e ID de unidade; nunca corpo DrClick, dados de paciente ou erro bruto.
+  try{await admin.from("audit_events").insert({operator_id:ctx.user!.id,action:`quote_import_failed:code=${issue.code}${unitId?":unit="+unitId:""}${issue.shape?":shape="+issue.shape:""}`})}catch{/* A auditoria não substitui a causa da falha. */}
+  return json({error:`${unitName?unitName+": ":""}${issue.message} (código ${issue.code})`,code:issue.code,unit:unitName},502);
+ }
 }
 export async function PATCH(request:Request){
  let body:Record<string,unknown>;try{body=await request.json()}catch{return json({error:"Dados inválidos."},400)}

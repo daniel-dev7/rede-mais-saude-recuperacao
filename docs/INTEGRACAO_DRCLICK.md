@@ -6,7 +6,9 @@ GET https://api-maissaude.drclick.com.br/api/reports/appointmentbystatus
 Parâmetros: idclinica=3fe2145e-ec64-442b-a967-864afb4d4393, status=faltou, start_date e end_date no formato YYYY-MM-DD.
 
 ## Estado atual
-Importação manual, carga histórica e cron implementados. O usuário confirmou `/api/reports/appointmentbystatus` em 13/10/2026, agora caminho padrão. A configuração opcional `DRCLICK_APPOINTMENTS_PATH` aceita apenas os caminhos reports e bots. Autenticação e resposta reais continuam pendentes de homologação; o código exige `success: true` e `data.analytic_results_appointments`.
+Importação manual, carga histórica e cron implementados. O usuário confirmou `/api/reports/appointmentbystatus` em 13/10/2026, agora caminho padrão. A configuração opcional `DRCLICK_APPOINTMENTS_PATH` aceita apenas os caminhos reports e bots. O PDF local “DrClick - API Pacientes Faltosos” documenta o caminho bots e `data.analytic_results_appointments`; a resposta de reports observada pelo usuário não contém esse campo.
+
+O parser exige `success: true`. Prioriza a lista documentada quando presente; em outro envelope, identifica uma única lista não vazia de objetos com `idagendamento` dentro de `data` (até três níveis de objetos) e aplica todas as validações de campos, status e unidade. Listas ambíguas, vazias de formato desconhecido e dados malformados continuam bloqueados. Não selecionar automaticamente uma lista genérica de pacientes nem converter objetos ou strings em listas. `rawShape` indica o contêiner selecionado; nomes desconhecidos e valores são ocultados. Na ausência de lista reconhecível, o erro apresenta somente estrutura e tipos, sem dados de pacientes. A validação contra a resposta real de reports continua pendente; os testes da compatibilidade usam dados fictícios.
 
 ## Variáveis de servidor
 - DRCLICK_API_BASE_URL: origem HTTPS, sem credenciais embutidas.
@@ -20,7 +22,7 @@ As três importações aplicam a mesma validação: consultas, ultrassonografias
 
 Cron: 04:00 UTC / 01:00 Belém; importa os dez dias anteriores a hoje, recuperando execuções perdidas. Consulta a mesma janela completa de atendidos em uma chamada por unidade. Só confirma correspondências únicas nos dois sentidos por paciente, unidade e procedimento, no mesmo dia da clínica ou depois da falta (America/Belem). Falha na consulta da janela bloqueia a conciliação daquela unidade. Consultas ao banco usam paginação por cursor, inclusive quando o servidor limita a página abaixo de 500 registros.
 
-Confirmação usa `public.confirm_drclick_attendance`, verificada no Supabase: bloqueio da falta, checagem de estado esperado, reserva única de atendimento por unidade e auditoria na mesma transação. RPC exclusiva de service role. Prazo do cron: 300 segundos, orçamento interno de 280 segundos e timeout de 20 segundos por chamada. Falhas retornam HTTP 502 com contagens parciais, sem dados de pacientes. O suporte do deploy a 300 segundos deve ser verificado antes de publicar.
+Confirmação usa `public.confirm_drclick_attendance`, verificada no Supabase: bloqueio da falta, checagem de estado esperado, reserva única de atendimento por unidade e auditoria na mesma transação. RPC exclusiva de service role. Prazo do cron: 300 segundos, orçamento interno de 280 segundos e tempo limite de 20 segundos por chamada. Falhas retornam HTTP 502 com contagens parciais, sem dados de pacientes. O suporte do implantação a 300 segundos deve ser verificado antes de publicar.
 
 ## Antes de homologar
 1. Confirmar o mecanismo de autenticação, permissões e política de acesso à API.

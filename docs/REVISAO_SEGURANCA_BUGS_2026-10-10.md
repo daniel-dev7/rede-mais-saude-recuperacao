@@ -34,7 +34,7 @@ Correção recomendada: usar `/[\u0300-\u036f]/g` e `/\s+/g`, com casos de acent
 
 Local: `package.json:12` (`next: 15.5.12`). Não existe lockfile versionado.
 
-A versão declarada está no intervalo afetado por [GHSA-wfc6-r584-vfw7](https://github.com/vercel/next.js/security/advisories/GHSA-wfc6-r584-vfw7), relativo a cache poisoning em respostas RSC. A exploração depende de caches compartilhados que não separem corretamente as variantes de resposta. A configuração real do deployment não foi inspecionada.
+A versão declarada está no intervalo afetado por [GHSA-wfc6-r584-vfw7](https://github.com/vercel/next.js/security/advisories/GHSA-wfc6-r584-vfw7), relativo a cache poisoning em respostas RSC. A exploração depende de caches compartilhados que não separem corretamente as variantes de resposta. A configuração real do implantação não foi inspecionada.
 
 O [comunicado oficial de agosto de 2026](https://nextjs.org/blog/august-2026-security-release) publica correções em 15.5.24 para outras falhas, algumas críticas com pré-condições específicas. Não há evidência nesta revisão de que essas pré-condições se apliquem a este projeto.
 
@@ -101,7 +101,7 @@ Confirmar também revogação de sessões nas redefinições/exclusões. Tokens 
 - Consulta a avisos oficiais de segurança e documentação das APIs relevantes.
 - Nenhuma credencial real foi identificada nos arquivos inspecionados; UUIDs de clínicas e fundador são identificadores, não segredos. O histórico completo do Git não foi auditado.
 - Node.js não está no PATH nem nos caminhos padrão inspecionados; não há `node_modules`. Não foi possível executar build, TypeScript, testes ou `npm audit` neste ambiente.
-- Sem validação ao vivo de Supabase, DrClick, políticas RLS, SMTP ou deployment. Nenhum acesso a dados reais foi feito.
+- Sem validação ao vivo de Supabase, DrClick, políticas RLS, SMTP ou implantação. Nenhum acesso a dados reais foi feito.
 - `tsconfig.json` já usa `strict:true`; não foi identificado problema específico nele por inspeção estática.
 
 Prioridade sugerida: proteger APIs com senha provisória; corrigir a conciliação; atualizar dependências; corrigir backfill e WhatsApp; uniformizar importação e resultados; verificar permissões no banco antes de considerar a revisão completa de produção.

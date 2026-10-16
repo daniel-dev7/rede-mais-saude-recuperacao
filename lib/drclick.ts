@@ -1,9 +1,10 @@
 import "server-only";
+import {setTimeout as delay} from "node:timers/promises";
 import {isCalendarDate,isUuid} from "./drclick-validation";
-import {parseAppointments} from "./drclick-records";
+import {parseAppointmentResult} from "./drclick-records";
 import {isWithinMissedImportWindow} from "./import-window";
 
-/** Dr Click official missed-appointments API (integration guide v1.0). */
+/** API de faltosos do DrClick, conforme o guia de integração v1.0. */
 export type DrClickAppointment={
   idagendamento:string;
   status:string;
@@ -20,7 +21,7 @@ export type DrClickAppointment={
 };
 export type DrClickResult={records:DrClickAppointment[];rawShape:string};
 
-/** Clinic IDs observed in the DrClick scheduling system; verify acceptance by the missed-appointments API. */
+/** IDs das clínicas encontrados no agendamento do DrClick; falta confirmar se a API de faltosos aceita todos. */
 export const DRCLICK_CLINICS={
   "Almirante Barroso":"12706efb-9be9-47d6-a997-7a910c57ef4a",
   "Augusto Montenegro":"d24730aa-27e0-4666-9b1a-3cc220e2311b",
@@ -60,14 +61,21 @@ async function fetchAppointments(date:string,clinicId:string|undefined,status:"f
  const headers:HeadersInit={Accept:"application/json"};
  if(process.env.DRCLICK_API_TOKEN)headers.Authorization="Bearer "+process.env.DRCLICK_API_TOKEN;
  if(process.env.DRCLICK_API_KEY)headers["x-api-key"]=process.env.DRCLICK_API_KEY;
- const timeout=AbortSignal.timeout(20000);
- let res:Response;
- try{res=await fetch(url,{headers,cache:"no-store",signal:signal?AbortSignal.any([timeout,signal]):timeout})}
- catch{throw new Error("Falha ou timeout na consulta DrClick")}
- if(!res.ok)throw new Error("DrClick retornou HTTP "+res.status);
+ let res:Response|undefined;
+ for(let attempt=0;attempt<2;attempt++){
+  signal?.throwIfAborted();
+  const timeout=AbortSignal.timeout(20000);
+  try{res=await fetch(url,{headers,cache:"no-store",signal:signal?AbortSignal.any([timeout,signal]):timeout})}
+  catch{if(attempt===1||signal?.aborted)throw new Error("Falha ou tempo limite excedido na consulta DrClick");await delay(500,undefined,{signal});continue}
+  if(res.ok)break;
+  if(attempt===1||![429,502,503,504].includes(res.status))throw new Error("DrClick retornou HTTP "+res.status);
+  const retryAfter=Number(res.headers.get("retry-after"));
+  await delay(Number.isFinite(retryAfter)&&retryAfter>0?Math.min(2000,retryAfter*1000):500,undefined,{signal});
+ }
+ if(!res?.ok)throw new Error("Falha ou tempo limite excedido na consulta DrClick");
  let payload:unknown;
  try{payload=await res.json()}catch{throw new Error("Resposta DrClick não é JSON válido")}
- return {records:parseAppointments(payload,status,clinicId),rawShape:"data.analytic_results_appointments"};
+ return parseAppointmentResult(payload,status,clinicId);
 }
 export function fetchMissedAppointments(date:string,clinicId?:string,endDate=date,signal?:AbortSignal){return fetchAppointments(date,clinicId||process.env.DRCLICK_CLINIC_ID,"faltou",endDate,signal)}
 export function fetchAttendedAppointments(date:string,clinicId:string,endDate=date,signal?:AbortSignal){return fetchAppointments(date,clinicId,"atendido",endDate,signal)}
