@@ -4,6 +4,29 @@ const load=require('./helpers/load-ts.cjs');
 const clinic='00000000-0000-4000-8000-000000000001';
 const quoteId='00000000-0000-4000-8000-000000000002';
 
+test('category filters all saved quotes before pagination and summary, and rejects operator access',async()=>{
+ Object.assign(process.env,{NEXT_PUBLIC_SUPABASE_URL:'https://supabase.invalid',NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY:'fake'});
+ let role='admin';
+ const amounts=[300,599.99,600,899.99,900,1299.99,1300,2000,...Array(7).fill(950)];
+ const stored=amounts.map((amount,i)=>({quote_id:`00000000-0000-4000-8000-${String(i+10).padStart(12,'0')}`,code:`SYN-${i}`,patient_id:null,patient_name:'Paciente fictício',phone:null,created_at:'2026-10-10T12:00:00Z',item_count:1}));
+ const client={auth:{getUser:async()=>({data:{user:{id:'synthetic',app_metadata:{}}},error:null})},from:table=>{
+  let offset=0;
+  const q={select:()=>q,eq:()=>q,in:()=>q,gte:()=>q,lt:()=>q,order:()=>q,range:from=>{offset=from;return q},maybeSingle:async()=>({data:table==='operator_profiles'?{active:true,role}:table==='clinic_units'?{id:'unit-test'}:{unit_id:'unit-test'},error:null}),then:resolve=>resolve({data:table==='imported_quotes'?(offset===0?stored:[]):table==='imported_quote_amounts'?stored.map((row,i)=>({quote_id:row.quote_id,amount:amounts[i]})):[],error:null})};return q;
+ },rpc:()=>{const q={order:()=>q,range:()=>q,then:resolve=>resolve({data:[],error:null})};return q}};
+ const route=load('app/api/quotes/route.ts',{'next/server':{NextResponse:{json:(body,options)=>Response.json(body,options)}},'@supabase/supabase-js':{createClient:()=>client},'../../../lib/drclick':{DRCLICK_CLINICS:{Test:clinic}}});
+ const get=(category='',page=1,view='list')=>route.GET(new Request(`https://local.invalid/api/quotes?unit=Test&start=2026-10-01&end=2026-10-13&category=${encodeURIComponent(category)}&page=${page}&view=${view}`,{headers:{authorization:'Bearer fake'}}));
+ for(const [category,total] of [['Bronze',2],['Prata',2],['Ouro',9],['Diamante',2]]){
+  const response=await get(category);assert.equal(response.status,200);
+  const body=await response.json();assert.equal(body.total,total);assert.equal(body.summary.openCount,total);assert.equal(body.quotes.length,Math.min(6,total));
+ }
+ const second=await (await get('Ouro',2)).json();assert.equal(second.quotes.length,3);assert.ok(second.quotes.every(q=>q.amount===950));
+ const board=await (await get('Ouro',1,'kanban')).json();assert.equal(board.quotes.length,9);assert.equal(board.summary.openAmount,8849.99);
+ assert.equal((await (await get()).json()).total,15);
+ assert.equal((await get('Inválida')).status,400);
+ role='operator';assert.equal((await get('Ouro')).status,403);
+ const operator=await (await get()).json();assert.equal(operator.total,15);assert.ok(operator.quotes.every(q=>!('amount' in q)));
+});
+
 test('kanban includes contacted quotes beyond list pagination and batches history safely',async()=>{
  Object.assign(process.env,{NEXT_PUBLIC_SUPABASE_URL:'https://supabase.invalid',NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY:'fake'});
  const stored=Array.from({length:105},(_,i)=>({quote_id:`00000000-0000-4000-8000-${String(i+10).padStart(12,'0')}`,code:`SYN-${i}`,patient_id:null,patient_name:'Paciente fictício',phone:null,created_at:'2026-10-10T12:00:00Z',item_count:1}));

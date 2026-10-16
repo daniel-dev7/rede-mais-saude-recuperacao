@@ -6,6 +6,7 @@ import {quoteStoredStatuses,type QuoteContact} from "../../../lib/quotes";
 import {mapConcurrent,quoteSummary} from "../../../lib/quote-summary";
 import {loadQuoteImport,quoteImportPeriod,importedQuoteRows} from "../../../lib/quote-import";
 import {isImportOwner} from "../../../lib/import-access";
+import {quoteBand,quoteBands} from "../../../lib/quote-mac";
 import type {Quote} from "../../../lib/quotes";
 import {quoteImportIssue,QuoteUnitImportError} from "../../../lib/quote-import-issue";
 export const maxDuration=300;
@@ -46,6 +47,9 @@ export async function GET(request:Request){
  const start=params.get("start")||"",end=params.get("end")||"",page=Number(params.get("page")||1);
  if(!validDate(start)||!validDate(end)||end<start||!Number.isSafeInteger(page)||page<1||page>10000)return json({error:"Informe um período válido."},400);
  const ctx=await access(request,params.get("unit")||"");if(ctx.error)return ctx.error;
+ const category=params.get("category")||"";
+ if(category&&!quoteBands.some(band=>band.name===category))return json({error:"Selecione uma categoria válida."},400);
+ if(category&&!ctx.financial)return json({error:"Filtro por categoria exclusivo de administradores."},403);
  try{
   const results=await mapConcurrent(ctx.units!,2,async sourceUnit=>{
   const stored:Quote[]=[];
@@ -79,8 +83,9 @@ export async function GET(request:Request){
   return result;
   });
   const result={quotes:results.flatMap(r=>r.quotes).sort((a,b)=>b.createdAt.localeCompare(a.createdAt)||(a.unitName||"").localeCompare(b.unitName||"")||a.id.localeCompare(b.id)),excluded:results.reduce((sum,r)=>sum+r.excluded,0)};
-  const summary=quoteSummary(result.quotes,ctx.financial!);
-  const quotes=params.get("view")==="kanban"?result.quotes:result.quotes.slice((page-1)*6,page*6);
+  const filtered=category?result.quotes.filter(quote=>quoteBand(quote.amount)===category):result.quotes;
+  const summary=quoteSummary(filtered,ctx.financial!);
+  const quotes=params.get("view")==="kanban"?filtered:filtered.slice((page-1)*6,page*6);
   for(const sourceUnit of ctx.units!){
    const unitQuotes=quotes.filter(q=>q.unitId===sourceUnit.id);if(!unitQuotes.length)continue;
    const events:QuoteContact[]=[];
