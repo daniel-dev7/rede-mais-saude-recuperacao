@@ -46,3 +46,7 @@ Os totais de eventos não representam conversas únicas: uma abordagem pode gera
 ## Validação local em 16/10/2026
 
 132 testes Node e suíte completa de 41 cenários de navegador aprovados; três cenários de Contatados repetidos após os ajustes finais de texto e gravação. Checagem de tipos e build aprovados. Migração real e testes SQL executados em PostgreSQL 17 isolado, com rollback e limpeza do contêiner, cobrindo agrupamento das origens, identidades ausentes, autorização por unidade, conta inativa/senha provisória, bloqueio de contato, idempotência, registros antigos sem orçamento importado, preservação do contato após remoção de cancelado, paginação e limite de histórico. Telas de computador/celular inspecionadas com dados fictícios. Auditoria estática sem achados novos (sete achados anteriores em formulários fora do escopo); DESIGN.md sem erros e com o aviso anterior de ausência de frontmatter YAML.
+
+### Reexecução da instalação
+
+O SQL de ativação pode ser executado novamente quando a estrutura esperada já existe: preserva contatos, reutiliza tabelas/índices, atualiza as funções e recria a política na mesma transação. Uma verificação inicial das colunas, tipos, nulabilidade e chave primária interrompe a execução caso a tabela seja de outra versão; não apagar tabelas para contornar esse erro. Atualizar a consulta do SQL Editor com o arquivo completo mais recente. O teste local executa a migração repetidamente, inclusive com um contato fictício salvo, e verifica igualdade integral do registro e manutenção das permissões.

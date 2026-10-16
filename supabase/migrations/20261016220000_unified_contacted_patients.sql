@@ -1,21 +1,43 @@
--- Revisar e aplicar antes de publicar a aba Contatados. Não modifica pacientes existentes.
+-- Revisar e aplicar antes de publicar a aba Contatados. Pode ser reexecutada com a mesma estrutura.
+-- Preserva registros existentes; divergência de estrutura interrompe a transação.
 begin;
-create table public.cancelled_contact_events (
+create table if not exists public.cancelled_contact_events (
  id uuid primary key,
  unit_id uuid not null references public.clinic_units(id),external_id text not null,
  patient_id uuid,patient_name text not null check(length(trim(patient_name))>0),
  operator_id uuid references auth.users(id) on delete set null,
  created_at timestamptz not null default now()
 );
-create index cancelled_contacts_period on public.cancelled_contact_events(unit_id,created_at desc,id);
-create index appointment_contacts_period on public.contact_events(created_at desc,appointment_id);
-create index quote_contacts_period on public.quote_contact_events(unit_id,created_at desc,quote_id);
+-- Uma tabela de outra versão deve ser revisada, nunca apagada ou adaptada às cegas.
+do $$begin
+ if exists (
+  select 1 from (values
+   ('id','uuid'::regtype,true),('unit_id','uuid'::regtype,true),
+   ('external_id','text'::regtype,true),('patient_id','uuid'::regtype,false),
+   ('patient_name','text'::regtype,true),('operator_id','uuid'::regtype,false),
+   ('created_at','timestamptz'::regtype,true)
+  ) expected(name,type_id,required)
+  left join pg_catalog.pg_attribute actual on actual.attrelid='public.cancelled_contact_events'::regclass
+   and actual.attname=expected.name and not actual.attisdropped
+  where actual.attname is null or actual.atttypid<>expected.type_id or actual.attnotnull<>expected.required
+ ) or not exists (
+  select 1 from pg_catalog.pg_constraint c join pg_catalog.pg_attribute a
+   on a.attrelid=c.conrelid and a.attname='id'
+  where c.conrelid='public.cancelled_contact_events'::regclass and c.contype='p' and c.conkey=array[a.attnum]
+ ) then
+  raise exception 'cancelled_contact_events tem estrutura diferente da esperada. Nenhum contato foi alterado; confira as colunas e a chave primaria antes de continuar.';
+ end if;
+end;$$;
+create index if not exists cancelled_contacts_period on public.cancelled_contact_events(unit_id,created_at desc,id);
+create index if not exists appointment_contacts_period on public.contact_events(created_at desc,appointment_id);
+create index if not exists quote_contacts_period on public.quote_contact_events(unit_id,created_at desc,quote_id);
 alter table public.cancelled_contact_events enable row level security;
 revoke all on public.cancelled_contact_events from public,anon,authenticated;
 grant select on public.cancelled_contact_events to authenticated;
+drop policy if exists cancelled_contacts_read on public.cancelled_contact_events;
 create policy cancelled_contacts_read on public.cancelled_contact_events for select to authenticated using(private.has_unit_access(unit_id));
 -- Sem INSERT direto: identidade e nome são obtidos do cancelado autorizado no servidor.
-create function private.record_cancelled_contact(p_unit_id uuid,p_external_id text,p_request_id uuid)
+create or replace function private.record_cancelled_contact(p_unit_id uuid,p_external_id text,p_request_id uuid)
 returns uuid language plpgsql security definer set search_path='' as $$
 declare v_row public.imported_cancelled_appointments%rowtype;v_event public.cancelled_contact_events%rowtype;
 begin
@@ -37,12 +59,12 @@ begin
  values(p_request_id,p_unit_id,p_external_id,v_row.patient_id,v_row.patient_name,auth.uid());
  return p_request_id;
 end;$$;
-create function public.record_cancelled_contact(p_unit_id uuid,p_external_id text,p_request_id uuid)
+create or replace function public.record_cancelled_contact(p_unit_id uuid,p_external_id text,p_request_id uuid)
 returns uuid language sql security invoker set search_path='' as $$select private.record_cancelled_contact(p_unit_id,p_external_id,p_request_id);$$;
 revoke all on function private.record_cancelled_contact(uuid,text,uuid),public.record_cancelled_contact(uuid,text,uuid) from public,anon;
 grant execute on function private.record_cancelled_contact(uuid,text,uuid),public.record_cancelled_contact(uuid,text,uuid) to authenticated;
 
-create function private.contacted_patients(p_unit_id uuid,p_start date,p_end date,p_source text,p_search text,p_page integer)
+create or replace function private.contacted_patients(p_unit_id uuid,p_start date,p_end date,p_source text,p_search text,p_page integer)
 returns jsonb language plpgsql stable security definer set search_path='' as $$
 declare v_result jsonb;
 begin
@@ -96,7 +118,7 @@ begin
   'contacts',coalesce((select jsonb_agg(jsonb_build_object('id',s.id,'unitName',s.unit_name,'patientName',s.patient_name,'lastContactAt',s.last_contact_at,'operatorName',s.operator_name,'contactCount',s.contact_count,'sources',s.sources,'history',s.history) order by s.last_contact_at desc,s.id) from selected s),'[]'::jsonb)) into v_result;
  return v_result;
 end;$$;
-create function public.contacted_patients(p_unit_id uuid,p_start date,p_end date,p_source text,p_search text,p_page integer)
+create or replace function public.contacted_patients(p_unit_id uuid,p_start date,p_end date,p_source text,p_search text,p_page integer)
 returns jsonb language sql stable security invoker set search_path='' as $$select private.contacted_patients(p_unit_id,p_start,p_end,p_source,p_search,p_page);$$;
 revoke all on function private.contacted_patients(uuid,date,date,text,text,integer),public.contacted_patients(uuid,date,date,text,text,integer) from public,anon;
 grant execute on function private.contacted_patients(uuid,date,date,text,text,integer),public.contacted_patients(uuid,date,date,text,text,integer) to authenticated;
