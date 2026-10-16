@@ -1,6 +1,6 @@
 const {test,expect}=require('@playwright/test');
 const userId='00000000-0000-4000-8000-000000000001';
-const appointments=Array.from({length:23},(_,i)=>({id:'unit-test:'+i,unitName:'Almirante Barroso',patientName:`Paciente fictício ${String(i+1).padStart(2,'0')}`,specialty:'Consulta fictícia',appointmentAt:'2026-10-16T12:00:00-03:00'}));
+const appointments=Array.from({length:23},(_,i)=>({id:'unit-test:'+i,unitName:'Almirante Barroso',patientName:`Paciente fictício ${String(i+1).padStart(2,'0')}`,specialty:'Consulta fictícia',appointmentAt:'2026-10-16T12:00:00-03:00',phone:i===1||i===2?null:'5500000000001',contactBlocked:i===2}));
 async function setup(page,{role='operator',mode='success',delay=0}={}){
  const user={id:userId,email:'teste@example.invalid',app_metadata:{},user_metadata:{},aud:'authenticated',role:'authenticated'};
  const exp=Math.floor(Date.now()/1000)+3600;
@@ -34,7 +34,7 @@ test('cancelled tab supports whole-period search, pagination and a separate read
  await expect(page.getByRole('heading',{name:'Pacientes cancelados',exact:true})).toBeVisible();
  await expect(page.getByText('23 agendamentos',{exact:true})).toBeVisible();
  await expect(page.getByRole('columnheader',{name:'VALOR',exact:true})).toHaveCount(0);
- await expect(page.getByRole('button',{name:'WhatsApp',exact:true})).toHaveCount(0);
+ await expect(page.getByRole('button',{name:/^WhatsApp de /})).toHaveCount(20);
  await page.getByRole('button',{name:'Próxima',exact:true}).click();await expect(page.getByText('Página 2 de 2',{exact:true})).toBeVisible();
  await expect(page.getByText('Paciente fictício 23',{exact:true})).toBeVisible();await expect(page.getByRole('button',{name:'Próxima',exact:true})).toBeDisabled();
  await page.getByRole('textbox',{name:'Paciente ou especialidade'}).fill('23');await page.getByRole('button',{name:'Consultar cancelados',exact:true}).click();
@@ -63,7 +63,23 @@ test('operator uses cancelled filters with keyboard on a narrow screen and recei
  const unit=page.getByRole('combobox',{name:'Unidade',exact:true});await unit.focus();await page.keyboard.press('ArrowDown');await page.keyboard.press('Enter');await expect(unit).toHaveValue('Almirante Barroso');
  const start=page.getByRole('button',{name:'Data inicial',exact:true});await start.click();await expect(page.getByRole('dialog',{name:'Selecionar data: De'})).toBeVisible();await page.keyboard.press('Escape');await expect(page.getByRole('dialog',{name:'Selecionar data: De'})).toHaveCount(0);await expect(start).toBeFocused();
  await page.getByRole('button',{name:'Consultar cancelados',exact:true}).click();await expect.poll(()=>requests.at(-1).unit).toBe('Almirante Barroso');await expect(page.getByText('23 agendamentos',{exact:true})).toBeVisible();
+ const contact=page.getByRole('button',{name:'WhatsApp de Paciente fictício 01',exact:true});await contact.focus();await expect(contact).toBeFocused();
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBe(true);
  await page.screenshot({path:'test-results/cancelados-operador-mobile-ficticio.png',fullPage:true});
  await expect(page.getByRole('button',{name:'Financeiro',exact:true})).toHaveCount(0);
+});
+
+
+test('WhatsApp opens a manual message and respects missing phones and contact blocks',async({page})=>{
+ await page.addInitScript(()=>{window.__whatsappOpenRequests=[];window.open=(...args)=>{window.__whatsappOpenRequests.push(args);return null}});
+ const {requests}=await setup(page);await open(page);
+ const contact=page.getByRole('button',{name:'WhatsApp de Paciente fictício 01',exact:true});
+ await expect(contact).toBeEnabled();await contact.focus();await page.keyboard.press('Enter');
+ const calls=await page.evaluate(()=>window.__whatsappOpenRequests);
+ expect(calls).toHaveLength(1);const url=new URL(calls[0][0]);expect(url.origin).toBe('https://wa.me');expect(url.pathname).toBe('/5500000000001');expect(url.searchParams.get('text')).toContain('ajuda para reagendar seu atendimento');expect(calls[0].slice(1)).toEqual(['_blank','noopener,noreferrer']);
+ await expect(page.getByRole('button',{name:'WhatsApp de Paciente fictício 02',exact:true})).toBeDisabled();
+ await expect(page.getByRole('button',{name:'WhatsApp de Paciente fictício 03',exact:true})).toBeDisabled();
+ await expect(page.getByText('Telefone indisponível ou inválido',{exact:true})).toBeVisible();
+ await expect(page.getByText('Contato bloqueado por solicitação do paciente',{exact:true})).toBeVisible();
+ expect(requests).toHaveLength(1);await expect(page.getByText('23 agendamentos',{exact:true})).toBeVisible();
 });

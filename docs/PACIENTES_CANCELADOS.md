@@ -9,7 +9,10 @@ Aba solicitada para consultar agendamentos cancelados **na origem DrClick**. Nã
 - Período de até quinze dias por consulta, inicialmente hoje e os quatorze dias anteriores, em America/Belem. O limite é uma proteção desta tela, não uma afirmação de limite do fornecedor. Permite selecionar outro intervalo, inclusive agendamentos futuros cancelados.
 - Busca explícita por paciente, especialidade ou unidade sobre todos os resultados autorizados, antes da paginação de vinte agendamentos. Botão de limpar reaplica a consulta sem o texto.
 - Cada linha é um agendamento, não um paciente único. Deduplicação por unidade/ID de origem.
-- Somente nome, unidade, procedimento/especialidade, data do agendamento e rótulo Cancelado. Não envia campos financeiros, telefone, CPF, notas nem credenciais ao navegador.
+- Somente consultas, ultrassom/ultrassonografia e tomografia, usando o mesmo reconhecimento de serviço dos faltosos. Filtra no servidor antes da contagem e paginação: `amount` finito e maior que zero, `amount_paid` explicitamente zero. Qualquer pagamento, inclusive parcial, exclui o item (decisão confirmada pelo usuário). Dados financeiros ausentes/invalidos não são presumidos como não pagos. Números JSON e texto decimal são aceitos; booleanos, vazio, null e valores negativos não são válidos. Um duplicado inelegível também suprime o mesmo ID elegível na unidade.
+- Nome, unidade, procedimento/especialidade, data do agendamento, rótulo Cancelado e botão WhatsApp. Não envia campos financeiros, CPF, notas nem credenciais ao navegador. O telefone normalizado só é retornado para a página autorizada e se não estiver bloqueado. Telefones nacionais recebem DDI 55; internacionais devem começar com 55.
+- Antes de liberar contato, consulta os bloqueios existentes em `missed_appointments` por identidade de paciente ou telefone, sempre restritos à unidade e com sessão RLS. Falha nessa verificação impede retornar a lista com contatos habilitados. Telefone ausente/inválido e contato bloqueado mantêm a linha visível, mas desabilitam o botão com explicação.
+- WhatsApp abre uma conversa com mensagem genérica preenchida para envio manual. A plataforma não envia a mensagem, não registra contato concluído nem grava eventos no histórico de faltosos. Não cria tabela, migração ou status de acompanhamento para cancelados.
 - Carregamento, vazio, erro com nova tentativa e paginação nos limites. Falha de qualquer unidade não exibe resultados parciais; uma nova consulta limpa resultados anteriores. Pedidos antigos são cancelados ao trocar filtros ou sair da aba.
 - Cada página faz nova consulta ao DrClick. Os dados podem mudar entre páginas; não há cópia persistida, cache de pacientes ou garantia de uma mesma fotografia entre consultas.
 
@@ -39,6 +42,17 @@ Com sobrescrita de status inválida ou sem configuração de integração, a API
 Busca nominal e filtros permanecem transitórios na aba, seguindo as telas irmãs. Não persistir dados de pesquisa de pacientes em URLs de navegação ou armazenamento local. O transporte HTTP para a API usa `Cache-Control: no-store`.
 
 ## Verificação desta implementação
+
+### Atualização de filtros e WhatsApp
+
+- Regra confirmada pelo usuário: excluir qualquer pagamento, inclusive parcial. Os filtros são aplicados no servidor antes de totais e páginas, sem retornar valores financeiros.
+- `npm test`: 115 testes passaram, incluindo exclusões por serviço, pagamento/valor ausente ou inválido, pagamento parcial, duplicado pago, normalização de telefone e bloqueios por paciente/telefone/unidade.
+- `npm run build` e `npm run typecheck`: passaram.
+- Playwright completo: 31 testes passaram, incluindo abertura manual do WhatsApp por teclado, mensagem/URL normalizada, ausência de telefone, bloqueio de contato e acesso ao botão em tela estreita. A abertura é interceptada no navegador de testes; nenhuma mensagem foi enviada e nenhuma conversa real foi aberta.
+- Auditoria estática: permanecem as sete ocorrências antigas de formulários sem `noValidate`, sem nova ocorrência na aba. Lint de `DESIGN.md`: zero erros e o aviso preexistente de documento sem YAML.
+- Sem migração ou alteração de políticas de acesso. As verificações usam dados fictícios e não homologam os valores de pagamento retornados pelo fornecedor em produção.
+
+### Implantação inicial da aba
 
 - `npm test`: 105 testes passaram, incluindo doze novos testes de cancelamentos.
 - `npm run build` e `npm run typecheck`: passaram.

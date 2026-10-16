@@ -1,8 +1,10 @@
 import {NextResponse} from "next/server";
 import {createClient} from "@supabase/supabase-js";
 import {DRCLICK_CLINICS,cancelledAppointmentStatus,drClickConfiguration,fetchCancelledAppointments} from "../../../../lib/drclick";
-import {cancelledPageSize,cancelledPeriod,type CancelledAppointment} from "../../../../lib/cancelled-appointments";
+import {cancelledPageSize,cancelledPeriod,isEligibleCancelledAppointment,type CancelledAppointment} from "../../../../lib/cancelled-appointments";
 import {mapConcurrent} from "../../../../lib/quote-summary";
+import {isUuid} from "../../../../lib/drclick-validation";
+import {whatsappPhone} from "../../../../lib/whatsapp";
 
 export const runtime="nodejs";
 export const dynamic="force-dynamic";
@@ -39,12 +41,16 @@ export async function GET(request:Request){
    const clinicId=DRCLICK_CLINICS[sourceUnit.name as keyof typeof DRCLICK_CLINICS];
    const {records}=await fetchCancelledAppointments(start,clinicId,end,signal);
    if(records.length>10000)throw Error("Limite excedido");
-   const unique=new Map<string,CancelledAppointment>();
+   type InternalAppointment=CancelledAppointment&{patientId:string|null;unitId:string};
+   const unique=new Map<string,InternalAppointment>();
+   // Um duplicado pago/inválido também impede abordar pelo registro não pago.
+   const excluded=new Set(records.filter(r=>!isEligibleCancelledAppointment(r)).map(r=>r.idagendamento));
    for(const record of records){
+    if(excluded.has(record.idagendamento))continue;
     const day=record.scheduled_date.slice(0,10);
     if(day<start||day>end||!record.patient_name?.trim())throw Error("Resposta fora do contrato");
     if(unique.has(record.idagendamento))continue;
-    unique.set(record.idagendamento,{id:sourceUnit.id+":"+record.idagendamento,unitName:sourceUnit.name,patientName:record.patient_name,specialty:record.item_name||record.category_name||"Não informado",appointmentAt:record.scheduled_date});
+    unique.set(record.idagendamento,{id:sourceUnit.id+":"+record.idagendamento,unitName:sourceUnit.name,unitId:sourceUnit.id,patientId:isUuid(record.patient_id)?record.patient_id.toLowerCase():null,patientName:record.patient_name,specialty:record.item_name||record.category_name||"Não informado",appointmentAt:record.scheduled_date,phone:whatsappPhone(record.patient_phone),contactBlocked:false});
    }
    return [...unique.values()];
   });
@@ -52,7 +58,28 @@ export async function GET(request:Request){
   const rows=results.flat().filter(row=>(row.patientName+" "+row.specialty+" "+row.unitName).toLocaleLowerCase("pt-BR").includes(query))
    .sort((a,b)=>b.appointmentAt.localeCompare(a.appointmentAt)||a.id.localeCompare(b.id));
   const pages=Math.max(1,Math.ceil(rows.length/cancelledPageSize)),currentPage=Math.min(page,pages);
-  return json({appointments:rows.slice((currentPage-1)*cancelledPageSize,currentPage*cancelledPageSize),total:rows.length,page:currentPage,pageSize:cancelledPageSize});
+  const selected=rows.slice((currentPage-1)*cancelledPageSize,currentPage*cancelledPageSize);
+  for(const sourceUnit of units){
+   const batch=selected.filter(row=>row.unitId===sourceUnit.id);
+   if(!batch.length)continue;
+   const ids=[...new Set(batch.flatMap(row=>row.patientId?[row.patientId]:[]))];
+   // O importador existente normaliza telefones para dígitos, com ou sem DDI.
+   const phones=[...new Set(batch.flatMap(row=>row.phone?[row.phone,row.phone.slice(2)]:[]))];
+   const blockedIds=new Set<string>(),blockedPhones=new Set<string>();
+   for(const [column,values] of [["drclick_patient_id",ids],["patient_phone",phones]] as const){
+    if(!values.length)continue;
+    for(let offset=0;;){
+     const {data,error}=await client.from("missed_appointments").select("drclick_patient_id,patient_phone").eq("unit_id",sourceUnit.id).eq("contact_blocked",true).in(column,values).order("id").range(offset,offset+499);
+     if(error)throw Error("Falha ao verificar bloqueios de contato");
+     if(!data?.length)break;
+     for(const blocked of data){if(blocked.drclick_patient_id)blockedIds.add(blocked.drclick_patient_id.toLowerCase());const phone=whatsappPhone(blocked.patient_phone);if(phone)blockedPhones.add(phone)}
+     offset+=data.length;
+    }
+   }
+   for(const row of batch){row.contactBlocked=Boolean(row.patientId&&blockedIds.has(row.patientId)||row.phone&&blockedPhones.has(row.phone));if(row.contactBlocked)row.phone=null}
+  }
+  const appointments:CancelledAppointment[]=selected.map(({patientId:_,unitId:__,...row})=>row);
+  return json({appointments,total:rows.length,page:currentPage,pageSize:cancelledPageSize});
  }catch{
   // Não propagar respostas externas, nomes, tokens ou detalhes de pacientes nos erros.
   return json({error:"Não foi possível consultar os cancelamentos no DrClick. Nenhum resultado parcial foi exibido. Tente novamente ou reduza o período/unidades."},502);
