@@ -1,3 +1,5 @@
+import {contactAccess} from "../../../../lib/contact-access";
+import {validUuid} from "../../../../lib/recovery";
 import {NextResponse} from "next/server";
 import {createClient} from "@supabase/supabase-js";
 import {DRCLICK_CLINICS} from "../../../../lib/drclick";
@@ -85,4 +87,16 @@ export async function GET(request:Request){
   // Não propagar respostas externas, nomes, tokens ou detalhes de pacientes nos erros.
   return json({error:"Não foi possível carregar os cancelados salvos. Verifique a estrutura de sincronização no banco e tente novamente."},502);
  }
+}
+
+export async function POST(request:Request){
+ let body;try{body=await request.json()}catch{return json({error:"Dados de contato inválidos."},400)}
+ try{
+  if(!body||typeof body.unit!=="string"||typeof body.externalId!=="string"||!body.externalId.trim()||body.externalId.length>200||!validUuid(body.requestId))return json({error:"Dados de contato inválidos."},400);
+  const ctx=await contactAccess(request);if(ctx.error)return json({error:ctx.error},ctx.status);
+  const unit=ctx.units!.find(item=>item.name===body.unit);if(!unit)return json({error:"Unidade não permitida."},403);
+  const {data,error}=await ctx.client!.rpc("record_cancelled_contact",{p_unit_id:unit.id,p_external_id:body.externalId,p_request_id:body.requestId});
+  if(error)return json({error:error.code==="42501"?"Contato bloqueado ou sem permissão para esta unidade.":error.code==="P0002"?"O cancelado não está mais disponível. Consulte a lista novamente.":"Não foi possível confirmar o registro. Tente novamente.",},error.code==="42501"?403:error.code==="P0002"?409:502);
+  return json({saved:Boolean(data)});
+ }catch{return json({error:"Não foi possível registrar o contato. Tente novamente."},502)}
 }

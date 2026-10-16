@@ -2,8 +2,8 @@
 
 - Painel: indicadores e gráficos, sem tabela de pacientes.
 - Faltosos: fila importada, filtros, status, registro explícito de contato e histórico.
-- Contatos: contatos registrados e comparecimentos. Abrir WhatsApp não comprova contato. Eventos antigos sem autoria não recebem atribuição retroativa.
-- Reagendamentos: lista específica preservada, com histórico.
+- Contatados: abordagens registradas de faltosos, cancelados e orçamentos. Abrir WhatsApp e comparecimento automático não comprovam contato. Eventos antigos sem autoria não recebem atribuição retroativa. Veja [o fluxo unificado e sua migração](CONTATADOS.md).
+- Reagendamentos: somente registros com reagendamento comprovado pela equipe no ciclo atual, incluindo os que já compareceram depois do reagendamento.
 - Financeiro: somente indicadores financeiros, recuperação total estimada e divisão entre agendamentos e orçamentos. Mantém potenciais e mínimos de R$ 300 para orçamentos; não contém pacientes nem busca nominal.
 - Orçamentos: histórico completo, com autoria de contato e recuperação, além da identificação da unidade.
 
@@ -33,6 +33,8 @@ MAC/Kanban é uma opção de visualização na aba Orçamentos, com os mesmos fi
 Os rascunhos antigos de snapshots, janela D-2 e nova sincronização no cron foram substituídos pela consulta existente, sem habilitar importação adicional de pacientes ou excluir orçamentos válidos com base em data de atualização ainda não homologada. As condições de desconto dos rascunhos não são publicadas como política comercial. Essa adaptação mantém a solicitação mais recente como fonte de verdade. Os rascunhos locais foram preservados em stash e a cópia principal foi atualizada com a versão do PR.
 
 ## Validação reproduzível
+
+Para a organização atual de 16/10, usar `tests/browser/contacted-patients.spec.cjs` e `tests/browser/recovery-origin.spec.cjs`, além dos testes de banco de `docs/CONTATADOS.md`. O script manual Windows abaixo documenta a validação histórica da reformulação de 13/10; não representa o fluxo atual de Contatados.
 
 `npm test`, `npm run typecheck`, `npm run build` e `git diff --check`. O teste `tests/browser/reformulation.check.cjs` usa Playwright/Edge com respostas simuladas fictícios e valida as abas, contato confirmado, autoria, histórico de orçamentos, acesso de operador, área visível de 390 px e erro/nova tentativa. Iniciar um servidor local na porta 3117 com `NEXT_PUBLIC_SUPABASE_URL=https://mock.supabase.co` e uma chave pública fictícia; executar `node tests/browser/reformulation.check.cjs`. Nenhuma chamada desse teste consulta pacientes reais.
 

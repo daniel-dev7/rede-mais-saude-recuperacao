@@ -30,13 +30,10 @@ test('recovery breakdown partitions totals, filters rows, and remains consistent
  const breakdown=page.getByRole('region',{name:'Origem da recuperação de agendamentos'});
  for(const name of ['Recuperação ativa','Recuperação passiva','Origem não identificada'])await expect(breakdown.locator('.metric-card').filter({has:page.getByText(name,{exact:true})}).locator('.metric-value')).toHaveText('1');
  await page.getByRole('button',{name:'Reagendamentos',exact:true}).click();
- await expect(page.locator('.patient-table tbody tr')).toHaveCount(3);
- const filter=page.getByRole('combobox',{name:'Filtrar por origem da recuperação'});
- for(const [value,patient] of [['active',1],['passive',2],['unknown',3]]){
-  await filter.selectOption(value);await expect(page.locator('.patient-table tbody tr')).toHaveCount(1);
-  await expect(page.locator('.patient-table').getByText(`Paciente fictício ${patient}`,{exact:true})).toBeVisible();
- }
- await filter.selectOption('Todos');await expect(page.locator('.patient-table tbody tr')).toHaveCount(3);
+ await expect(page.locator('.patient-table tbody tr')).toHaveCount(1);
+ await expect(page.locator('.patient-table').getByText('Paciente fictício 1',{exact:true})).toBeVisible();
+ await expect(page.locator('.patient-table')).not.toContainText('Paciente fictício 2');
+ await expect(page.locator('.patient-table')).not.toContainText('Paciente fictício 3');
  await page.getByRole('button',{name:'Financeiro',exact:true}).click();
  await expect(breakdown.locator('.metric-value')).toHaveText(['1','1','1']);
  await expect(breakdown.getByText('Valor estimado: R$ 100,00',{exact:true})).toHaveCount(3);
@@ -56,7 +53,7 @@ test('operator sees counts without amounts on narrow screens',async({page})=>{
  await expect(breakdown).not.toContainText('R$');
  await page.getByRole('button',{name:'Abrir menu',exact:true}).click();
  await page.getByRole('button',{name:'Reagendamentos',exact:true}).click();
- const filter=page.getByRole('combobox',{name:'Filtrar por origem da recuperação'});
+ const filter=page.getByRole('combobox',{name:'Filtrar por status'});
  await filter.focus();await page.keyboard.press('ArrowDown');await page.keyboard.press('Enter');
  await expect(filter).toBeFocused();
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);

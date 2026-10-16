@@ -50,3 +50,7 @@ A atualização diária dos cancelados passa a usar o cron existente, com persis
 ## Gráficos de recuperação
 
 Painel com valores de recuperação ativa, passiva e pendente; Financeiro com evolução diária selecionável, variação entre dias e consulta tabular. As séries refletem a situação atual por data do agendamento/criação do orçamento, sem confirmar pagamento ou reconstruir snapshots históricos. Valores exclusivos de administradores, sem nova migração. Consulte [os critérios e a interação dos gráficos](docs/GRAFICOS_RECUPERACAO.md).
+
+## Contatados e reagendamentos da equipe
+
+A aba Contatados reúne abordagens registradas em faltosos, cancelados e orçamentos, agrupadas por identificação DrClick na unidade. Cancelados recebem a ação Registrar contato; WhatsApp e comparecimentos automáticos não comprovam contato. Reagendamentos exibe somente registros com reagendamento comprovado pela equipe. **Aplicar a migração nova antes de publicar esta versão**; veja [critérios, testes e ordem de ativação](docs/CONTATADOS.md).
