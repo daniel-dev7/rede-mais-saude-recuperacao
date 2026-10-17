@@ -13,6 +13,8 @@ export async function saveMissedAppointments(admin:SupabaseClient,rows:Row[]){
   const {data,error}=await admin.from("missed_appointments").upsert(rows.slice(i,i+100),{onConflict:"external_id",ignoreDuplicates:true}).select("id");
   if(error)throw new ImportPersistenceError("Falha ao salvar registros; alguns lotes anteriores podem ter sido salvos.",inserted,patientIdsUpdated,safeCode(error.code));
   inserted+=(data||[]).length;
+  const {error:detailsError}=await admin.rpc("save_missed_service_details",{p_rows:rows.slice(i,i+100).map(row=>({external_id:row.external_id,unit_id:row.unit_id,category_name:row.category_name,item_name:row.item_name}))});
+  if(detailsError)throw new ImportPersistenceError("Registros salvos; falha ao atualizar categorias e exames.",inserted,patientIdsUpdated,safeCode(detailsError.code));
  }
  const withIds=rows.filter(row=>row.drclick_patient_id);
  for(let i=0;i<withIds.length;i+=4){

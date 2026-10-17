@@ -17,7 +17,7 @@ export function missedAppointmentRow(record:DrClickAppointment,unitId:string){
  const specialty=[record.category_name,record.item_name].find(v=>typeof v==="string"&&v.trim())?.trim();
  if(!specialty)return null;
  const paid=Number(record.amount_paid);
- return {external_id:record.idagendamento,drclick_patient_id:validUuid(record.patient_id)?record.patient_id.toLowerCase():null,unit_id:unitId,patient_name:record.patient_name.trim(),patient_phone:phone,specialty,appointment_at:record.scheduled_date,consultation_price:amount,paid_amount:Number.isFinite(paid)?Math.max(0,paid):0,status:"pending"};
+ return {external_id:record.idagendamento,drclick_patient_id:validUuid(record.patient_id)?record.patient_id.toLowerCase():null,unit_id:unitId,patient_name:record.patient_name.trim(),patient_phone:phone,specialty,category_name:typeof record.category_name==="string"?record.category_name.trim()||null:null,item_name:typeof record.item_name==="string"?record.item_name.trim()||null:null,appointment_at:record.scheduled_date,consultation_price:amount,paid_amount:Number.isFinite(paid)?Math.max(0,paid):0,status:"pending"};
 }
 
 export type MissedAppointment={id:string;unit_id:string;drclick_patient_id:string|null;specialty:string;appointment_at:string;status:string};

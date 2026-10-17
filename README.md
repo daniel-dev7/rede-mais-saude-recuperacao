@@ -54,3 +54,7 @@ Painel com valores de recuperação ativa, passiva e pendente; Financeiro com ev
 ## Contatados e reagendamentos da equipe
 
 A aba Contatados reúne abordagens registradas em faltosos, cancelados e orçamentos, agrupadas por identificação DrClick na unidade. Cancelados recebem a ação Registrar contato; WhatsApp e comparecimentos automáticos não comprovam contato. Reagendamentos exibe somente registros com reagendamento comprovado pela equipe. **Aplicar a migração nova antes de publicar esta versão**; veja [critérios, testes e ordem de ativação](docs/CONTATADOS.md).
+
+## Painel executivo e análise por origem
+
+Painel claro com pizzas, oportunidades por origem, ranking de clínicas/especialidades/exames com faltosos e cancelados, séries diárias e concentração por horário. Dados agregados de unidades autorizadas; valores exclusivos de administradores. **Aplicar a migração de detalhes/preços antes de publicar**. Veja [limites dos indicadores, preenchimento D-1 e ativação](docs/PAINEL_EXECUTIVO.md).

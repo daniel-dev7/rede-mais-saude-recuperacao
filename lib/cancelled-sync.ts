@@ -9,7 +9,7 @@ export function cancelledImportRows(records:DrClickAppointment[],start:string,en
  if(records.length>10000)throw Error("Limite de registros excedido");
  const seen=[...new Set(records.map(row=>row.idagendamento))];
  const excluded=new Set(records.filter(row=>!isEligibleCancelledAppointment(row)).map(row=>row.idagendamento));
- const rows=new Map<string,{external_id:string;patient_id:string|null;patient_name:string;phone:string|null;specialty:string;appointment_at:string}>();
+ const rows=new Map<string,{external_id:string;patient_id:string|null;patient_name:string;phone:string|null;specialty:string;category_name:string|null;appointment_at:string;amount:number}>();
  for(const record of records){
   if(excluded.has(record.idagendamento))continue;
   let at=record.scheduled_date;
@@ -20,7 +20,7 @@ export function cancelledImportRows(records:DrClickAppointment[],start:string,en
   const day=new Intl.DateTimeFormat("en-CA",{timeZone:"America/Belem",year:"numeric",month:"2-digit",day:"2-digit"}).format(time);
   if(day<start||day>end)throw Error("Registro fora do período D-1");
   rows.set(record.idagendamento,{external_id:record.idagendamento,patient_id:isUuid(record.patient_id)?record.patient_id.toLowerCase():null,
-   patient_name:record.patient_name.trim(),phone:whatsappPhone(record.patient_phone),specialty:(record.item_name||record.category_name||"Não informado").trim(),appointment_at:time.toISOString()});
+   patient_name:record.patient_name.trim(),phone:whatsappPhone(record.patient_phone),specialty:(record.item_name||record.category_name||"Não informado").trim(),category_name:typeof record.category_name==="string"?record.category_name.trim()||null:null,appointment_at:time.toISOString(),amount:Number(record.amount)});
  }
  return {seen,rows:[...rows.values()]};
 }

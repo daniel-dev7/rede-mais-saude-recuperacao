@@ -15,5 +15,5 @@ export async function contactAccess(request:Request){
  const {data:permissions,error:permissionError}=profile.role==="admin"?{data:null,error:null}:await client.from("operator_units").select("unit_id").eq("user_id",user.id);
  if(unitError||permissionError)return {error:"Não foi possível verificar as unidades permitidas.",status:502};
  const units=(available||[]).filter(unit=>profile.role==="admin"||permissions?.some(permission=>permission.unit_id===unit.id));
- return {client,units};
+ return {client,units,financial:profile.role==="admin"};
 }

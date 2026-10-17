@@ -1,3 +1,4 @@
+const overviewFixture=require('../helpers/overview-fixture.cjs');
 const {test,expect}=require('@playwright/test');
 async function setup(page,{role='admin',historyFailure=false,delay=0}={}){
  const user={id:'00000000-0000-4000-8000-000000000001',email:'teste@example.invalid',app_metadata:{},user_metadata:{},aud:'authenticated',role:'authenticated'};
@@ -23,34 +24,42 @@ async function setup(page,{role='admin',historyFailure=false,delay=0}={}){
   return route.fulfill({json:[]});
  });
  await page.route('**/api/quotes?**',route=>route.fulfill({json:{quotes:[],summary:{openCount:0,contactedCount:0,openAmount:0,contactedAmount:0},total:0}}));
+ let overviewFailure=historyFailure;
+ await page.route('**/api/analytics/overview?**',route=>{
+  const params=new URL(route.request().url()).searchParams;
+  const body=overviewFixture({financial:role==='admin',start:params.get('start'),end:params.get('end'),unit:params.get('unit'),missedRows:rows.map(row=>({...row,price:100})),events});
+  if(overviewFailure){overviewFailure=false;body.missed={status:'error',error:'Falha fictícia no histórico'}}
+  return route.fulfill({json:body});
+ });
  await page.goto('/');await expect(page.getByRole('heading',{name:'Visão geral',exact:true})).toBeVisible();
 }
 test('recovery breakdown partitions totals, filters rows, and remains consistent in finances',async({page})=>{
  await setup(page);
- const breakdown=page.getByRole('region',{name:'Origem da recuperação de agendamentos'});
- for(const name of ['Recuperação ativa','Recuperação passiva','Origem não identificada'])await expect(breakdown.locator('.metric-card').filter({has:page.getByText(name,{exact:true})}).locator('.metric-value')).toHaveText('1');
+ const composition=page.getByRole('region',{name:'Composição da recuperação'});
+ for(const name of ['Recuperação ativa','Recuperação passiva','Origem não identificada'])await expect(composition.getByRole('button',{name:new RegExp(name)}).locator('strong')).toHaveText('R$ 100,00');
  await page.getByRole('button',{name:'Reagendamentos',exact:true}).click();
  await expect(page.locator('.patient-table tbody tr')).toHaveCount(1);
  await expect(page.locator('.patient-table').getByText('Paciente fictício 1',{exact:true})).toBeVisible();
  await expect(page.locator('.patient-table')).not.toContainText('Paciente fictício 2');
  await expect(page.locator('.patient-table')).not.toContainText('Paciente fictício 3');
  await page.getByRole('button',{name:'Financeiro',exact:true}).click();
+ const breakdown=page.getByRole('region',{name:'Origem da recuperação de agendamentos'});
  await expect(breakdown.locator('.metric-value')).toHaveText(['1','1','1']);
  await expect(breakdown.getByText('Valor estimado: R$ 100,00',{exact:true})).toHaveCount(3);
 });
-test('history error does not misclassify returns and retry restores breakdown',async({page})=>{
+test('history error is explicit and retry restores the dashboard without inventing passive recoveries',async({page})=>{
  await setup(page,{historyFailure:true});
- const breakdown=page.getByRole('region',{name:'Origem da recuperação de agendamentos'});
- await expect(breakdown.getByRole('alert')).toBeVisible();
- await expect(breakdown.locator('.metric-value')).toHaveText(['—','—','—']);
- await breakdown.getByRole('button',{name:'Tentar novamente'}).click();
- await expect(breakdown.locator('.metric-value')).toHaveText(['1','1','1']);
+ await expect(page.getByRole('alert').filter({hasText:'Faltosos: dados indisponíveis'})).toBeVisible();
+ const composition=page.getByRole('region',{name:'Composição da recuperação'});
+ await expect(composition).toContainText('indisponível');
+ await page.getByRole('alert').filter({hasText:'Faltosos: dados indisponíveis'}).getByRole('button',{name:'Tentar novamente'}).click();
+ await expect(composition.getByRole('button',{name:/Recuperação ativa/})).toBeVisible();
 });
 test('operator sees counts without amounts on narrow screens',async({page})=>{
  await page.setViewportSize({width:390,height:844});await setup(page,{role:'operator',delay:250});
- const breakdown=page.getByRole('region',{name:'Origem da recuperação de agendamentos'});
- await expect(breakdown.locator('.metric-value')).toHaveText(['1','1','1']);
- await expect(breakdown).not.toContainText('R$');
+ const composition=page.getByRole('region',{name:'Composição da recuperação'});
+ await expect(composition.getByRole('button',{name:/Recuperação ativa/}).locator('strong')).toHaveText('1');
+ await expect(composition).not.toContainText('R$');
  await page.getByRole('button',{name:'Abrir menu',exact:true}).click();
  await page.getByRole('button',{name:'Reagendamentos',exact:true}).click();
  const filter=page.getByRole('combobox',{name:'Filtrar por status'});

@@ -86,6 +86,7 @@ test('WhatsApp opens a manual message and respects missing phones and contact bl
 
 
 test('saved cancellations distinguish first synchronization and partial unit coverage',async({page})=>{
+ await page.clock.setFixedTime(new Date('2026-10-16T12:00:00-03:00'));
  const state=await setup(page,{mode:'unsynced'});await open(page);
  await expect(page.getByText('Aguardando primeira sincronização',{exact:true})).toBeVisible();
  await expect(page.getByText('Nenhuma sincronização concluída.',{exact:false})).toBeVisible();

@@ -1,3 +1,4 @@
+const overviewFixture=require('../helpers/overview-fixture.cjs');
 const {test,expect}=require('@playwright/test');
 async function setup(page,{role='admin',quoteFailure=false,historyFailure=false,empty=false,delay=0}={}){
  await page.clock.setFixedTime(new Date('2026-10-16T15:00:00Z'));
@@ -36,6 +37,13 @@ async function setup(page,{role='admin',quoteFailure=false,historyFailure=false,
   const summary=Object.fromEntries(['openCount','contactedCount','openAmount','contactedAmount'].map(key=>[key,daily.reduce((sum,row)=>sum+row[key],0)]));
   return route.fulfill({json:{summary,daily}});
  });
+ let overviewHistoryFailure=historyFailure;
+ await page.route('**/api/analytics/overview?**',route=>{
+  const params=new URL(route.request().url()).searchParams;
+  const body=overviewFixture({financial:role==='admin',start:params.get('start'),end:params.get('end'),unit:params.get('unit'),empty,missedRows:rows,events});
+  if(overviewHistoryFailure){overviewHistoryFailure=false;body.missed={status:'error',error:'Falha fictícia'}}
+  return route.fulfill({json:body});
+ });
  await page.goto('/');await expect(page.getByRole('heading',{name:'Visão geral',exact:true})).toBeVisible();
 }
 async function financialRange(page){
@@ -47,8 +55,8 @@ async function financialRange(page){
 }
 test('dashboard partitions financial values and finance charts show daily growth, reduction and rate',async({page})=>{
  await setup(page);
- const values=page.getByRole('region',{name:'Valores de recuperação de agendamentos'});
- await expect(values.locator('.value-chart-row strong')).toHaveText(['R$ 100,00','R$ 200,00','R$ 50,00','R$ 300,00']);
+ const values=page.getByRole('region',{name:'Composição da recuperação'});
+ await expect(values.locator('.a-donut-legend button strong')).toHaveText(['R$ 150,00','R$ 270,00','R$ 50,00','R$ 300,00']);
  await page.screenshot({path:'test-results/recuperacao-graficos-painel.png',fullPage:true});
  await financialRange(page);
  const chart=page.getByRole('region',{name:'Evolução diária da recuperação'});
@@ -70,14 +78,14 @@ test('quote failure has retry without presenting zero and restores the chart',as
  await chart.getByRole('button',{name:'Tentar novamente'}).click();await expect(chart.locator('.daily-line-chart')).toBeVisible();
 });
 test('history failure cannot classify recovery and retry restores dashboard chart',async({page})=>{
- await setup(page,{historyFailure:true});const chart=page.getByRole('region',{name:'Valores de recuperação de agendamentos'});
- await expect(chart.getByRole('status')).toContainText('indisponíveis');await expect(chart.locator('.value-chart-row')).toHaveCount(0);
- await page.getByRole('region',{name:'Origem da recuperação de agendamentos'}).getByRole('button',{name:'Tentar novamente'}).click();
- await expect(chart.locator('.value-chart-row')).toHaveCount(4);
+ await setup(page,{historyFailure:true});const chart=page.getByRole('region',{name:'Composição da recuperação'});
+ await expect(chart).toContainText('indisponível');
+ await page.getByRole('alert').filter({hasText:'Faltosos: dados indisponíveis'}).getByRole('button',{name:'Tentar novamente'}).click();
+ await expect(chart.locator('.a-donut-legend button')).toHaveCount(4);
 });
 test('empty chart, narrow keyboard navigation and no financial access for operators',async({page})=>{
  await page.setViewportSize({width:390,height:844});await page.emulateMedia({reducedMotion:'reduce'});await setup(page,{empty:true,delay:200});
- await expect(page.getByRole('region',{name:'Valores de recuperação de agendamentos'})).toContainText('Sem valores');
+ await expect(page.getByRole('region',{name:'Composição da recuperação'})).toContainText('Sem registros');
  await financialRange(page);const chart=page.getByRole('region',{name:'Evolução diária da recuperação'});
  await expect(chart).toContainText('Nenhum valor registrado');
  await chart.getByRole('combobox',{name:'Indicador'}).focus();await page.keyboard.press('ArrowDown');await page.keyboard.press('Enter');
@@ -86,7 +94,7 @@ test('empty chart, narrow keyboard navigation and no financial access for operat
  await page.screenshot({path:'test-results/recuperacao-graficos-mobile.png',fullPage:true});
 });
 test('operators never see monetary chart or request quote finances',async({page})=>{
- await setup(page,{role:'operator'});await expect(page.getByRole('region',{name:'Valores de recuperação de agendamentos'})).toHaveCount(0);
+ await setup(page,{role:'operator'});await expect(page.getByRole('region',{name:'Composição da recuperação'})).not.toContainText('R$');
  await expect(page.getByRole('button',{name:'Financeiro',exact:true})).toHaveCount(0);await expect(page.locator('main')).not.toContainText('R$');
 });
 

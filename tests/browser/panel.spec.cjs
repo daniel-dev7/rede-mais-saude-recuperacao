@@ -40,7 +40,7 @@ test('operator loads patients without requesting financial values',async({page})
  await expect(page.getByRole('columnheader',{name:'VALOR',exact:true})).toHaveCount(0);
 });
 test('financial failure shows a recoverable error and clears stale data',async({page})=>{
- await setup(page,{financialFailure:true});await expect(page.getByText('Não foi possível carregar os agendamentos e indicadores. Tente aplicar os filtros novamente.')).toBeVisible();await expect(page.getByText('Paciente fictício',{exact:true})).toHaveCount(0);
+ await setup(page,{financialFailure:true});await page.getByRole('button',{name:'Faltosos',exact:true}).click();await expect(page.getByText('Não foi possível carregar os agendamentos e indicadores. Tente aplicar os filtros novamente.')).toBeVisible();await expect(page.getByText('Paciente fictício',{exact:true})).toHaveCount(0);
 });
 test('empty result does not request finances',async({page})=>{
  const calls=await setup(page,{empty:true});await page.getByRole('button',{name:'Faltosos',exact:true}).click();await expect(page.getByText('0 registros',{exact:true})).toBeVisible();expect(calls.finance).toBe(0);

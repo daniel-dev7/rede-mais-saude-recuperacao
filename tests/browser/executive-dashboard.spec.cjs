@@ -1,0 +1,58 @@
+const {test,expect}=require('@playwright/test');
+const fixture=require('../helpers/overview-fixture.cjs');
+async function setup(page,{role='admin',sourceFailure=false,empty=false,delay=0,firstSync=false}={}){
+ await page.clock.setFixedTime(new Date('2026-10-16T15:00:00Z'));
+ const user={id:'00000000-0000-4000-8000-000000000001',email:'teste@example.invalid',app_metadata:{},user_metadata:{},aud:'authenticated',role:'authenticated'},exp=1792252800;
+ const token=[{alg:'HS256',typ:'JWT'},{sub:user.id,exp},'synthetic'].map(value=>Buffer.from(typeof value==='string'?value:JSON.stringify(value)).toString('base64url')).join('.');
+ await page.addInitScript(({user,token,exp})=>localStorage.setItem('sb-test-auth-token',JSON.stringify({access_token:token,refresh_token:'synthetic',expires_at:exp,token_type:'bearer',user})),{user,token,exp});
+ await page.route('https://test.supabase.invalid/**',route=>{
+  const url=new URL(route.request().url());if(url.pathname.startsWith('/auth/'))return route.fulfill({json:user});if(url.pathname.endsWith('/operator_profiles'))return route.fulfill({json:{display_name:'Gestão fictícia',role,active:true}});if(url.pathname.endsWith('/clinic_units'))return route.fulfill({json:[{name:'Unidade fictícia'},{name:'Outra unidade fictícia'}]});return route.fulfill({json:[]});
+ });
+ const calls=[];
+ await page.route('**/api/analytics/overview?**',async route=>{
+  const params=new URL(route.request().url()).searchParams;calls.push(Object.fromEntries(params));if(delay)await new Promise(resolve=>setTimeout(resolve,delay));
+  const body=fixture({financial:role==='admin',start:params.get('start'),end:params.get('end'),unit:params.get('unit'),empty});
+  if(sourceFailure){sourceFailure=false;body.cancelled={status:'error',error:'Falha fictícia'}}
+  if(firstSync&&body.cancelled.status==='ready')body.cancelled.data.sync={completedUnits:0,totalUnits:2,through:null,updatedAt:null};
+  await route.fulfill({json:body});
+ });
+ await page.goto('/');await expect(page.getByRole('heading',{name:'Visão geral',exact:true})).toBeVisible();return calls;
+}
+test('executive dashboard reconciles financial opportunities, pizzas and both loss rankings',async({page})=>{
+ await setup(page);
+ await expect(page.locator('.a-kpi').first().locator('strong')).toHaveText('R$ 750,00');
+ const opportunities=page.getByRole('region',{name:'Oportunidades por origem'});
+ await expect(opportunities.locator('.a-opportunity-grid strong')).toHaveText(['R$ 300,00','R$ 300,00','R$ 600,00']);await expect(opportunities).toContainText('2/3 registros com preço salvo');await expect(opportunities).toContainText('valor parcial');
+ const pie=page.getByRole('region',{name:'Composição da recuperação'});
+ await expect(pie.locator('.a-donut-legend button strong')).toHaveText(['R$ 100,00','R$ 200,00','R$ 50,00','R$ 300,00']);
+ const active=pie.getByRole('button',{name:/Recuperação ativa/});await active.focus();await page.keyboard.press('Enter');await expect(active).toHaveAttribute('aria-pressed','true');await expect(pie.locator('.a-donut-center')).toContainText('R$ 100,00');
+ await expect(page.getByRole('region',{name:'Clínicas com mais cancelados elegíveis'})).toContainText('Unidade fictícia');
+ await page.getByRole('combobox',{name:'Analisar',exact:true}).selectOption('missed');const exams=page.getByRole('region',{name:'Exames com mais faltosos'});await expect(exams).toContainText('Ultrassom de teste');await expect(exams).toContainText('Tomografia de teste');
+ const daily=page.getByRole('region',{name:'Evolução diária dos registros'});await daily.getByRole('slider').focus();await page.keyboard.press('End');await expect(daily.locator('.a-trend-reading')).toContainText('15/10/2026');
+ await daily.getByText('Consultar valores em tabela',{exact:true}).click();await expect(daily.getByRole('row')).toHaveCount(16);
+ await page.getByRole('combobox',{name:'Indicador financeiro'}).selectOption('remaining');await expect(page.getByRole('region',{name:'Evolução diária dos valores'})).toContainText('Cancelados · valor conhecido');
+ await page.screenshot({path:'test-results/painel-executivo-desktop.png',fullPage:true});
+});
+test('applied unit filter updates all sources and loss rankings',async({page})=>{
+ const calls=await setup(page);await expect(page.locator('.a-kpi').first().locator('strong')).toHaveText('R$ 750,00');
+ await page.getByRole('combobox',{name:'Unidade',exact:true}).selectOption('Outra unidade fictícia');await page.getByRole('button',{name:'Atualizar análise'}).click();
+ await expect(page.locator('.a-kpi').nth(2).locator('strong')).toHaveText('1');expect(calls.at(-1).unit).toBe('Outra unidade fictícia');
+ await expect(page.getByRole('region',{name:'Oportunidades por origem'}).locator('.a-opportunity-grid strong').nth(1)).toHaveText('—');
+});
+test('partial failure never fabricates zeros and retry restores cancellations',async({page})=>{
+ await setup(page,{sourceFailure:true});const error=page.getByRole('alert').filter({hasText:'Cancelados: dados indisponíveis'});await expect(error).toBeVisible();await expect(page.locator('.a-kpi').nth(2).locator('strong')).toHaveText('—');
+ await error.getByRole('button',{name:'Tentar novamente'}).click();await expect(page.locator('.a-kpi').nth(2).locator('strong')).toHaveText('3');
+});
+test('operator gets volumes only and uses all controls on narrow screens',async({page})=>{
+ await page.setViewportSize({width:390,height:844});await page.emulateMedia({reducedMotion:'reduce'});await setup(page,{role:'operator',delay:300});
+ await expect(page.getByRole('status').filter({hasText:'Preparando a visão'})).toBeVisible();await expect(page.locator('.a-kpi').first().locator('strong')).toHaveText('3');
+ await expect(page.locator('main')).not.toContainText('R$');await expect(page.getByRole('region',{name:'Oportunidades por origem'})).toHaveCount(0);
+ const select=page.getByRole('combobox',{name:'Analisar',exact:true});await select.focus();await page.keyboard.press('ArrowDown');await page.keyboard.press('Enter');await expect(select).toBeFocused();
+ const heat=page.getByRole('region',{name:'Concentração por dia e horário'});await heat.getByRole('button',{name:/Qui, 12h a 14h/}).click();await expect(heat.locator('.a-heat-reading')).toContainText('Qui, 12h');
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);await page.screenshot({path:'test-results/painel-executivo-mobile.png',fullPage:true});
+});
+test('empty dataset and missing first synchronization remain distinct',async({page})=>{
+ await setup(page,{empty:true,firstSync:true});await expect(page.locator('.a-kpi').first().locator('strong')).toHaveText('R$ 0,00');
+ await expect(page.locator('.a-kpi').nth(2).locator('strong')).toHaveText('—');await expect(page.getByRole('region',{name:'Cancelamentos por clínica'})).toContainText('Aguardando dados sincronizados');
+ await expect(page.getByRole('region',{name:'Composição da recuperação'})).toContainText('Sem registros');
+});
