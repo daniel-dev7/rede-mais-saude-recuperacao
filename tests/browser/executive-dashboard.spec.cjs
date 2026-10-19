@@ -1,6 +1,6 @@
 const {test,expect}=require('@playwright/test');
 const fixture=require('../helpers/overview-fixture.cjs');
-async function setup(page,{role='admin',sourceFailure=false,empty=false,delay=0,firstSync=false}={}){
+async function setup(page,{role='admin',sourceFailure=false,empty=false,delay=0,firstSync=false,largeAmount=false}={}){
  await page.clock.setFixedTime(new Date('2026-10-16T15:00:00Z'));
  const user={id:'00000000-0000-4000-8000-000000000001',email:'teste@example.invalid',app_metadata:{},user_metadata:{},aud:'authenticated',role:'authenticated'},exp=1792252800;
  const token=[{alg:'HS256',typ:'JWT'},{sub:user.id,exp},'synthetic'].map(value=>Buffer.from(typeof value==='string'?value:JSON.stringify(value)).toString('base64url')).join('.');
@@ -11,7 +11,7 @@ async function setup(page,{role='admin',sourceFailure=false,empty=false,delay=0,
  const calls=[];
  await page.route('**/api/analytics/overview?**',async route=>{
   const params=new URL(route.request().url()).searchParams;calls.push(Object.fromEntries(params));if(delay)await new Promise(resolve=>setTimeout(resolve,delay));
-  const body=fixture({financial:role==='admin',start:params.get('start'),end:params.get('end'),unit:params.get('unit'),empty});
+  const body=fixture({financial:role==='admin',start:params.get('start'),end:params.get('end'),unit:params.get('unit'),empty,...(largeAmount?{missedRows:[{id:"synthetic-large",status:"pending",price:578021.16,specialty:"Consulta fictícia",appointment_at:params.get("end")+"T12:00:00-03:00",clinic_units:{name:"Unidade fictícia"}}]}:{})});
   if(sourceFailure){sourceFailure=false;body.cancelled={status:'error',error:'Falha fictícia'}}
   if(firstSync&&body.cancelled.status==='ready')body.cancelled.data.sync={completedUnits:0,totalUnits:2,through:null,updatedAt:null};
   await route.fulfill({json:body});
@@ -70,4 +70,10 @@ test('heatmap reveals cell information on hover and keyboard focus',async({page}
  await setup(page);const heat=page.getByRole('region',{name:'Concentração por dia e horário'}),cell=heat.getByRole('button',{name:/Seg, 0h a 2h:/});
  await cell.hover();await expect(heat.getByRole('tooltip')).toContainText('Seg, 00h–02h');await expect(heat.locator('.a-heat-reading')).toContainText('Seg, 00h–02h');
  await page.mouse.move(0,0);await expect(heat.getByRole('tooltip')).toHaveCount(0);await cell.focus();await expect(heat.getByRole('tooltip')).toContainText('agendamentos');await page.keyboard.press('Escape');await expect(heat.getByRole('tooltip')).toHaveCount(0);
+});
+
+test('large currency stays on one line inside the donut at every layout width',async({page})=>{
+ await setup(page,{largeAmount:true});const pie=page.getByRole('region',{name:'Composição da recuperação'}),value=pie.locator('.a-donut-center strong');await expect(value).toContainText('578.021,16');
+ for(const width of [1280,900,600,390]){await page.setViewportSize({width,height:900});await expect.poll(()=>value.evaluate(el=>{const range=document.createRange();range.selectNodeContents(el);const lines=[...range.getClientRects()];const parent=el.parentElement.getBoundingClientRect();return lines.length===1&&lines[0].width<=parent.width+1&&el.scrollWidth<=parent.width+1})).toBe(true)}
+ await page.setViewportSize({width:1280,height:900});await pie.screenshot({path:'test-results/rosca-valor-alto.png'});
 });
