@@ -56,3 +56,18 @@ test('empty dataset and missing first synchronization remain distinct',async({pa
  await expect(page.locator('.a-kpi').nth(2).locator('strong')).toHaveText('—');await expect(page.getByRole('region',{name:'Cancelamentos por clínica'})).toContainText('Aguardando dados sincronizados');
  await expect(page.getByRole('region',{name:'Composição da recuperação'})).toContainText('Sem registros');
 });
+
+test('daily cursor follows pointer dates and keeps keyboard selection available',async({page})=>{
+ await setup(page);
+ const daily=page.getByRole('region',{name:'Evolução diária dos registros'}),svg=daily.locator('svg');await expect(svg).toBeVisible();
+ const move=async position=>{await svg.scrollIntoViewIfNeeded();const point=await svg.evaluate((el,position)=>{const p=new DOMPoint(58+620*position,110).matrixTransform(el.getScreenCTM());return {x:p.x,y:p.y}},position);await page.mouse.move(point.x,point.y)};
+ for(const [position,date,index] of [[0,'01/10/2026','0'],[.5,'08/10/2026','7'],[1,'15/10/2026','14']]){await move(position);await expect(daily.locator('.a-cursor-date')).toHaveText(date);await expect(daily.getByRole('slider')).toHaveValue(index);await expect(daily.locator('.a-trend-reading')).toContainText(date)}
+ await daily.getByRole('slider').focus();await page.keyboard.press('Home');await expect(daily.locator('.a-cursor-date')).toHaveText('01/10/2026');
+ await page.setViewportSize({width:390,height:844});await move(.5);await expect(daily.locator('.a-cursor-date')).toHaveText('08/10/2026');await page.screenshot({path:'test-results/cursor-data-mobile.png',fullPage:true});
+});
+
+test('heatmap reveals cell information on hover and keyboard focus',async({page})=>{
+ await setup(page);const heat=page.getByRole('region',{name:'Concentração por dia e horário'}),cell=heat.getByRole('button',{name:/Seg, 0h a 2h:/});
+ await cell.hover();await expect(heat.getByRole('tooltip')).toContainText('Seg, 00h–02h');await expect(heat.locator('.a-heat-reading')).toContainText('Seg, 00h–02h');
+ await page.mouse.move(0,0);await expect(heat.getByRole('tooltip')).toHaveCount(0);await cell.focus();await expect(heat.getByRole('tooltip')).toContainText('agendamentos');await page.keyboard.press('Escape');await expect(heat.getByRole('tooltip')).toHaveCount(0);
+});
