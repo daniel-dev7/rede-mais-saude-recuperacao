@@ -109,3 +109,5 @@ No mapa de horários, quando reativado, hover e foco atualizam a leitura da cél
 O valor central das roscas mantém moeda e centavos em uma única linha. A fonte se ajusta ao comprimento do valor e à largura do centro via unidades de contêiner, com teto de 20px; valores completos permanecem nas legendas.
 
 Decisão de negócio de 19/10/2026: a composição mostra recuperação ativa, passiva e a recuperar. Registros reagendados/atendidos sem comprovação de reagendamento pela equipe no painel passam de não identificados para passivos (outros canais). O histórico não informa o canal específico. Falhas de leitura continuam indisponíveis. A mesma classificação é compartilhada entre Painel, Financeiro e listas.
+
+Rankings de especialidades agrupam descrições identificáveis de USG/ultrassom/ultrassonografia em Ultrassons e TC/tomografia em Tomografias, para faltosos e cancelados. O ranking de exames preserva cada descrição individual. Nomes genéricos como Imagem continuam sem modalidade presumida. A transformação ocorre somente nos agregados, sem alterar registros ou totais.

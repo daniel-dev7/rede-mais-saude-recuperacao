@@ -14,7 +14,11 @@ export function rankLabels(labels:string[]):Ranking[]{
  for(const text of labels){const label=normalize(text)||"Não informado",key=normalizeSpecialty(label),entry=groups.get(key);if(entry)entry.count++;else groups.set(key,{label,count:1})}
  return [...groups.values()].sort((a,b)=>b.count-a.count||a.label.localeCompare(b.label,"pt-BR"));
 }
-export function isExam(row:OverviewRow){const value=normalizeSpecialty([row.itemName,row.categoryName,row.specialty].filter(Boolean).join(" "));return /ultra\s*s?som|ultrassonografia|tomografia|\busg\b/.test(value)}
+export function imagingSpecialty(row:OverviewRow):"Ultrassons"|"Tomografias"|null{
+ for(const label of [row.itemName,row.categoryName,row.specialty]){const value=normalizeSpecialty(label||"");if(/tomograf|\btc\b/.test(value))return "Tomografias";if(/ultra\s*s?(?:som|son)|\busg\b/.test(value))return "Ultrassons"}
+ return null;
+}
+export function isExam(row:OverviewRow){return imagingSpecialty(row)!==null}
 export function aggregateAppointments(rows:OverviewRow[],start:string,end:string,financial:boolean,kind:"missed"|"cancelled",history:Record<string,AppointmentContact[]>={}){
  const days=chartDays(start,end);if(!days)throw Error("Invalid period");
  const daily=days.map(day=>({day,total:0,recovered:0,...(financial?{potential:0,recoveredAmount:0}:{} )}));const map=new Map(daily.map(day=>[day.day,day]));
@@ -35,7 +39,7 @@ export function aggregateAppointments(rows:OverviewRow[],start:string,end:string
  if(financial){for(const group of Object.values(origins))group.amount!/=100;for(const point of daily){point.potential!/=100;point.recoveredAmount!/=100}}
  return {total:rows.length,recovered,counts,origins,daily,heat,knownServices,
   units:rankLabels(rows.map(row=>row.unitName)),
-  categories:rankLabels(rows.map(row=>row.categoryName||row.specialty)),
+  categories:rankLabels(rows.map(row=>imagingSpecialty(row)||row.categoryName||row.specialty)),
   exams:rankLabels(rows.filter(isExam).map(row=>row.itemName||row.specialty)),
   ...(financial?{potential:potential/100,recoveredAmount:recoveredAmount/100,remaining:Math.max(0,potential-recoveredAmount)/100,knownAmounts}:{} )};
 }
