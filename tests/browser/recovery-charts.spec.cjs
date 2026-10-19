@@ -56,7 +56,7 @@ async function financialRange(page){
 test('dashboard partitions financial values and finance charts show daily growth, reduction and rate',async({page})=>{
  await setup(page);
  const values=page.getByRole('region',{name:'Composição da recuperação'});
- await expect(values.locator('.a-donut-legend button strong')).toHaveText(['R$ 150,00','R$ 270,00','R$ 50,00','R$ 300,00']);
+ await expect(values.locator('.a-donut-legend button strong')).toHaveText(['R$ 150,00','R$ 320,00','R$ 300,00']);
  await page.screenshot({path:'test-results/recuperacao-graficos-painel.png',fullPage:true});
  await financialRange(page);
  const chart=page.getByRole('region',{name:'Evolução diária da recuperação'});
@@ -81,7 +81,7 @@ test('history failure cannot classify recovery and retry restores dashboard char
  await setup(page,{historyFailure:true});const chart=page.getByRole('region',{name:'Composição da recuperação'});
  await expect(chart).toContainText('indisponível');
  await page.getByRole('alert').filter({hasText:'Faltosos: dados indisponíveis'}).getByRole('button',{name:'Tentar novamente'}).click();
- await expect(chart.locator('.a-donut-legend button')).toHaveCount(4);
+ await expect(chart.locator('.a-donut-legend button')).toHaveCount(3);
 });
 test('empty chart, narrow keyboard navigation and no financial access for operators',async({page})=>{
  await page.setViewportSize({width:390,height:844});await page.emulateMedia({reducedMotion:'reduce'});await setup(page,{empty:true,delay:200});
@@ -110,5 +110,5 @@ test('daily table includes empty calendar days and paginates without losing the 
  await chart.getByText('Ver valores diários e variações',{exact:true}).click();
  await expect(chart.getByRole('row')).toHaveCount(16);await expect(chart.getByRole('button',{name:'Anterior',exact:true})).toBeDisabled();
  await chart.getByRole('button',{name:'Próxima',exact:true}).click();await expect(chart.getByRole('row')).toHaveCount(2);
- await expect(chart.getByRole('cell',{name:'R$ 200,00',exact:true})).toBeVisible();await expect(chart.getByRole('button',{name:'Próxima',exact:true})).toBeDisabled();
+ await expect(chart.getByRole('cell',{name:'R$ 250,00',exact:true})).toBeVisible();await expect(chart.getByRole('button',{name:'Próxima',exact:true})).toBeDisabled();
 });

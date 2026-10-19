@@ -3,18 +3,18 @@ import type {AppointmentContact} from "./appointment-history";
 export const recoveryOrigins={active:"Recuperação ativa",passive:"Recuperação passiva",unknown:"Origem não identificada"};
 export type RecoveryOrigin=keyof typeof recoveryOrigins;
 
-// O histórico comprova um registro na plataforma, não o canal externo específico.
+// Regra de negócio: recuperação sem reagendamento comprovado no painel é passiva (outros canais).
+// O histórico não identifica qual canal externo realizou o reagendamento.
 export function recoveryOrigin(status:string,events:AppointmentContact[]):RecoveryOrigin|null{
  if(status!=="rescheduled"&&status!=="attended")return null;
  const ordered=events.filter(event=>Number.isFinite(Date.parse(event.created_at))).sort((a,b)=>Date.parse(a.created_at)-Date.parse(b.created_at));
  const reset=ordered.filter(event=>event.marker==="platform_status:pending").at(-1);
  const cycle=reset?ordered.filter(event=>Date.parse(event.created_at)>Date.parse(reset.created_at)):ordered;
  const confirmation=cycle.find(event=>event.marker==="system_attendance"||event.marker==="platform_status:attended");
- if(confirmation&&cycle.some(event=>event.outcome==="rescheduled"&&Date.parse(event.created_at)===Date.parse(confirmation.created_at)))return "unknown";
+ if(confirmation&&cycle.some(event=>event.outcome==="rescheduled"&&Date.parse(event.created_at)===Date.parse(confirmation.created_at)))return "passive";
  const rescheduled=cycle.some(event=>event.outcome==="rescheduled"&&(!confirmation||Date.parse(event.created_at)<Date.parse(confirmation.created_at)));
  if(rescheduled)return "active";
- if(status==="attended"&&cycle.some(event=>event.marker==="system_attendance"))return "passive";
- return "unknown";
+ return "passive";
 }
 
 export function recoveryOriginSummary(rows:{id:string;status:string;consultation_price:number}[],history:Record<string,AppointmentContact[]>){

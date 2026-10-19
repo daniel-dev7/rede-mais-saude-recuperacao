@@ -6,7 +6,7 @@ test('overview preserves financial cents, all records, recovery partition and mi
  assert.equal(value.cancelled.data.total,3);assert.equal(value.cancelled.data.potential,300);assert.equal(value.cancelled.data.knownAmounts,2);
  assert.equal(value.missed.data.units[0].count,4);assert.equal(value.cancelled.data.units[0].count,2);
  assert.equal(value.cancelled.data.exams[0].count,2);
- assert.deepEqual(Object.values(value.missed.data.origins).map(group=>group.count),[1,1,1]);
+ assert.deepEqual(Object.values(value.missed.data.origins).map(group=>group.count),[1,2,0]);
  const op=fixture({financial:false});for(const source of ['missed','cancelled']){assert.equal('potential' in op[source].data,false);assert.ok(Object.values(op[source].data.origins).every(group=>!('amount' in group)))}
  assert.equal('potential' in op.quotes.data,false);
 });
@@ -21,4 +21,15 @@ test('metadata update failure preserves inserted counts and strips database deta
  const {saveMissedAppointments,ImportPersistenceError}=load('lib/import-appointments.ts');
  const admin={from:()=>({upsert:()=>({select:async()=>({data:[{id:'synthetic'}],error:null})})}),rpc:async()=>({error:{code:'42883',message:'PRIVATE DETAIL'}})};
  await assert.rejects(saveMissedAppointments(admin,[{external_id:'synthetic',unit_id:'unit-test',category_name:'Imagem',item_name:'Tomografia'}]),error=>error instanceof ImportPersistenceError&&error.inserted===1&&error.databaseCode==='42883'&&!error.message.includes('PRIVATE DETAIL'));
+});
+
+test('specialty rankings group USG and TC while exam rankings preserve individual names',()=>{
+ const base={id:'synthetic',externalId:'synthetic',unitId:'unit-test',unitName:'Clínica fictícia',at:'2026-10-01T12:00:00-03:00',status:'pending',amount:100};
+ const labels=['USG CAROTIDAS COM DOPPLER','USG ARTICULACOES JOELHO DIREITO','TC COLUNA LOMBAR','TOMOGRAFIA DE TORAX','CARDIOLOGIA CONSULTA','HEMATOLOGIA CONSULTA','ULTRASSONOGRAFIA ABDOMINAL'];
+ const rows=labels.map((label,i)=>({...base,id:'synthetic-'+i,specialty:label,categoryName:i===0?'Imagem':label,itemName:i===1?null:label}));
+ for(const kind of ['missed','cancelled']){const data=aggregateAppointments(rows,'2026-10-01','2026-10-01',true,kind);
+ assert.deepEqual(data.categories,[{label:'ULTRASSONOGRAFIA',count:3},{label:'TOMOGRAFIA',count:2},{label:'CARDIOLOGIA CONSULTA',count:1},{label:'HEMATOLOGIA CONSULTA',count:1}]);
+ assert.deepEqual(data.exams.map(row=>row.label).sort(),labels.filter(label=>!/CONSULTA/.test(label)).sort());assert.equal(data.total,7);assert.equal(data.potential,700);
+ }
+ const generic=aggregateAppointments([{...base,specialty:'Imagem',categoryName:null,itemName:null}],'2026-10-01','2026-10-01',false,'missed');assert.deepEqual(generic.categories,[{label:'Imagem',count:1}]);assert.deepEqual(generic.exams,[]);
 });
