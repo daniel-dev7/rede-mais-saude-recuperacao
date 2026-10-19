@@ -47,9 +47,28 @@ test('operator gets volumes only and uses all controls on narrow screens',async(
  await page.setViewportSize({width:390,height:844});await page.emulateMedia({reducedMotion:'reduce'});await setup(page,{role:'operator',delay:300});
  await expect(page.getByRole('status').filter({hasText:'Preparando a visão'})).toBeVisible();await expect(page.locator('.a-kpi').first().locator('strong')).toHaveText('3');
  await expect(page.locator('main')).not.toContainText('R$');await expect(page.getByRole('region',{name:'Oportunidades por origem'})).toHaveCount(0);
+ await expect(page.getByRole('button',{name:'Gerar relatório em PDF'})).toHaveCount(0);
  const select=page.getByRole('combobox',{name:'Analisar',exact:true});await select.focus();await page.keyboard.press('ArrowDown');await page.keyboard.press('Enter');await expect(select).toBeFocused();
  await expect(page.getByRole('region',{name:'Concentração por dia e horário'})).toHaveCount(0);
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);await page.screenshot({path:'test-results/painel-executivo-mobile.png',fullPage:true});
+});
+
+test('administrator exports the applied scope with full data to a printable PDF',async({page})=>{
+ const calls=await setup(page,{delay:150});
+ const exportButton=page.getByRole('button',{name:'Gerar relatório em PDF'});
+ await expect(exportButton).toBeEnabled();
+ // Change draft only: the report must still use the applied scope, without a new request.
+ await page.getByRole('combobox',{name:'Unidade',exact:true}).selectOption('Outra unidade fictícia');
+ await page.evaluate(()=>{const open=window.open.bind(window);window.open=(...args)=>{const report=open(...args);if(report)report.print=()=>{report.__printCalled=true};return report}});
+ const opened=page.waitForEvent('popup');await exportButton.click();const report=await opened;
+ await expect(report.getByRole('heading',{name:'Relatório administrativo de recuperação'})).toBeVisible();
+ await expect(report.locator('header')).toContainText('Toda a rede autorizada');
+ await expect(report.locator('body')).toContainText('R$ 750,00');await expect(report.locator('body')).toContainText('Evolução diária completa');
+ expect(await report.evaluate(()=>window.__printCalled)).toBe(true);expect(calls).toHaveLength(1);
+ await report.screenshot({path:'test-results/relatorio-administrativo-ficticio.png'});
+ const pdf=await report.pdf({path:'test-results/relatorio-administrativo-ficticio.pdf',format:'A4',preferCSSPageSize:true,printBackground:true});expect(pdf.subarray(0,4).toString()).toBe('%PDF');expect(pdf.length).toBeGreaterThan(10000);
+ await report.close();
+ await page.evaluate(()=>{window.open=()=>null});await exportButton.click();await expect(page.getByRole('alert').filter({hasText:'Permita a abertura'})).toBeVisible();await expect(exportButton).toBeEnabled();
 });
 test('empty dataset and missing first synchronization remain distinct',async({page})=>{
  await setup(page,{empty:true,firstSync:true});await expect(page.locator('.a-kpi').first().locator('strong')).toHaveText('R$ 0,00');

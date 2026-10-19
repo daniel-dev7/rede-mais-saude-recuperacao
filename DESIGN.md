@@ -107,6 +107,11 @@ O painel “Concentração por dia e horário” está oculto, pendente de ativa
 No mapa de horários, quando reativado, hover e foco atualizam a leitura da célula e exibem dica com dia, faixa e quantidade. Escape fecha a dica; clique/toque preserva a seleção e a leitura acima do mapa.
 
 O valor central das roscas mantém moeda e centavos em uma única linha. A fonte se ajusta ao comprimento do valor e à largura do centro via unidades de contêiner, com teto de 20px; valores completos permanecem nas legendas.
+## Relatório administrativo em PDF
+
+No Painel, administradores podem gerar relatório completo dos agregados já autorizados e carregados, usando o período e a unidade aplicados (não os filtros em edição). `app/admin-report-button.tsx` abre um documento de impressão em nova aba; o navegador oferece Salvar como PDF. Sem serviço externo, dependência adicional, dados de pacientes ou nova consulta. Botão indisponível durante carregamento/erro; bloqueio de pop-up informa como tentar novamente.
+
+`lib/admin-report.ts` é a fonte do documento: síntese descritiva, recomendações condicionadas aos números, indicadores, origens de recuperação, rankings integrais, séries diárias de todas as datas, cobertura/sincronização e limites metodológicos. Fontes em falha geram relatório explicitamente parcial; não estimar valores indisponíveis como zero. Cancelados não fornecem recuperação/contatos nesta fonte; não apresentar seus zeros técnicos como resultado operacional. Não incluir o mapa pendente de ativação. Não presumir causalidade, produtividade, metas, receita confirmada ou desempenho entre períodos. Cabeçalhos de tabela repetem na impressão A4, sem recortar rankings por paginação da tela. Todo texto externo é escapado e o documento proíbe scripts e recursos externos.
 
 Decisão de negócio de 19/10/2026: a composição mostra recuperação ativa, passiva e a recuperar. Registros reagendados/atendidos sem comprovação de reagendamento pela equipe no painel passam de não identificados para passivos (outros canais). O histórico não informa o canal específico. Falhas de leitura continuam indisponíveis. A mesma classificação é compartilhada entre Painel, Financeiro e listas.
 
