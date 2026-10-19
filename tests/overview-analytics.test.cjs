@@ -28,7 +28,7 @@ test('specialty rankings group USG and TC while exam rankings preserve individua
  const labels=['USG CAROTIDAS COM DOPPLER','USG ARTICULACOES JOELHO DIREITO','TC COLUNA LOMBAR','TOMOGRAFIA DE TORAX','CARDIOLOGIA CONSULTA','HEMATOLOGIA CONSULTA','ULTRASSONOGRAFIA ABDOMINAL'];
  const rows=labels.map((label,i)=>({...base,id:'synthetic-'+i,specialty:label,categoryName:i===0?'Imagem':label,itemName:i===1?null:label}));
  for(const kind of ['missed','cancelled']){const data=aggregateAppointments(rows,'2026-10-01','2026-10-01',true,kind);
- assert.deepEqual(data.categories,[{label:'Ultrassons',count:3},{label:'Tomografias',count:2},{label:'CARDIOLOGIA CONSULTA',count:1},{label:'HEMATOLOGIA CONSULTA',count:1}]);
+ assert.deepEqual(data.categories,[{label:'ULTRASSONOGRAFIA',count:3},{label:'TOMOGRAFIA',count:2},{label:'CARDIOLOGIA CONSULTA',count:1},{label:'HEMATOLOGIA CONSULTA',count:1}]);
  assert.deepEqual(data.exams.map(row=>row.label).sort(),labels.filter(label=>!/CONSULTA/.test(label)).sort());assert.equal(data.total,7);assert.equal(data.potential,700);
  }
  const generic=aggregateAppointments([{...base,specialty:'Imagem',categoryName:null,itemName:null}],'2026-10-01','2026-10-01',false,'missed');assert.deepEqual(generic.categories,[{label:'Imagem',count:1}]);assert.deepEqual(generic.exams,[]);

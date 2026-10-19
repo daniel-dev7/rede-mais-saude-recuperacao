@@ -14,8 +14,8 @@ export function rankLabels(labels:string[]):Ranking[]{
  for(const text of labels){const label=normalize(text)||"Não informado",key=normalizeSpecialty(label),entry=groups.get(key);if(entry)entry.count++;else groups.set(key,{label,count:1})}
  return [...groups.values()].sort((a,b)=>b.count-a.count||a.label.localeCompare(b.label,"pt-BR"));
 }
-export function imagingSpecialty(row:OverviewRow):"Ultrassons"|"Tomografias"|null{
- for(const label of [row.itemName,row.categoryName,row.specialty]){const value=normalizeSpecialty(label||"");if(/tomograf|\btc\b/.test(value))return "Tomografias";if(/ultra\s*s?(?:som|son)|\busg\b/.test(value))return "Ultrassons"}
+export function imagingSpecialty(row:OverviewRow):"ULTRASSONOGRAFIA"|"TOMOGRAFIA"|null{
+ for(const label of [row.itemName,row.categoryName,row.specialty]){const value=normalizeSpecialty(label||"");if(/tomograf|\btc\b/.test(value))return "TOMOGRAFIA";if(/ultra\s*s?(?:som|son)|\busg\b/.test(value))return "ULTRASSONOGRAFIA"}
  return null;
 }
 export function isExam(row:OverviewRow){return imagingSpecialty(row)!==null}
