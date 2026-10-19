@@ -6,6 +6,8 @@ import {chartDays,dayLabel,moneyValue} from "../lib/recovery-analytics";
 import type {OverviewResponse,OverviewSource,SourceResult} from "../lib/overview-analytics";
 import {DonutChart,RankingChart,DailyVolumeChart,Heatmap,number} from "./analytics/charts";
 type Picker=ComponentType<{label:string;value:string;onChange:(value:string)=>void;min?:string;max?:string}>;
+// Pendente de ativação futura: manter o componente e os dados do mapa disponíveis.
+const SHOW_SCHEDULE_HEATMAP=false;
 const ready=<T,>(source:SourceResult<T>|undefined)=>source?.status==="ready"?source.data:null;
 export function validResponse(body:OverviewResponse,start:string,end:string){
  if(!body||typeof body.financial!=="boolean"||body.start!==start||body.end!==end)return false;
@@ -71,7 +73,7 @@ export default function ExecutiveDashboard({client,units,financial,DatePicker}:{
    {ranked&&ranked.knownServices<ranked.total&&<p className="a-help a-coverage">Detalhes completos de categoria/exame em {ranked.knownServices} de {ranked.total} registros. Nomes genéricos antigos não permitem identificar todos os exames; o ranking de exames inclui apenas os identificáveis.</p>}
    {available&&<DailyVolumeChart key={"volume"+filters.start+filters.end+filters.unit} days={days} series={[{label:'Faltosos',color:'var(--a-teal)',values:missed?missed.daily.map(day=>day.total):null},{label:'Cancelados elegíveis',color:'var(--a-amber)',values:cancelled?cancelled.daily.map(day=>day.total):null},{label:'Orçamentos',color:'var(--a-blue)',values:quotes?days.map(day=>quoteDays.get(day)?.total||0):null}]}/>}
    {showMoney&&available&&<DailyVolumeChart key={'money'+filters.start+filters.end+filters.unit} title="Evolução diária dos valores" description="Situação atual por data do agendamento/criação. Não reconstrói saldos históricos nem pagamentos diários." days={days} series={monetarySeries} format={moneyValue} control={<label className="a-select-label">Indicador financeiro<select value={financialMetric} onChange={event=>setFinancialMetric(event.target.value)}><option value="recovered">Recuperação estimada</option><option value="remaining">Valor a recuperar</option><option value="potential">Potencial total</option></select></label>}/>}
-   {(missed||cancelled)&&<Heatmap key={"heat"+filters.start+filters.end+filters.unit} missed={missed?.heat||null} cancelled={cancelled?.heat||null}/>}
+   {SHOW_SCHEDULE_HEATMAP&&(missed||cancelled)&&<Heatmap key={"heat"+filters.start+filters.end+filters.unit} missed={missed?.heat||null} cancelled={cancelled?.heat||null}/>}
    <p className="a-footnote">Dados salvos na plataforma, sujeitos à cobertura das importações. Cancelados mantêm os critérios de elegibilidade da aba de origem. Orçamentos são uma cópia dos abertos importados. As análises não representam taxa de falta/cancelamento de toda a agenda: não há total de agendamentos da clínica nesta base.</p>
   </>}
  </div>;
