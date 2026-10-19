@@ -4,6 +4,9 @@ Reformulação solicitada em 16/10/2026, com preferência confirmada por tema cl
 
 ## Leitura dos indicadores
 
+Regra autorizada em 19/10/2026: reagendados e atendidos sem reagendamento comprovado pela equipe no painel são classificados como recuperação passiva, incluindo dados antigos e outros canais (presencial, call center e mídias sociais). O histórico não determina qual desses canais foi usado. O grupo anteriormente não identificado passa a compor a passiva em todas as telas e séries; a ativa permanece dependente de comprovação no ciclo atual. Não altera status, contatos, valores totais ou registros persistidos. Falha ao consultar histórico continua sendo erro explícito, nunca uma classificação passiva presumida.
+
+
 - Recuperação estimada segue a regra existente: preços de faltosos reagendados/comparecidos + valores de orçamentos com contato registrado. É acompanhamento operacional, não receita ou pagamento confirmado. Operadores veem somente quantidades.
 - Oportunidades ficam **separadas por origem**: faltosos pendentes/sem resposta, preços conhecidos dos cancelados e orçamentos sem contato. As origens podem representar o mesmo atendimento; não há soma nova apresentada como ganho líquido nem deduplicação presumida entre orçamentos e agendamentos.
 - Cancelados conservam os critérios autorizados: consultas, ultrassom e tomografia, preço positivo e sem recebimento identificado, incluindo a exceção documentada de Aberto + paid_date null + amount_paid repetindo o preço. Não representam todos os cancelados brutos do DrClick.

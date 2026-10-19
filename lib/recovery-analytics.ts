@@ -46,7 +46,6 @@ export function recoveryComposition(potential:number,recovered:number,summary:Or
  return [
   {key:"active",label:"Recuperação ativa",amount:summary.active.amount},
   {key:"passive",label:"Recuperação passiva",amount:summary.passive.amount},
-  {key:"unknown",label:"Origem não identificada",amount:summary.unknown.amount},
   {key:"remaining",label:"Valor a recuperar",amount:Math.max(0,Math.round(potential*100)-Math.round(recovered*100))/100},
  ];
 }

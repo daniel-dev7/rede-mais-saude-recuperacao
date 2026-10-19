@@ -6,7 +6,7 @@ test('overview preserves financial cents, all records, recovery partition and mi
  assert.equal(value.cancelled.data.total,3);assert.equal(value.cancelled.data.potential,300);assert.equal(value.cancelled.data.knownAmounts,2);
  assert.equal(value.missed.data.units[0].count,4);assert.equal(value.cancelled.data.units[0].count,2);
  assert.equal(value.cancelled.data.exams[0].count,2);
- assert.deepEqual(Object.values(value.missed.data.origins).map(group=>group.count),[1,1,1]);
+ assert.deepEqual(Object.values(value.missed.data.origins).map(group=>group.count),[1,2,0]);
  const op=fixture({financial:false});for(const source of ['missed','cancelled']){assert.equal('potential' in op[source].data,false);assert.ok(Object.values(op[source].data.origins).every(group=>!('amount' in group)))}
  assert.equal('potential' in op.quotes.data,false);
 });

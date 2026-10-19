@@ -16,22 +16,22 @@ test('DrClick return without rescheduling is passive even with contact or WhatsA
   assert.equal(recoveryOrigin('attended',[automatic,...contacts]),'passive');
  }
 });
-test('legacy status and manually confirmed attendance do not prove origin',()=>{
- assert.equal(recoveryOrigin('attended',[]),'unknown');
- assert.equal(recoveryOrigin('rescheduled',[]),'unknown');
- assert.equal(recoveryOrigin('attended',[event('contacted','platform_status:attended')]),'unknown');
+test('legacy and externally rescheduled records are passive by business rule',()=>{
+ assert.equal(recoveryOrigin('attended',[]),'passive');
+ assert.equal(recoveryOrigin('rescheduled',[]),'passive');
+ assert.equal(recoveryOrigin('attended',[event('contacted','platform_status:attended')]),'passive');
  assert.equal(recoveryOrigin('attended',[event('contacted','platform_status:attended',11),automatic]),'passive');
  for(const status of ['pending','no_response'])assert.equal(recoveryOrigin(status,[rescheduled,automatic]),null);
 });
-test('later rescheduling does not claim an earlier return, and simultaneous evidence is ambiguous',()=>{
+test('later rescheduling does not claim an earlier return, and simultaneous evidence stays passive',()=>{
  assert.equal(recoveryOrigin('attended',[automatic,event('rescheduled','platform_status:rescheduled',13)]),'passive');
- assert.equal(recoveryOrigin('attended',[automatic,event('rescheduled','platform_status:rescheduled',12)]),'unknown');
+ assert.equal(recoveryOrigin('attended',[automatic,event('rescheduled','platform_status:rescheduled',12)]),'passive');
 });
 test('reset starts a new recovery cycle without attributing an older rescheduling',()=>{
  assert.equal(recoveryOrigin('attended',[rescheduled,event('contacted','platform_status:pending',11),automatic]),'passive');
- assert.equal(recoveryOrigin('rescheduled',[rescheduled,event('contacted','platform_status:pending',11)]),'unknown');
+ assert.equal(recoveryOrigin('rescheduled',[rescheduled,event('contacted','platform_status:pending',11)]),'passive');
 });
 test('summary partitions eligible rows and keeps monetary cents',()=>{
  const rows=[['a','rescheduled',0.1],['b','rescheduled',0.2],['c','attended',100],['d','attended',200],['e','pending',300]].map(([id,status,consultation_price])=>({id,status,consultation_price}));
- assert.deepEqual(recoveryOriginSummary(rows,{a:[rescheduled],b:[rescheduled],c:[automatic]}),{active:{count:2,amount:0.3},passive:{count:1,amount:100},unknown:{count:1,amount:200}});
+ assert.deepEqual(recoveryOriginSummary(rows,{a:[rescheduled],b:[rescheduled],c:[automatic]}),{active:{count:2,amount:0.3},passive:{count:2,amount:300},unknown:{count:0,amount:0}});
 });

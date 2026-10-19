@@ -24,7 +24,7 @@ test('executive dashboard reconciles financial opportunities, pizzas and both lo
  const opportunities=page.getByRole('region',{name:'Oportunidades por origem'});
  await expect(opportunities.locator('.a-opportunity-grid strong')).toHaveText(['R$ 300,00','R$ 300,00','R$ 600,00']);await expect(opportunities).toContainText('2/3 registros com preço salvo');await expect(opportunities).toContainText('valor parcial');
  const pie=page.getByRole('region',{name:'Composição da recuperação'});
- await expect(pie.locator('.a-donut-legend button strong')).toHaveText(['R$ 100,00','R$ 200,00','R$ 50,00','R$ 300,00']);
+ await expect(pie.locator('.a-donut-legend button strong')).toHaveText(['R$ 100,00','R$ 250,00','R$ 300,00']);
  const active=pie.getByRole('button',{name:/Recuperação ativa/});await active.focus();await page.keyboard.press('Enter');await expect(active).toHaveAttribute('aria-pressed','true');await expect(pie.locator('.a-donut-center')).toContainText('R$ 100,00');
  await expect(page.getByRole('region',{name:'Clínicas com mais cancelados elegíveis'})).toContainText('Unidade fictícia');
  await page.getByRole('combobox',{name:'Analisar',exact:true}).selectOption('missed');const exams=page.getByRole('region',{name:'Exames com mais faltosos'});await expect(exams).toContainText('Ultrassom de teste');await expect(exams).toContainText('Tomografia de teste');

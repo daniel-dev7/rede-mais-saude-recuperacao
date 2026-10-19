@@ -105,3 +105,5 @@ O gráfico compartilhado `DailyVolumeChart` permite consultar dias pelo mouse e 
 No mapa de horários, hover e foco atualizam a leitura da célula e exibem dica com dia, faixa e quantidade. Escape fecha a dica; clique/toque preserva a seleção e a leitura acima do mapa.
 
 O valor central das roscas mantém moeda e centavos em uma única linha. A fonte se ajusta ao comprimento do valor e à largura do centro via unidades de contêiner, com teto de 20px; valores completos permanecem nas legendas.
+
+Decisão de negócio de 19/10/2026: a composição mostra recuperação ativa, passiva e a recuperar. Registros reagendados/atendidos sem comprovação de reagendamento pela equipe no painel passam de não identificados para passivos (outros canais). O histórico não informa o canal específico. Falhas de leitura continuam indisponíveis. A mesma classificação é compartilhada entre Painel, Financeiro e listas.

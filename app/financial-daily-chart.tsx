@@ -19,7 +19,7 @@ export default function FinancialDailyChart({rows,history,quotes,start,end,loadi
  const available=!loading&&!error&&days&&quotes;
  return <section className="surface insight-panel daily-chart" aria-label="Evolução diária da recuperação" aria-busy={loading}>
   <div className="daily-chart-heading"><div><span className="eyebrow">CRESCIMENTO E REDUÇÃO</span><h2>Evolução diária da recuperação</h2></div>
-   <label className="daily-metric">Indicador<select value={metricKey} onChange={event=>{setMetricKey(event.target.value as MetricKey);setPage(1)}}>{["money","count","percent"].map(unit=><optgroup key={unit} label={unit==="money"?"Valores estimados":unit==="count"?"Quantidade de registros":"Taxa"}>{recoveryMetrics.filter(item=>item.unit===unit).map(item=><option value={item.key} key={item.key}>{item.label}</option>)}</optgroup>)}</select></label>
+   <label className="daily-metric">Indicador<select value={metricKey} onChange={event=>{setMetricKey(event.target.value as MetricKey);setPage(1)}}>{["money","count","percent"].map(unit=><optgroup key={unit} label={unit==="money"?"Valores estimados":unit==="count"?"Quantidade de registros":"Taxa"}>{recoveryMetrics.filter(item=>item.unit===unit&&!item.key.startsWith("unknown")).map(item=><option value={item.key} key={item.key}>{item.label}</option>)}</optgroup>)}</select></label>
   </div>
   <p className="panel-description">{days?`${dayLabel(start)} a ${dayLabel(end)} · `:""}Situação atual por data do agendamento; orçamentos por data de criação. As variações comparam dias consecutivos, incluindo dias sem registros. Não representa um histórico diário de pagamentos ou de mudanças de status.</p>
   <div className="daily-chart-content">

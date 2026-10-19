@@ -1,6 +1,6 @@
 # Gráficos de recuperação
 
-Painel: barras financeiras para recuperação ativa, passiva, origem não identificada e valor a recuperar de agendamentos. As quatro parcelas recompõem o potencial dos registros filtrados. O valor pendente reúne Pendente e Sem Resposta; reagendados e comparecimentos contam como recuperados estimados conforme regra existente. Valores exclusivos de administradores.
+Painel: composição financeira em rosca para recuperação ativa, passiva e valor a recuperar de agendamentos. As três parcelas recompõem o potencial dos registros filtrados. Pela decisão de 19/10/2026, o grupo antes não identificado integra a passiva (outros canais), conforme RECUPERACAO_ORIGEM.md. O valor pendente reúne Pendente e Sem Resposta; reagendados e comparecimentos contam como recuperados estimados conforme regra existente. Valores exclusivos de administradores.
 
 Financeiro: série diária de todos os indicadores de recuperação disponíveis, selecionáveis por tipo: valores, quantidades e taxa. Recuperação total estimada soma agendamentos recuperados e orçamentos com contato registrado. Valores monetários são somados em centavos. Regra de origem compartilhada com `lib/recovery-origin.ts`, documentada em [RECUPERACAO_ORIGEM.md](RECUPERACAO_ORIGEM.md). Potencial e recuperação de orçamentos mantêm `quoteSummary` e seus critérios de contato.
 

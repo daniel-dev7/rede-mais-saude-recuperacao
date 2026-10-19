@@ -36,7 +36,7 @@ async function setup(page,{role='admin',historyFailure=false,delay=0}={}){
 test('recovery breakdown partitions totals, filters rows, and remains consistent in finances',async({page})=>{
  await setup(page);
  const composition=page.getByRole('region',{name:'Composição da recuperação'});
- for(const name of ['Recuperação ativa','Recuperação passiva','Origem não identificada'])await expect(composition.getByRole('button',{name:new RegExp(name)}).locator('strong')).toHaveText('R$ 100,00');
+ await expect(composition.getByRole('button',{name:/Recuperação ativa/}).locator('strong')).toHaveText('R$ 100,00');await expect(composition.getByRole('button',{name:/Recuperação passiva/}).locator('strong')).toHaveText('R$ 200,00');await expect(composition).not.toContainText('Origem não identificada');
  await page.getByRole('button',{name:'Reagendamentos',exact:true}).click();
  await expect(page.locator('.patient-table tbody tr')).toHaveCount(1);
  await expect(page.locator('.patient-table').getByText('Paciente fictício 1',{exact:true})).toBeVisible();
@@ -44,8 +44,8 @@ test('recovery breakdown partitions totals, filters rows, and remains consistent
  await expect(page.locator('.patient-table')).not.toContainText('Paciente fictício 3');
  await page.getByRole('button',{name:'Financeiro',exact:true}).click();
  const breakdown=page.getByRole('region',{name:'Origem da recuperação de agendamentos'});
- await expect(breakdown.locator('.metric-value')).toHaveText(['1','1','1']);
- await expect(breakdown.getByText('Valor estimado: R$ 100,00',{exact:true})).toHaveCount(3);
+ await expect(breakdown.locator('.metric-value')).toHaveText(['1','2']);
+ await expect(breakdown.getByText('Valor estimado: R$ 100,00',{exact:true})).toHaveCount(1);await expect(breakdown.getByText('Valor estimado: R$ 200,00',{exact:true})).toHaveCount(1);
 });
 test('history error is explicit and retry restores the dashboard without inventing passive recoveries',async({page})=>{
  await setup(page,{historyFailure:true});
