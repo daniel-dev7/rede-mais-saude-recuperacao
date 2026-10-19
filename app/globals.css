@@ -145,7 +145,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline-color:#73d
 @media(prefers-reduced-motion:reduce){.a-loader{animation:none;border-style:dotted}}
 @media(forced-colors:active){.a-dot{forced-color-adjust:none}.a-rank-track{border:1px solid CanvasText}.a-rank-track>span{background:Highlight!important;forced-color-adjust:none}.a-donut-visual svg{forced-color-adjust:none}.a-heat-week button{border-color:CanvasText}.a-trend path{forced-color-adjust:none}}
 
-.a-trend svg{cursor:crosshair}.a-cursor-date{pointer-events:none}.a-cursor-date rect{fill:var(--a-navy)}.a-trend svg .a-cursor-date text{fill:white;font:600 10px "DM Sans",sans-serif}
+.a-trend svg{cursor:default}.a-cursor-date{pointer-events:none}.a-cursor-date rect{fill:var(--a-navy)}.a-trend svg .a-cursor-date text{fill:white;font:600 10px "DM Sans",sans-serif}
 @media(max-width:720px){.a-cursor-date rect{width:140px;height:28px;transform:translate(-30px,-5px)}.a-trend svg .a-cursor-date text{font-size:20px}}
 
 .a-heat-tooltip{position:fixed;z-index:20;width:220px;padding:10px 12px;border-radius:6px;background:var(--a-navy);color:white;font-size:12px;line-height:1.5;pointer-events:none;box-shadow:0 4px 16px #173e4a24}
