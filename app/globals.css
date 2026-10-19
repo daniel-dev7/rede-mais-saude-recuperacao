@@ -151,3 +151,4 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline-color:#73d
 .a-heat-tooltip{position:fixed;z-index:20;width:220px;padding:10px 12px;border-radius:6px;background:var(--a-navy);color:white;font-size:12px;line-height:1.5;pointer-events:none;box-shadow:0 4px 16px #173e4a24}
 
 .a-donut-center{inset:24%;container-type:inline-size}.a-donut-center strong{white-space:nowrap;overflow-wrap:normal;max-width:100%;line-height:1.3;letter-spacing:-.3px}
+.admin-report-action{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;margin:0 0 20px}.admin-report-action .a-help{margin:0}.admin-report-action [role=alert]{flex-basis:100%}.admin-report-action button{min-width:215px}

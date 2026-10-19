@@ -5,6 +5,7 @@ import {initialCancelledPeriod} from "../lib/cancelled-appointments";
 import {chartDays,dayLabel,moneyValue} from "../lib/recovery-analytics";
 import type {OverviewResponse,OverviewSource,SourceResult} from "../lib/overview-analytics";
 import {DonutChart,RankingChart,DailyVolumeChart,Heatmap,number} from "./analytics/charts";
+import AdminReportButton from "./admin-report-button";
 type Picker=ComponentType<{label:string;value:string;onChange:(value:string)=>void;min?:string;max?:string}>;
 // Pendente de ativação futura: manter o componente e os dados do mapa disponíveis.
 const SHOW_SCHEDULE_HEATMAP=false;
@@ -53,6 +54,7 @@ export default function ExecutiveDashboard({client,units,financial,DatePicker}:{
   <form className="filter-bar a-filter-bar" noValidate onSubmit={event=>{event.preventDefault();if(pending.current)return;if(!chartDays(draft.start,draft.end)){setError("Selecione um período completo de até 366 dias.");return}pending.current=true;setLoading(true);setResult(null);setFilters({...draft});setRevision(value=>value+1)}}>
    <label className="filter-select">Unidade<select value={draft.unit} onChange={event=>setDraft({...draft,unit:event.target.value})}><option value="Todas">Todas as unidades</option>{units.map(unit=><option key={unit}>{unit}</option>)}</select></label><DatePicker label="De" value={draft.start} max={draft.end} onChange={start=>setDraft({...draft,start})}/><DatePicker label="Até" value={draft.end} min={draft.start} onChange={end=>setDraft({...draft,end})}/><button className="primary-btn" disabled={loading||!hasUnits} aria-busy={loading}>{loading?"Analisando...":"Atualizar análise"}</button>
   </form>
+  {financial&&<AdminReportButton result={result} unit={filters.unit} disabled={loading||Boolean(error)||!hasUnits}/>}
   {loading?<div className="surface a-loading" role="status"><span className="a-loader"/><h2>Preparando a visão da rede</h2><p>Consultando os registros salvos das unidades autorizadas.</p></div>:error?<div className="surface a-loading"><div className="notice" role="alert">{error}</div><button className="a-text-button" type="button" onClick={reload}>Tentar novamente</button></div>:!hasUnits?<div className="surface a-loading"><h2>Nenhuma unidade disponível</h2><p>Solicite ao administrador acesso a uma unidade.</p></div>:result&&<>
    <div className="a-scope"><span>Unidade: <strong>{filters.unit==="Todas"?"Toda a rede autorizada":filters.unit}</strong></span><span>Base: registros importados · até D-1 por padrão</span></div>
    {[['Faltosos',result.missed],['Cancelados',result.cancelled],['Orçamentos',result.quotes]].filter(([,source])=>(source as SourceResult<unknown>).status==='error').map(([label])=><div className="notice a-warning" role="alert" key={label as string}>{label as string}: dados indisponíveis. Os gráficos desta fonte não foram zerados.<button type="button" className="a-text-button" onClick={reload}>Tentar novamente</button></div>)}

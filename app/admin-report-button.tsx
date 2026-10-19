@@ -1,0 +1,24 @@
+"use client";
+import {useRef,useState} from "react";
+import type {OverviewResponse} from "../lib/overview-analytics";
+import {adminReportHtml} from "../lib/admin-report";
+
+export default function AdminReportButton({result,unit,disabled}:{result:OverviewResponse|null;unit:string;disabled:boolean}){
+ const [error,setError]=useState(''),[busy,setBusy]=useState(false);
+ const pending=useRef(false);
+ function generate(){
+  if(pending.current||disabled||!result?.financial)return;
+  pending.current=true;setBusy(true);setError('');
+  let report:Window|null=null;
+  try{
+   const html=adminReportHtml(result,unit);
+   report=window.open('','_blank');
+   if(!report)throw Error('Permita a abertura de uma nova aba neste site e tente gerar o relatório novamente.');
+   report.opener=null;
+   report.document.open();report.document.write(html);report.document.close();
+   report.focus();report.print();
+  }catch(cause){report?.close();setError(cause instanceof Error?cause.message:'Não foi possível gerar o relatório. Tente novamente.');}
+  finally{pending.current=false;setBusy(false);}
+ }
+ return <div className="admin-report-action"><button type="button" className="primary-btn" disabled={disabled||busy||!result?.financial} aria-busy={busy} onClick={generate}>{busy?'Preparando relatório...':'Gerar relatório em PDF'}</button><p className="a-help">Usa o período e a unidade aplicados. Na impressão, escolha Salvar como PDF.</p>{error&&<p className="notice" role="alert">{error}</p>}</div>;
+}
