@@ -47,7 +47,7 @@ test('operator gets volumes only and uses all controls on narrow screens',async(
  await page.setViewportSize({width:390,height:844});await page.emulateMedia({reducedMotion:'reduce'});await setup(page,{role:'operator',delay:300});
  await expect(page.getByRole('status').filter({hasText:'Preparando a visão'})).toBeVisible();await expect(page.locator('.a-kpi').first().locator('strong')).toHaveText('3');
  await expect(page.locator('main')).not.toContainText('R$');await expect(page.getByRole('region',{name:'Oportunidades por origem'})).toHaveCount(0);
- await expect(page.getByRole('button',{name:'Gerar relatório em PDF'})).toHaveCount(0);
+ await expect(page.getByRole('button',{name:'Gerar Relatório',exact:true})).toHaveCount(0);
  const select=page.getByRole('combobox',{name:'Analisar',exact:true});await select.focus();await page.keyboard.press('ArrowDown');await page.keyboard.press('Enter');await expect(select).toBeFocused();
  await expect(page.getByRole('region',{name:'Concentração por dia e horário'})).toHaveCount(0);
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);await page.screenshot({path:'test-results/painel-executivo-mobile.png',fullPage:true});
@@ -55,8 +55,9 @@ test('operator gets volumes only and uses all controls on narrow screens',async(
 
 test('administrator exports the applied scope with full data to a printable PDF',async({page})=>{
  const calls=await setup(page,{delay:150});
- const exportButton=page.getByRole('button',{name:'Gerar relatório em PDF'});
+ const exportButton=page.getByRole('button',{name:'Gerar Relatório',exact:true});
  await expect(exportButton).toBeEnabled();
+ await exportButton.screenshot({path:'test-results/botao-gerar-relatorio.png'});
  // Change draft only: the report must still use the applied scope, without a new request.
  await page.getByRole('combobox',{name:'Unidade',exact:true}).selectOption('Outra unidade fictícia');
  await page.evaluate(()=>{const open=window.open.bind(window);window.open=(...args)=>{const report=open(...args);if(report)report.print=()=>{report.__printCalled=true};return report}});

@@ -1,5 +1,6 @@
 "use client";
 import {useRef,useState} from "react";
+import {FileDown} from "lucide-react";
 import type {OverviewResponse} from "../lib/overview-analytics";
 import {adminReportHtml} from "../lib/admin-report";
 
@@ -20,5 +21,5 @@ export default function AdminReportButton({result,unit,disabled}:{result:Overvie
   }catch(cause){report?.close();setError(cause instanceof Error?cause.message:'Não foi possível gerar o relatório. Tente novamente.');}
   finally{pending.current=false;setBusy(false);}
  }
- return <div className="admin-report-action"><button type="button" className="primary-btn" disabled={disabled||busy||!result?.financial} aria-busy={busy} onClick={generate}>{busy?'Preparando relatório...':'Gerar relatório em PDF'}</button><p className="a-help">Usa o período e a unidade aplicados. Na impressão, escolha Salvar como PDF.</p>{error&&<p className="notice" role="alert">{error}</p>}</div>;
+ return <div className="admin-report-action"><button type="button" className="primary-btn admin-report-button" disabled={disabled||busy||!result?.financial} aria-busy={busy} onClick={generate}><FileDown size={18} strokeWidth={1.8} aria-hidden="true"/><span>Gerar Relatório</span></button><p className="a-help">Usa o período e a unidade aplicados. Na impressão, escolha Salvar como PDF.</p>{error&&<p className="notice" role="alert">{error}</p>}</div>;
 }
