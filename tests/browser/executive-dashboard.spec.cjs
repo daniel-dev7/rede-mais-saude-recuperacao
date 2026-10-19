@@ -62,14 +62,29 @@ test('administrator exports the applied scope with full data to a printable PDF'
  await page.getByRole('combobox',{name:'Unidade',exact:true}).selectOption('Outra unidade fictícia');
  await page.evaluate(()=>{const open=window.open.bind(window);window.open=(...args)=>{const report=open(...args);if(report)report.print=()=>{report.__printCalled=true};return report}});
  const opened=page.waitForEvent('popup');await exportButton.click();const report=await opened;
- await expect(report.getByRole('heading',{name:'Relatório administrativo de recuperação'})).toBeVisible();
- await expect(report.locator('header')).toContainText('Toda a rede autorizada');
- await expect(report.locator('body')).toContainText('R$ 750,00');await expect(report.locator('body')).toContainText('Evolução diária completa');
+ await expect(report.getByRole('heading',{name:'Recuperação em foco'})).toBeVisible();
+ await expect(report.locator('header').first()).toContainText('Toda a rede autorizada');
+ await expect(report.locator('body')).toContainText('R$ 600,00');await expect(report.locator('body')).toContainText('Evolução no período');
  expect(await report.evaluate(()=>window.__printCalled)).toBe(true);expect(calls).toHaveLength(1);
  await report.screenshot({path:'test-results/relatorio-administrativo-ficticio.png'});
  const pdf=await report.pdf({path:'test-results/relatorio-administrativo-ficticio.pdf',format:'A4',preferCSSPageSize:true,printBackground:true});expect(pdf.subarray(0,4).toString()).toBe('%PDF');expect(pdf.length).toBeGreaterThan(10000);
+ expect((pdf.toString('latin1').match(/\/Type\s*\/Page\b/g)||[]).length).toBe(3);
  await report.close();
  await page.evaluate(()=>{window.open=()=>null});await exportButton.click();await expect(page.getByRole('alert').filter({hasText:'Permita a abertura'})).toBeVisible();await expect(exportButton).toBeEnabled();
+});
+
+test('visual PDF remains three pages for empty, partial and dense year-long reports',async({page})=>{
+ const {adminReportHtml}=require('../helpers/load-ts.cjs')('lib/admin-report.ts');
+ for(const mode of ['empty','partial','dense']){
+  const body=fixture({empty:mode==='empty',...(mode==='dense'?{start:'2026-01-01',end:'2026-12-31'}:{})});
+  if(mode==='partial'){body.missed={status:'error',error:'Simulated'};body.cancelled.data.sync={completedUnits:0,totalUnits:2,through:null,updatedAt:null}}
+  if(mode==='dense')for(const source of [body.missed.data,body.cancelled.data])for(const key of ['units','categories','exams'])source[key]=Array.from({length:15},(_,i)=>({label:'Descrição fictícia de especialidade e atendimento número '+i,count:15000-i}));
+  await page.setContent(adminReportHtml(body,'Todas'));await page.emulateMedia({media:'print'});
+  const sizes=await page.locator('.sheet').evaluateAll(sheets=>sheets.map(el=>({width:el.clientWidth,scroll:el.scrollWidth})));
+  expect(sizes.every(s=>s.scroll<=s.width+1)).toBe(true);
+  const pdf=await page.pdf({path:`test-results/relatorio-visual-${mode}.pdf`,preferCSSPageSize:true,printBackground:true});
+  expect((pdf.toString('latin1').match(/\/Type\s*\/Page\b/g)||[]).length,mode).toBe(3);
+ }
 });
 test('empty dataset and missing first synchronization remain distinct',async({page})=>{
  await setup(page,{empty:true,firstSync:true});await expect(page.locator('.a-kpi').first().locator('strong')).toHaveText('R$ 0,00');
