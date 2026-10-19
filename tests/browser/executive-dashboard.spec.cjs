@@ -48,7 +48,7 @@ test('operator gets volumes only and uses all controls on narrow screens',async(
  await expect(page.getByRole('status').filter({hasText:'Preparando a visão'})).toBeVisible();await expect(page.locator('.a-kpi').first().locator('strong')).toHaveText('3');
  await expect(page.locator('main')).not.toContainText('R$');await expect(page.getByRole('region',{name:'Oportunidades por origem'})).toHaveCount(0);
  const select=page.getByRole('combobox',{name:'Analisar',exact:true});await select.focus();await page.keyboard.press('ArrowDown');await page.keyboard.press('Enter');await expect(select).toBeFocused();
- const heat=page.getByRole('region',{name:'Concentração por dia e horário'});await heat.getByRole('button',{name:/Qui, 12h a 14h/}).click();await expect(heat.locator('.a-heat-reading')).toContainText('Qui, 12h');
+ await expect(page.getByRole('region',{name:'Concentração por dia e horário'})).toHaveCount(0);
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);await page.screenshot({path:'test-results/painel-executivo-mobile.png',fullPage:true});
 });
 test('empty dataset and missing first synchronization remain distinct',async({page})=>{
@@ -66,7 +66,8 @@ test('daily cursor follows pointer dates and keeps keyboard selection available'
  await page.setViewportSize({width:390,height:844});await move(.5);await expect(daily.locator('.a-cursor-date')).toHaveText('08/10/2026');await page.screenshot({path:'test-results/cursor-data-mobile.png',fullPage:true});
 });
 
-test('heatmap reveals cell information on hover and keyboard focus',async({page})=>{
+// Reativar este cenário junto de SHOW_SCHEDULE_HEATMAP no painel executivo.
+test.skip('heatmap reveals cell information on hover and keyboard focus',async({page})=>{
  await setup(page);const heat=page.getByRole('region',{name:'Concentração por dia e horário'}),cell=heat.getByRole('button',{name:/Seg, 0h a 2h:/});
  await cell.hover();await expect(heat.getByRole('tooltip')).toContainText('Seg, 00h–02h');await expect(heat.locator('.a-heat-reading')).toContainText('Seg, 00h–02h');
  await page.mouse.move(0,0);await expect(heat.getByRole('tooltip')).toHaveCount(0);await cell.focus();await expect(heat.getByRole('tooltip')).toContainText('agendamentos');await page.keyboard.press('Escape');await expect(heat.getByRole('tooltip')).toHaveCount(0);

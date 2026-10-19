@@ -102,7 +102,9 @@ Monetários seguem os cálculos anteriores e não confirmam pagamento. Oportunid
 
 O gráfico compartilhado `DailyVolumeChart` permite consultar dias pelo mouse e por toque, alinhando a linha tracejada ao dia mais próximo e exibindo a data junto à linha. O controle nativo de data e a tabela continuam como alternativas por teclado; a seleção permanece ao sair do gráfico. Coordenadas seguem a transformação SVG para respeitar proporção e margens em qualquer largura.
 
-No mapa de horários, hover e foco atualizam a leitura da célula e exibem dica com dia, faixa e quantidade. Escape fecha a dica; clique/toque preserva a seleção e a leitura acima do mapa.
+O painel “Concentração por dia e horário” está oculto, pendente de ativação futura por solicitação do responsável. `SHOW_SCHEDULE_HEATMAP` em `app/executive-dashboard.tsx` controla sua exibição e permanece `false`. O componente, estilos e dados agregados estão preservados; para reativar, habilitar a constante e o cenário de navegador correspondente. Enquanto oculto, não reservar espaço na página.
+
+No mapa de horários, quando reativado, hover e foco atualizam a leitura da célula e exibem dica com dia, faixa e quantidade. Escape fecha a dica; clique/toque preserva a seleção e a leitura acima do mapa.
 
 O valor central das roscas mantém moeda e centavos em uma única linha. A fonte se ajusta ao comprimento do valor e à largura do centro via unidades de contêiner, com teto de 20px; valores completos permanecem nas legendas.
 
