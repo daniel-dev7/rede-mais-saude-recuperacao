@@ -16,26 +16,43 @@ export async function mapConcurrent<T,R>(items:T[],concurrency:number,load:(item
  return results;
 }
 
-export async function collectQuotePages(load:(page:number)=>Promise<{quotes:Quote[];total:number;page:number;excluded:number;sourceCount?:number}>,_concurrency=1){
+export async function collectQuotePages(load:(page:number)=>Promise<{quotes:Quote[];total:number;page:number;excluded:number;sourceCount?:number}>,concurrency=3){
+ if(!Number.isSafeInteger(concurrency)||concurrency<1)throw Error("Limite de consultas inválido.");
  // O DrClick pode alterar o total enquanto a consulta está em andamento
  // (por exemplo, quando um orçamento deixa de estar aberto). Por isso,
  // o total informado não é usado como trava entre páginas.
  for(let attempt=1;attempt<=3;attempt++){
-  const collected=new Map<string,Quote>();let excluded=0,page=1,hasDuplicates=false;
-  while(page<=1667){
-   const result=await load(page);
-   if(result.page!==page)throw Error("A paginação do DrClick retornou uma página diferente da solicitada.");
-   excluded+=result.excluded;
+  const first=await load(1);
+  if(first.page!==1)throw Error("A paginação do DrClick retornou uma página diferente da solicitada.");
+  if(first.total>10000)throw Error("Consulte um período menor para calcular todos os orçamentos.");
+  const results=[first];let page=2,finished=(first.sourceCount??first.quotes.length)<6,unstable=false;
+  while(!finished&&page<=1667){
+   const pages=Array.from({length:Math.min(concurrency,1667-page+1)},(_,index)=>page+index);
+   const batch=await mapConcurrent(pages,concurrency,async currentPage=>{
+    const result=await load(currentPage);
+    if(result.page!==currentPage)throw Error("A paginação do DrClick retornou uma página diferente da solicitada.");
+    if(result.total>10000)throw Error("Consulte um período menor para calcular todos os orçamentos.");
+    return result;
+   });
+   let partial=false;
+   for(const result of batch){
+    const sourceCount=result.sourceCount??result.quotes.length;
+    if(partial&&sourceCount>0)unstable=true;
+    if(sourceCount<6)partial=true;
+    results.push(result);
+   }
+   finished=partial;
+   page+=pages.length;
+  }
+  if(!finished&&page>1667)throw Error("Consulte um período menor para calcular todos os orçamentos.");
+  const collected=new Map<string,Quote>();let hasDuplicates=unstable;
+  for(const result of results){
    for(const quote of result.quotes){
     if(collected.has(quote.id)){hasDuplicates=true;continue}
     collected.set(quote.id,quote);
    }
-   // O endpoint usa seis registros por página. Página parcial ou vazia encerra a leitura.
-   if((result.sourceCount??result.quotes.length)<6)break;
-   page++;
   }
-  if(page>1667)throw Error("Consulte um período menor para calcular todos os orçamentos.");
-  if(!hasDuplicates)return {quotes:[...collected.values()],excluded};
+  if(!hasDuplicates)return {quotes:[...collected.values()],excluded:results.reduce((sum,result)=>sum+result.excluded,0)};
   // Duplicatas indicam que a lista mudou de posição durante a paginação.
   // Reinicia a leitura para tentar obter uma sequência estável.
  }

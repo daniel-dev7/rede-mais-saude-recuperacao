@@ -38,3 +38,9 @@ test('dates without offsets use clinic time and truncated pagination is rejected
  payload.data.total=2;global.fetch=async()=>Response.json(payload);
  await assert.rejects(()=>loadQuoteImport(clinic,'2026-10-10','2026-10-10',new AbortController().signal),/todos os orçamentos/);
 });
+test('preserves the overall import deadline separately from a DrClick request timeout',async t=>{
+ const original=global.fetch;t.after(()=>global.fetch=original);
+ const controller=new AbortController(),deadline=new DOMException('deadline','TimeoutError');
+ global.fetch=async()=>{controller.abort(deadline);throw deadline};
+ await assert.rejects(()=>loadQuoteImport(clinic,'2026-10-06','2026-10-15',controller.signal),error=>error.name==='TimeoutError');
+});

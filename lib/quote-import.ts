@@ -23,7 +23,14 @@ export async function loadQuoteImport(clinicId:string,start:string,end:string,si
   for(let attempt=0;attempt<3;attempt++){
    signal.throwIfAborted();
    try{response=await fetch(target,{headers,cache:"no-store",signal:AbortSignal.any([signal,AbortSignal.timeout(45000)])})}
-   catch{if(signal.aborted||attempt===2)throw Error("Tempo limite ou falha de conexão com o DrClick.");await delay(1500*(attempt+1),undefined,{signal});continue}
+   catch{
+    if(signal.aborted){
+     if(signal.reason instanceof Error&&signal.reason.name==="TimeoutError")throw signal.reason;
+     throw Error("Tempo limite ou falha de conexão com o DrClick.");
+    }
+    if(attempt===2)throw Error("Tempo limite ou falha de conexão com o DrClick.");
+    await delay(1500*(attempt+1),undefined,{signal});continue;
+   }
    if(response.ok)break;
    if([401,403].includes(response.status))throw Error("DrClick recusou a credencial ou a permissão de orçamentos.");
    if(attempt===2||![408,425,429,500,502,503,504].includes(response.status))throw Error(`DrClick respondeu HTTP ${response.status} ao consultar orçamentos.`);
@@ -40,7 +47,7 @@ export async function loadQuoteImport(clinicId:string,start:string,end:string,si
   }
   if(parsed.quotes.some(q=>{const parts=new Intl.DateTimeFormat("en-CA",{timeZone:"America/Belem",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date(q.createdAt));const day=["year","month","day"].map(type=>parts.find(p=>p.type===type)!.value).join("-");return day<start||day>end}))throw Error("DrClick retornou orçamentos fora do período solicitado.");
   return parsed;
- },1);
+ },3);
 }
 
 export function importedQuoteRows(quotes:Quote[],unitId:string){

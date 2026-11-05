@@ -15,15 +15,15 @@ Solicitação de 15/10/2026: importar e salvar no banco, permitindo trabalhar de
 ## Fluxo
 
 - Consultar: `GET /api/quotes` lê `imported_quotes`, complementa valores exclusivamente para administradores por `imported_quote_amounts` e reutiliza acompanhamento, autoria e bloqueios existentes. Todas as páginas do banco são lidas para compor os totais; a resposta continua paginada em seis registros.
-- Importar: `POST /api/quotes` recebe `unit`, `start`, `end`, exige sessão válida, senha definitiva, perfil administrador ativo e conta proprietária. Até dez dias inclusivos por chamada, sem datas futuras; o padrão da tela é hoje e nove dias anteriores. A consulta dos registros já salvos pode abranger períodos maiores.
-- Mantém o contrato documentado de `/api/customerquotes`, `status=aberto`, `limit=6` e campos existentes. Não presume um endpoint novo. Consulta duas unidades e até três páginas por unidade simultaneamente, com até três tentativas limitadas para falhas transitórias. Não repete rejeição de credencial.
+- Importar: `POST /api/quotes` recebe `unit`, `start`, `end`, exige sessão válida, senha definitiva, perfil administrador ativo e conta proprietária. Não há limite fixo de dias, mas datas futuras são rejeitadas; o período inicial da tela é hoje e os nove dias anteriores. Períodos grandes podem exceder o tempo de execução disponível e devem ser importados em etapas.
+- Mantém o contrato documentado de `/api/customerquotes`, `status=aberto`, `limit=6` e campos existentes. Não presume um endpoint novo. Consulta até três páginas de uma unidade simultaneamente, com até três tentativas limitadas para falhas transitórias. Não repete rejeição de credencial.
 - Valida todas as páginas, duplicidade, estabilidade do total e quantidade de registros retornados antes de gravar. Falha de qualquer unidade impede a chamada de gravação.
 - A RPC `save_imported_quotes`, exclusiva de serviço e com `security invoker`, grava metadados, valores e auditoria numa transação, com serialização de importações. A chave composta evita duplicação entre reexecuções e distingue unidades. Não altera `quote_recovery` nem `quote_contact_events`.
 - A auditoria registra somente operador e quantidade; erros não devolvem respostas brutas, credenciais ou dados pessoais.
 
 ## Persistência e limites
 
-Os dados importados representam a seleção aberta e elegível no momento da carga. Reimportar atualiza os registros presentes, mas não remove nem encerra registros que desapareceram da seleção DrClick. Portanto, os totais representam a carteira importada, não um saldo financeiro conciliado em tempo real. Contatos, recuperação manual e bloqueios continuam separados do pagamento.
+Os dados importados representam a seleção aberta e elegível no momento da carga. Reimportar atualiza os registros presentes, mas não remove nem encerra registros que desapareceram da seleção DrClick. Portanto, os totais representam a carteira importada, não um saldo financeiro conciliado em tempo real. Contatos, recuperação manual e bloqueios continuam separados do pagamento. Um limite de tempo do DrClick em uma página é diferente do orçamento total da função; a tela apresenta mensagens separadas para falha de conexão com a API e para período que excede o tempo de importação.
 
 Consultas antigas aos registros salvos continuam usando cancelamento e proteção contra resposta obsoleta. A importação é manual; não foi adicionada ao cron de faltosos. O limite atual é 10.000 registros de origem por unidade e a execução tem orçamento de tempo de 260 segundos. Períodos densos podem precisar de seleção por unidade. Em resposta incerta após gravação, consultar e repetir é seguro quanto à duplicação; não se promete que uma interrupção de rede significa ausência de gravação.
 

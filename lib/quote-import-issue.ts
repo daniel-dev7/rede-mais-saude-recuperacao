@@ -10,7 +10,7 @@ const issues:Record<string,{code:string;message:string}>={
  "Consulte um período menor para calcular todos os orçamentos.":{code:"SOURCE_LIMIT",message:"O período excede o limite de registros. Selecione menos dias ou uma unidade."},
  "Configuração DrClick inválida.":{code:"SOURCE_CONFIG",message:"Configuração DrClick inválida."},
  "Credencial DrClick não configurada.":{code:"SOURCE_CREDENTIAL",message:"Credencial DrClick não configurada."},
- "Tempo limite ou falha de conexão com o DrClick.":{code:"SOURCE_TIMEOUT",message:"Tempo limite ou falha de conexão com o DrClick. Tente uma unidade por vez."},
+ "Tempo limite ou falha de conexão com o DrClick.":{code:"SOURCE_TIMEOUT",message:"O DrClick não respondeu após as tentativas. Tente novamente mais tarde; se persistir, contate o suporte da integração."},
  "DrClick recusou a credencial ou a permissão de orçamentos.":{code:"SOURCE_ACCESS",message:"DrClick recusou a credencial ou a permissão de orçamentos."},
  "DrClick indisponível para consultar orçamentos.":{code:"SOURCE_HTTP",message:"DrClick indisponível para consultar orçamentos."},
  "DrClick retornou uma resposta inválida.":{code:"SOURCE_JSON",message:"DrClick retornou uma resposta inválida."},
@@ -23,7 +23,8 @@ export function quoteImportIssue(error:unknown):{code:string;message:string;shap
   const http=error.message.match(/^DrClick respondeu HTTP (\\d{3}) ao consultar orçamentos\\.$/);
   if(http)return {code:`SOURCE_HTTP_${http[1]}`,message:`DrClick respondeu HTTP ${http[1]}. Precisamos verificar a resposta da API.`};
   if(Object.hasOwn(issues,error.message))return {...issues[error.message],...(error instanceof QuoteResponseError?{shape:error.shape}:{})};
-  if(["AbortError","TimeoutError"].includes(error.name))return {code:"IMPORT_TIMEOUT",message:"A importação excedeu o tempo disponível. Tente uma unidade por vez ou menos dias."};
+  if(error.name==="TimeoutError")return {code:"IMPORT_TIMEOUT",message:"O período excedeu o tempo disponível para importar. Reduza o intervalo de datas e importe em etapas."};
+  if(error.name==="AbortError")return {code:"IMPORT_ABORTED",message:"A importação foi interrompida antes de ser concluída. Consulte a lista e tente novamente."};
  }
  return {code:"IMPORT_UNEXPECTED",message:"Não foi possível confirmar a importação. Consulte os registros salvos e tente novamente; a reimportação não duplica orçamentos."};
 }
