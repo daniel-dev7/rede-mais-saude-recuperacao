@@ -5,11 +5,11 @@ const {quoteImportPeriod,loadQuoteImport,importedQuoteRows}=load('lib/quote-impo
 const clinic='00000000-0000-4000-8000-000000000001';
 const quote='00000000-0000-4000-8000-000000000002';
 const page=(p=1)=>({success:true,data:{total:1,page:p,customer_quotes:[{idorcamento:quote,idclinica:clinic,status:'aberto',datacriacao:'2026-10-10T12:00:00Z',valorliquido:300}]}});
-test('import accepts ten inclusive clinic days, rejects eleven, future and invalid dates',()=>{
+test('import accepts wider valid date ranges while still rejecting future and invalid dates',()=>{
  const now=new Date('2026-10-15T12:00:00Z');
  assert.equal(quoteImportPeriod('2026-10-06','2026-10-15',now),true);
- for(const [start,end] of [['2026-10-05','2026-10-15'],['2026-10-15','2026-10-16'],['2026-02-30','2026-03-01'],['2026-10-15','2026-10-06']])assert.equal(quoteImportPeriod(start,end,now),false);
- assert.equal(quoteImportPeriod('2026-09-21','2026-09-30',now),true);
+ assert.equal(quoteImportPeriod('2026-09-21','2026-10-15',now),true);
+ for(const [start,end] of [['2026-10-15','2026-10-16'],['2026-02-30','2026-03-01'],['2026-10-15','2026-10-06']])assert.equal(quoteImportPeriod(start,end,now),false);
 });
 test('import retries transient errors and never retries rejected credentials',async t=>{
  const original=global.fetch;t.after(()=>global.fetch=original);

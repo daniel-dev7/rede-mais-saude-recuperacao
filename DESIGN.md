@@ -8,7 +8,7 @@ Filtros por unidade e período de até quinze dias, inicialmente os quinze dias 
 
 ## Importação persistente de orçamentos — decisão de 15/10/2026
 
-Orçamentos e seus indicadores financeiros passam a ler os registros salvos no banco. A conta proprietária com perfil administrador tem uma ação separada, Importar do DrClick (até 10 dias), usando unidade e datas dos filtros existentes. O período inicial inclui hoje e os nove dias anteriores. A importação atualiza pela chave orçamento/unidade, sem alterar contatos; a consulta não depende da API DrClick. Esta decisão substitui as referências à consulta ao vivo neste documento.
+Orçamentos e seus indicadores financeiros passam a ler os registros salvos no banco. A conta proprietária com perfil administrador tem uma ação separada, Importar do DrClick, usando unidade e datas dos filtros existentes. A importação respeita o período selecionado e atualiza pela chave orçamento/unidade, sem alterar contatos; a consulta não depende da API DrClick. Esta decisão substitui as referências à consulta ao vivo neste documento.
 
 Reutilizar DatePicker, seletores nativos, botões, avisos com região de status e tokens existentes. Bloquear reenvio durante a importação, apresentar progresso e permitir nova tentativa em falha. O status de origem representa a situação na importação; não há conciliação de pagamento ou remoção automática de ausentes. Migração e políticas novas exigem revisão antes de ativação. Detalhes em docs/IMPORTACAO_ORCAMENTOS.md.
 

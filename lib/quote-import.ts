@@ -6,7 +6,7 @@ import {validDate} from "./recovery";
 export function quoteImportPeriod(start:string,end:string,now=new Date()){
  const today=new Intl.DateTimeFormat("en-CA",{timeZone:"America/Belem",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(now);
  const last=["year","month","day"].map(type=>today.find(p=>p.type===type)!.value).join("-");
- return validDate(start)&&validDate(end)&&end>=start&&end<=last&&(Date.parse(end)-Date.parse(start))/86400000<10;
+ return validDate(start)&&validDate(end)&&end>=start&&end<=last;
 }
 
 export async function loadQuoteImport(clinicId:string,start:string,end:string,signal:AbortSignal){

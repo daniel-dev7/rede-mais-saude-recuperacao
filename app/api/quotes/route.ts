@@ -121,7 +121,7 @@ export async function GET(request:Request){
 }
 export async function POST(request:Request){
  let body:Record<string,unknown>;try{body=await request.json()}catch{return json({error:"Dados inválidos."},400)}
- if(!body||typeof body!=="object"||Array.isArray(body)||typeof body.unit!=="string"||typeof body.start!=="string"||typeof body.end!=="string"||!quoteImportPeriod(body.start,body.end))return json({error:"Selecione um período de até 10 dias, sem datas futuras."},400);
+ if(!body||typeof body!=="object"||Array.isArray(body)||typeof body.unit!=="string"||typeof body.start!=="string"||typeof body.end!=="string"||!quoteImportPeriod(body.start,body.end))return json({error:"Selecione um período válido, sem datas futuras."},400);
  const ctx=await access(request,body.unit);if(ctx.error)return ctx.error;
  if(!ctx.financial||!isImportOwner(ctx.user?.id))return json({error:"Importação exclusiva da conta proprietária."},403);
  const secret=process.env.SUPABASE_SERVICE_ROLE_KEY;

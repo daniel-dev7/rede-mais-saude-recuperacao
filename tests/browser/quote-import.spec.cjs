@@ -16,7 +16,7 @@ async function setup(page,{id=owner,fail=false}={}){
  const calls={imports:0,queries:0};
  await page.route('**/api/quotes**',async route=>{
   if(route.request().method()==='POST'){
-   calls.imports++;const body=route.request().postDataJSON();expect((Date.parse(body.end)-Date.parse(body.start))/86400000).toBe(9);
+   calls.imports++;const body=route.request().postDataJSON();expect(Date.parse(body.end)).toBeGreaterThanOrEqual(Date.parse(body.start));
    await new Promise(r=>setTimeout(r,300));
    return route.fulfill(fail?{status:502,json:{error:'DrClick indisponível para consultar orçamentos.'}}:{json:{success:true,processed:1,excluded:0}});
   }
@@ -25,8 +25,8 @@ async function setup(page,{id=owner,fail=false}={}){
  });
  await page.goto('/');await page.getByRole('button',{name:'Orçamentos em aberto',exact:true}).click();return calls;
 }
-test('owner imports the initial ten days, sees progress and refreshes saved budgets',async({page})=>{
- const calls=await setup(page);const button=page.getByRole('button',{name:'Importar do DrClick (até 10 dias)'});
+test('owner imports the selected period, sees progress and refreshes saved budgets',async({page})=>{
+ const calls=await setup(page);const button=page.getByRole('button',{name:'Importar do DrClick'});
  await expect(button).toBeEnabled();await button.focus();await page.keyboard.press('Enter');
  await expect(page.getByRole('button',{name:'Importando e salvando...'})).toBeDisabled();
  await expect(page.getByRole('status').filter({hasText:'Importação concluída:'})).toContainText('1 orçamentos salvos ou atualizados');
@@ -34,12 +34,12 @@ test('owner imports the initial ten days, sees progress and refreshes saved budg
 });
 test('failed import permits retry and remains usable on a narrow viewport',async({page})=>{
  const calls=await setup(page,{fail:true});await page.setViewportSize({width:390,height:844});
- const button=page.getByRole('button',{name:'Importar do DrClick (até 10 dias)'});await button.click();
+ const button=page.getByRole('button',{name:'Importar do DrClick'});await button.click();
  await expect(page.getByRole('status')).toContainText('DrClick indisponível');await expect(button).toBeEnabled();
  expect(calls.queries).toBe(1);expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
  await button.click();await expect.poll(()=>calls.imports).toBe(2);
 });
 test('another administrator cannot see the import action',async({page})=>{
  await setup(page,{id:'00000000-0000-4000-8000-000000000001'});await expect(page.getByRole('heading',{name:'Orçamentos em aberto'})).toBeVisible();
- await expect(page.getByRole('button',{name:'Importar do DrClick (até 10 dias)'})).toHaveCount(0);
+ await expect(page.getByRole('button',{name:'Importar do DrClick'})).toHaveCount(0);
 });

@@ -27,7 +27,7 @@ A estrutura e as políticas do Supabase foram consultadas em modo somente leitur
 
 ## Importação persistente de orçamentos
 
-A aba Orçamentos passa a ler os dados salvos no Supabase. A conta proprietária com perfil administrador pode usar **Importar do DrClick (até 10 dias)** para salvar o período selecionado; o padrão inclui hoje e os nove dias anteriores. Períodos históricos de até dez dias também são aceitos, sem datas futuras. A consulta dos registros já salvos não precisa das credenciais DrClick.
+A aba Orçamentos passa a ler os dados salvos no Supabase. A conta proprietária com perfil administrador pode usar **Importar do DrClick** para salvar o período selecionado, respeitando o intervalo escolhido e sem datas futuras. A consulta dos registros já salvos não precisa das credenciais DrClick.
 
 A lista de orçamentos permite alternar entre **Lista** e **Kanban**, com os mesmos filtros, busca e paginação. O quadro apresenta somente os registros da página atual; status, WhatsApp e histórico usam o acompanhamento existente. Os valores permanecem restritos a administradores.
 

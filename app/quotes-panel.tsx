@@ -76,9 +76,9 @@ export default function QuotesPanel({client,units,financial,DatePicker}:{client:
    <label className="filter-select">Unidade<select value={draft.unit} onChange={e=>setDraft({...draft,unit:e.target.value})} disabled={Boolean(saving)||importing}>{!units.length&&<option value="">Nenhuma unidade disponível</option>}<option value="Todas">Todas as unidades</option>{units.map(unit=><option key={unit}>{unit}</option>)}</select></label>
    <DatePicker label="De" value={draft.start} max={draft.end} onChange={start=>setDraft({...draft,start})}/><DatePicker label="Até" value={draft.end} min={draft.start} onChange={end=>setDraft({...draft,end})}/>
    <button className="primary-btn" aria-busy={loading} disabled={loading||importing||Boolean(saving)||!units.length}>{loading?"Consultando...":"Consultar orçamentos"}</button>
-   {canImport&&<button type="button" className="primary-btn" aria-busy={importing} disabled={importing||loading||Boolean(saving)||!units.length} onClick={()=>void importQuotes()}>{importing?"Importando e salvando...":"Importar do DrClick (até 10 dias)"}</button>}
+   {canImport&&<button type="button" className="primary-btn" aria-busy={importing} disabled={importing||loading||Boolean(saving)||!units.length} onClick={()=>void importQuotes()}>{importing?"Importando e salvando...":"Importar do DrClick"}</button>}
   </form>
-  <p className="panel-description">A consulta usa os orçamentos salvos no banco. A importação aceita até 10 dias por vez e preserva o acompanhamento. O status no DrClick corresponde ao momento da importação.</p>
+  <p className="panel-description">A consulta usa os orçamentos salvos no banco. A importação respeita o período selecionado e preserva o acompanhamento. O status no DrClick corresponde ao momento da importação.</p>
   {notice&&<p className="notice" role="status">{notice}</p>}
   {error&&<div className="notice" role="alert">{error}<button type="button" className="icon-button" disabled={loading} onClick={()=>{if(!queryPending.current&&!loading){queryPending.current=true;setLoading(true);setReload(v=>v+1)}}}>Tentar novamente</button></div>}
   <div className="metric-grid" aria-busy={loading}>
