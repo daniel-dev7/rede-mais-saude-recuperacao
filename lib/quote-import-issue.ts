@@ -20,6 +20,8 @@ const issues:Record<string,{code:string;message:string}>={
 };
 export function quoteImportIssue(error:unknown):{code:string;message:string;shape?:string}{
  if(error instanceof Error){
+  const http=error.message.match(/^DrClick respondeu HTTP (\\d{3}) ao consultar orçamentos\\.$/);
+  if(http)return {code:`SOURCE_HTTP_${http[1]}`,message:`DrClick respondeu HTTP ${http[1]}. Precisamos verificar a resposta da API.`};
   if(Object.hasOwn(issues,error.message))return {...issues[error.message],...(error instanceof QuoteResponseError?{shape:error.shape}:{})};
   if(["AbortError","TimeoutError"].includes(error.name))return {code:"IMPORT_TIMEOUT",message:"A importação excedeu o tempo disponível. Tente uma unidade por vez ou menos dias."};
  }

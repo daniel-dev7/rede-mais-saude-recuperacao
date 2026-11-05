@@ -16,20 +16,30 @@ export async function mapConcurrent<T,R>(items:T[],concurrency:number,load:(item
  return results;
 }
 
-export async function collectQuotePages(load:(page:number)=>Promise<{quotes:Quote[];total:number;page:number;excluded:number;sourceCount?:number}>,concurrency=6){
- const first=await load(1),pages=Math.max(1,Math.ceil(first.total/6));
- if(first.total>10000)throw Error("Consulte um período menor para calcular todos os orçamentos.");
- // Assim que uma consulta termina, inicia a próxima sem esperar as outras páginas.
- const remaining=await mapConcurrent(Array.from({length:pages-1},(_,i)=>i+2),concurrency,async page=>{
-  const result=await load(page);
-  if(result.total!==first.total)throw Error("Os orçamentos mudaram durante a consulta. Atualize a lista.");
-  return result;
- });
- const results=[first,...remaining];
- if(results.every(r=>r.sourceCount!==undefined)&&results.reduce((sum,r)=>sum+r.sourceCount!,0)!==first.total)throw Error("A consulta não retornou todos os orçamentos. Tente novamente.");
- const quotes=results.flatMap(r=>r.quotes);
- if(new Set(quotes.map(q=>q.id)).size!==quotes.length)throw Error("A paginação repetiu orçamentos. Atualize a lista.");
- return {quotes,excluded:results.reduce((sum,r)=>sum+r.excluded,0)};
+export async function collectQuotePages(load:(page:number)=>Promise<{quotes:Quote[];total:number;page:number;excluded:number;sourceCount?:number}>,_concurrency=1){
+ // O DrClick pode alterar o total enquanto a consulta está em andamento
+ // (por exemplo, quando um orçamento deixa de estar aberto). Por isso,
+ // o total informado não é usado como trava entre páginas.
+ for(let attempt=1;attempt<=3;attempt++){
+  const collected=new Map<string,Quote>();let excluded=0,page=1,hasDuplicates=false;
+  while(page<=1667){
+   const result=await load(page);
+   if(result.page!==page)throw Error("A paginação do DrClick retornou uma página diferente da solicitada.");
+   excluded+=result.excluded;
+   for(const quote of result.quotes){
+    if(collected.has(quote.id)){hasDuplicates=true;continue}
+    collected.set(quote.id,quote);
+   }
+   // O endpoint usa seis registros por página. Página parcial ou vazia encerra a leitura.
+   if((result.sourceCount??result.quotes.length)<6)break;
+   page++;
+  }
+  if(page>1667)throw Error("Consulte um período menor para calcular todos os orçamentos.");
+  if(!hasDuplicates)return {quotes:[...collected.values()],excluded};
+  // Duplicatas indicam que a lista mudou de posição durante a paginação.
+  // Reinicia a leitura para tentar obter uma sequência estável.
+ }
+ throw Error("Os orçamentos continuam mudando durante a consulta. Tente novamente em alguns minutos ou importe outra unidade.");
 }
 
 // Agregado financeiro sem nomes, telefones ou identificação de pacientes.
