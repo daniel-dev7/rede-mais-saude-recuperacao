@@ -26,7 +26,7 @@ export async function loadQuoteImport(clinicId:string,start:string,end:string,si
    catch{if(signal.aborted||attempt===2)throw Error("Tempo limite ou falha de conexão com o DrClick.");await delay(500*(attempt+1),undefined,{signal});continue}
    if(response.ok)break;
    if([401,403].includes(response.status))throw Error("DrClick recusou a credencial ou a permissão de orçamentos.");
-   if(attempt===2||![429,502,503,504].includes(response.status))throw Error("DrClick indisponível para consultar orçamentos.");
+   if(attempt===2||![408,425,429,500,502,503,504].includes(response.status))throw Error(`DrClick respondeu HTTP ${response.status} ao consultar orçamentos.`);
    await delay(500*(attempt+1),undefined,{signal});
   }
   if(!response?.ok)throw Error("Falha na consulta de orçamentos.");
