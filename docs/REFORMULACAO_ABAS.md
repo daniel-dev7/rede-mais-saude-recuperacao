@@ -2,8 +2,7 @@
 
 - Painel: indicadores e gráficos, sem tabela de pacientes.
 - Faltosos: fila importada, filtros, status, registro explícito de contato e histórico.
-- Contatados: abordagens registradas de faltosos, cancelados e orçamentos. Abrir WhatsApp e comparecimento automático não comprovam contato. Eventos antigos sem autoria não recebem atribuição retroativa. Veja [o fluxo unificado e sua migração](CONTATADOS.md).
-- Reagendamentos: somente registros com reagendamento comprovado pela equipe no ciclo atual, incluindo os que já compareceram depois do reagendamento.
+- Pacientes: reúne o histórico de contatos registrados de faltosos, cancelados e orçamentos e, em uma seção separada, os reagendamentos comprovados pela equipe no ciclo atual. Abrir WhatsApp e comparecimento automático não comprovam contato. Eventos antigos sem autoria não recebem atribuição retroativa. Veja [o fluxo unificado e sua migração](CONTATADOS.md).
 - Financeiro: somente indicadores financeiros, recuperação total estimada e divisão entre agendamentos e orçamentos. Mantém potenciais e mínimos de R$ 300 para orçamentos; não contém pacientes nem busca nominal.
 - Orçamentos: histórico completo, com autoria de contato e recuperação, além da identificação da unidade.
 

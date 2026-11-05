@@ -2,6 +2,8 @@
 
 Decisão do usuário em 16/10/2026: a aba Reagendamentos deve conter somente pacientes reagendados pela equipe; Contatados deve reunir os contatos registrados no painel em faltosos, cancelados e orçamentos.
 
+Apresentação atual: os contatos e os reagendamentos são seções da aba **Pacientes**, sem abas de navegação separadas.
+
 ## Registros incluídos
 
 - Faltosos: eventos de contato confirmado, reagendamento, tentativa sem resposta ou recusa de contato atribuídos a uma conta da equipe. Abertura de WhatsApp, retorno a Pendente e marcação isolada de comparecimento não comprovam abordagem e ficam fora.
@@ -12,7 +14,7 @@ A lista é um histórico de abordagens registradas, incluindo Sem resposta, não
 
 ## Agrupamento e filtros
 
-Aba única **Contatados** para administrador e operador. Um grupo por paciente DrClick e unidade autorizada, abrangendo todas as origens. Sem identificação DrClick, agrupar apenas eventos do mesmo registro de origem; nunca juntar por nome ou telefone. O mesmo paciente em duas unidades aparece em grupos separados.
+Seção de contatos na aba **Pacientes** para administrador e operador. Um grupo por paciente DrClick e unidade autorizada, abrangendo todas as origens. Sem identificação DrClick, agrupar apenas eventos do mesmo registro de origem; nunca juntar por nome ou telefone. O mesmo paciente em duas unidades aparece em grupos separados.
 
 Sem datas, consulta todo o histórico disponível, inclusive contatos de hoje. Datas filtram a **realização do contato**, em America/Belem, e não a data do agendamento/criação do orçamento. Há filtro de unidade/origem e pesquisa no conjunto completo antes de paginar vinte grupos. Cada grupo informa origens, último contato, responsável, total de registros de contato e até dez eventos recentes nos filtros aplicados. Eventos antigos sem nome não recebem autoria inventada. O total é de grupos, não de pessoas únicas em toda a rede.
 

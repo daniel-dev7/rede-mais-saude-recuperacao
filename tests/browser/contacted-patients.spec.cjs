@@ -33,17 +33,19 @@ async function setup(page,{role='operator',fail=false,delay=0,empty=false,saveFa
  return {navigate,saves};
 }
 test('contacts consolidate sources, paginate, search across all results, and disclose author history',async({page})=>{
- const {navigate}=await setup(page);await navigate('Contatados');
+ const {navigate}=await setup(page);await navigate('Pacientes');
+ await expect(page.getByRole('button',{name:'Contatados',exact:true})).toHaveCount(0);await expect(page.getByRole('button',{name:'Reagendamentos',exact:true})).toHaveCount(0);
+ await expect(page.getByRole('heading',{name:'Reagendados pela equipe',exact:true})).toBeVisible();
  const panel=page.getByRole('region',{name:'Pacientes contatados'});await expect(panel.locator('tbody tr')).toHaveCount(20);
  const first=panel.getByRole('row').filter({hasText:'Paciente fictício 1'}).first();
  for(const source of ['Faltoso','Cancelado','Orçamento'])await expect(first.getByText(source,{exact:true})).toBeVisible();
  await first.locator('summary').click();await expect(first.locator('li')).toHaveCount(3);await expect(first).toContainText('Realizado por Equipe fictícia');
  await panel.getByRole('button',{name:'Próxima',exact:true}).click();await expect(panel.locator('tbody tr')).toHaveCount(3);
- await page.getByRole('textbox',{name:'Paciente ou unidade',exact:true}).fill('Paciente fictício 23');await page.getByRole('button',{name:'Consultar contatados',exact:true}).click();
+ await page.getByRole('textbox',{name:'Paciente ou unidade',exact:true}).fill('Paciente fictício 23');await page.getByRole('button',{name:'Consultar contatos',exact:true}).click();
  await expect(panel.locator('tbody tr')).toHaveCount(1);await expect(panel).toContainText('Paciente fictício 23');
  await page.getByRole('button',{name:'Limpar busca de contatados'}).click();await expect(panel.locator('tbody tr')).toHaveCount(20);
  await expect(page.getByRole('textbox',{name:'Paciente ou unidade',exact:true})).toBeFocused();
- await page.getByRole('combobox',{name:'Origem',exact:true}).selectOption('quote');await page.getByRole('button',{name:'Consultar contatados',exact:true}).click();
+ await page.getByRole('combobox',{name:'Origem',exact:true}).selectOption('quote');await page.getByRole('button',{name:'Consultar contatos',exact:true}).click();
  await expect(panel.locator('tbody tr')).toHaveCount(1);await expect(panel).not.toContainText('R$');
  await page.screenshot({path:'test-results/contatados-desktop.png',fullPage:true});
 });
@@ -54,16 +56,16 @@ test('cancelled confirmed contact retries with the same request and becomes visi
  await row.getByRole('button',{name:'Registrar contato',exact:true}).click();await expect(page.getByText(/Contato confirmado. O paciente/)).toBeVisible();
  expect(saves).toHaveLength(2);expect(saves[0].requestId).toBe(saves[1].requestId);expect(saves[0].externalId).toBe('cancelled-synthetic');expect(Object.keys(saves[0]).sort()).toEqual(['externalId','requestId','unit']);
  await expect(page.getByRole('row').filter({hasText:'Bloqueado fictício'}).getByRole('button',{name:'Registrar contato'})).toBeDisabled();
- await navigate('Contatados');await expect(page.getByRole('region',{name:'Pacientes contatados'})).toContainText('Cancelado fictício');
+ await navigate('Pacientes');await expect(page.getByRole('region',{name:'Pacientes contatados'})).toContainText('Cancelado fictício');
 });
 test('contacts show loading, failure with retry, no results and native keyboard controls on mobile',async({page})=>{
  await page.setViewportSize({width:390,height:844});await page.emulateMedia({reducedMotion:'reduce'});
- const {navigate}=await setup(page,{fail:true,delay:400});await navigate('Contatados');
+ const {navigate}=await setup(page,{fail:true,delay:400});await navigate('Pacientes');
  const panel=page.getByRole('region',{name:'Pacientes contatados'});await expect(panel.getByRole('status')).toBeVisible();
  await expect(panel.getByRole('alert')).toBeVisible();await expect(panel.locator('tbody tr')).toHaveCount(0);
  await panel.getByRole('button',{name:'Tentar novamente'}).click();await expect(panel.locator('tbody tr')).toHaveCount(20);
  const select=page.getByRole('combobox',{name:'Origem',exact:true});await select.focus();await page.keyboard.press('ArrowDown');await page.keyboard.press('Enter');await expect(select).toBeFocused();
- await page.getByRole('textbox',{name:'Paciente ou unidade'}).fill('sem correspondência fictícia');await page.getByRole('button',{name:'Consultar contatados'}).click();await expect(panel).toContainText('Nenhum contato registrado');
+ await page.getByRole('textbox',{name:'Paciente ou unidade'}).fill('sem correspondência fictícia');await page.getByRole('button',{name:'Consultar contatos'}).click();await expect(panel).toContainText('Nenhum contato registrado');
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
  await page.screenshot({path:'test-results/contatados-mobile.png',fullPage:true});
 });

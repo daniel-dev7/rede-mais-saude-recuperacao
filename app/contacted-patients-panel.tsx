@@ -9,7 +9,7 @@ export default function ContactedPatientsPanel({client,units,DatePicker}:{client
  const [draft,setDraft]=useState({unit:"Todas",start:"",end:"",source:"all",search:""}),[filters,setFilters]=useState(draft),[page,setPage]=useState(1),[revision,setRevision]=useState(0);
  const [result,setResult]=useState<ContactedResult|null>(null),[loading,setLoading]=useState(true),[error,setError]=useState("");
  const pending=useRef(false),searchRef=useRef<HTMLInputElement>(null),hasUnits=units.length>0;
- useEffect(()=>{const previous=document.title;document.title="Contatados | Rede Mais Saúde";return()=>{document.title=previous}},[]);
+ useEffect(()=>{const previous=document.title;document.title="Pacientes | Rede Mais Saúde";return()=>{document.title=previous}},[]);
  useEffect(()=>{
   if(!hasUnits){setResult(null);setLoading(false);return}
   const controller=new AbortController();pending.current=true;setResult(null);setError("");setLoading(true);
@@ -32,7 +32,7 @@ export default function ContactedPatientsPanel({client,units,DatePicker}:{client
  function changePage(next:number){if(pending.current)return;pending.current=true;setLoading(true);setResult(null);setPage(next)}
  const currentPage=result?.page??page,pages=Math.max(1,Math.ceil((result?.total??0)/20));
  return <>
-  <div className="heading-row"><div><div className="eyebrow">CONTATOS DA EQUIPE</div><h1>Contatados</h1><p className="page-description">Faltosos, cancelados e orçamentos com abordagem registrada no painel.</p></div><button type="button" className="icon-button" disabled={loading||!hasUnits} onClick={refresh}>Atualizar contatos</button></div>
+  <div className="heading-row"><div><div className="eyebrow">ACOMPANHAMENTO DE PACIENTES</div><h2>Histórico de contatos</h2><p className="page-description">Faltosos, cancelados e orçamentos com abordagem registrada no painel.</p></div><button type="button" className="icon-button" disabled={loading||!hasUnits} onClick={refresh}>Atualizar contatos</button></div>
   <form className="filter-bar quotes-filters" noValidate onSubmit={event=>{
    event.preventDefault();if(pending.current||!hasUnits)return;
    if((draft.start&&!isCalendarDate(draft.start))||(draft.end&&!isCalendarDate(draft.end))||(draft.start&&draft.end&&draft.start>draft.end)||draft.search.trim().length>200){setResult(null);setError("Informe datas válidas e uma busca de até 200 caracteres.");return}
@@ -43,7 +43,7 @@ export default function ContactedPatientsPanel({client,units,DatePicker}:{client
    <DatePicker label="De" value={draft.start} max={draft.end||undefined} onChange={start=>setDraft({...draft,start})}/><DatePicker label="Até" value={draft.end} min={draft.start||undefined} onChange={end=>setDraft({...draft,end})}/>
    {(draft.start||draft.end)&&<button type="button" className="icon-button" aria-label="Limpar datas de contato" onClick={()=>setDraft({...draft,start:"",end:""})}>Limpar datas</button>}
    <div className="cancelled-search"><label htmlFor="contacted-search">Paciente ou unidade</label><div className="filter-search"><input id="contacted-search" ref={searchRef} value={draft.search} maxLength={200} placeholder="Buscar nos contatados" onChange={event=>setDraft({...draft,search:event.target.value})}/>{draft.search&&<button type="button" className="icon-button" aria-label="Limpar busca de contatados" onClick={()=>{setDraft({...draft,search:""});setFilters(previous=>({...previous,search:""}));setPage(1);searchRef.current?.focus()}}>×</button>}</div></div>
-   <button className="primary-btn" disabled={loading||!hasUnits} aria-busy={loading}>{loading?"Consultando...":"Consultar contatados"}</button>
+   <button className="primary-btn" disabled={loading||!hasUnits} aria-busy={loading}>{loading?"Consultando...":"Consultar contatos"}</button>
   </form>
   <p className="panel-description">Sem datas, a lista inclui todo o histórico disponível. O período se refere à data do contato, incluindo os registros feitos hoje. Abrir o WhatsApp ou comparecer automaticamente pelo DrClick não confirma contato da equipe. Tentativas registradas como Sem resposta também aparecem.</p>
   <section className="surface patient-panel contacted-panel" aria-label="Pacientes contatados" aria-busy={loading}>

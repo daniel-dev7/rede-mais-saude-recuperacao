@@ -52,7 +52,7 @@ export default function CancelledAppointmentsPanel({client,units,DatePicker}:{cl
    const {data:{session}}=await client.auth.getSession();if(!session)throw Error("Sessão expirada. Entre novamente.");
    const response=await fetch("/api/appointments/cancelled",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+session.access_token},body:JSON.stringify({unit:row.unitName,externalId:row.id.slice(row.id.indexOf(":")+1),requestId}),signal:AbortSignal.timeout(45000)});
    const result=await response.json();if(!response.ok||result.saved!==true)throw Error(result.error||"Não foi possível confirmar o contato.");
-   delete requests.current[row.id];setNotice("Contato confirmado. O paciente já pode ser consultado na aba Contatados.");
+   delete requests.current[row.id];setNotice("Contato confirmado. O paciente já pode ser consultado na aba Pacientes.");
   }catch(cause){setNotice(cause instanceof Error&&!["TypeError","TimeoutError"].includes(cause.name)?cause.message:"Falha de conexão. Tente registrar novamente; a mesma tentativa não será duplicada.")}
   finally{savingRef.current=false;setSaving(null)}
  }
