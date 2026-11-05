@@ -131,7 +131,7 @@ export async function POST(request:Request){
   const signal=AbortSignal.any([request.signal,AbortSignal.timeout(260000)]);
   const start=body.start,end=body.end;
   // Primeiro valida toda a seleção; uma falha impede qualquer escrita.
-  const results=await mapConcurrent(ctx.units!,2,async unit=>{
+  const results=await mapConcurrent(ctx.units!,1,async unit=>{
    try{
     const result=await loadQuoteImport(unit.clinicId,start,end,signal);
     return {rows:importedQuoteRows(result.quotes,unit.id),excluded:result.excluded};
