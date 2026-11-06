@@ -41,7 +41,8 @@ export default function CancelledAppointmentsPanel({client,units,DatePicker}:{cl
  function changePage(next:number){if(pending.current)return;pending.current=true;setLoading(true);setResult(null);setPage(next)}
  function openWhatsapp(row:CancelledAppointment){
   if(row.contactBlocked||loading)return;
-  const message=`Olá, ${row.patientName}! Tudo bem?\n\nAqui é da equipe da Rede Mais Saúde.\n\nIdentificamos que você possui uma oportunidade de atendimento conosco e gostaríamos de saber se deseja realizar um novo agendamento.\n\nPodemos ajudar você a encontrar o melhor dia e horário!\n\nEstamos à disposição. 😊`;\n  const link=whatsappUrl(row.phone,message);
+  const message=`Olá, ${row.patientName}! Tudo bem?\n\nAqui é da equipe da Rede Mais Saúde.\n\nIdentificamos que você possui uma oportunidade de atendimento conosco e gostaríamos de saber se deseja realizar um novo agendamento.\n\nPodemos ajudar você a encontrar o melhor dia e horário!\n\nEstamos à disposição. 😊`;
+  const link=whatsappUrl(row.phone,message);
   if(link)window.open(link,"_blank","noopener,noreferrer");
  }
  async function recordContact(row:CancelledAppointment){
