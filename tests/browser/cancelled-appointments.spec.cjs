@@ -76,7 +76,7 @@ test('WhatsApp opens a manual message and respects missing phones and contact bl
  const contact=page.getByRole('button',{name:'WhatsApp de Paciente fictício 01',exact:true});
  await expect(contact).toBeEnabled();await contact.focus();await page.keyboard.press('Enter');
  const calls=await page.evaluate(()=>window.__whatsappOpenRequests);
- expect(calls).toHaveLength(1);const url=new URL(calls[0][0]);expect(url.origin).toBe('https://wa.me');expect(url.pathname).toBe('/5500000000001');expect(url.searchParams.get('text')).toContain('ajuda para reagendar seu atendimento');expect(calls[0].slice(1)).toEqual(['_blank','noopener,noreferrer']);
+ expect(calls).toHaveLength(1);const url=new URL(calls[0][0]);expect(url.origin).toBe('https://wa.me');expect(url.pathname).toBe('/5500000000001');expect(url.searchParams.get('text')).toContain('Olá, Paciente fictício 01! Tudo bem?');expect(calls[0].slice(1)).toEqual(['_blank','noopener,noreferrer']);
  await expect(page.getByRole('button',{name:'WhatsApp de Paciente fictício 02',exact:true})).toBeDisabled();
  await expect(page.getByRole('button',{name:'WhatsApp de Paciente fictício 03',exact:true})).toBeDisabled();
  await expect(page.getByText('Telefone indisponível ou inválido',{exact:true})).toBeVisible();
