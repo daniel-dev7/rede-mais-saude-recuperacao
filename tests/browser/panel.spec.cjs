@@ -2,19 +2,20 @@ const {test,expect}=require('@playwright/test');
 const userId='00000000-0000-4000-8000-000000000001';
 const appointmentId='00000000-0000-4000-8000-000000000002';
 function date(){const today=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Belem',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());const d=new Date(today+'T12:00:00Z');d.setUTCDate(d.getUTCDate()-1);return d.toISOString().slice(0,10)}
-async function setup(page,{role='admin',empty=false,financialFailure=false,delay=false,assignment=null}={}){
+async function setup(page,{role='admin',empty=false,financialFailure=false,delay=false,assignment=null,assignmentReadFailure=false}={}){
  const user={id:userId,email:'teste@example.invalid',app_metadata:{},user_metadata:{},aud:'authenticated',role:'authenticated'};
  const exp=Math.floor(Date.now()/1000)+3600;
  const token=[{alg:'HS256',typ:'JWT'},{sub:userId,exp,aud:'authenticated'},'fake'].map(value=>Buffer.from(typeof value==='string'?value:JSON.stringify(value)).toString('base64url')).join('.');
  await page.addInitScript(({user,token,exp})=>localStorage.setItem('sb-test-auth-token',JSON.stringify({access_token:token,refresh_token:'fake-refresh',expires_at:exp,expires_in:3600,token_type:'bearer',user})),{user,token,exp});
- const calls={finance:0,release:0};
+ const calls={finance:0,release:0,activity:0};
  await page.route('https://test.supabase.invalid/**',async route=>{
   const url=new URL(route.request().url());
   if(url.pathname.startsWith('/auth/'))return route.fulfill({json:user});
   if(url.pathname.endsWith('/operator_profiles'))return route.fulfill({json:{display_name:'Operador fictício',role,active:true}});
   if(url.pathname.endsWith('/clinic_units'))return route.fulfill({json:[{name:'Unidade fictícia'}]});
-  if(url.pathname.endsWith('/rpc/active_patient_contact_assignments'))return route.fulfill({json:assignment?[assignment]:[]});
+  if(url.pathname.endsWith('/rpc/active_patient_contact_assignments'))return route.fulfill(assignmentReadFailure?{status:403,json:{message:'Denied',code:'42501'}}:{json:assignment?[assignment]:[]});
   if(url.pathname.endsWith('/rpc/release_patient_contact')){calls.release++;return route.fulfill({json:true})}
+  if(url.pathname.endsWith('/rpc/record_appointment_activity')){calls.activity++;return route.fulfill({json:true})}
   if(url.pathname.endsWith('/missed_appointments')){
    expect(url.searchParams.get('select')).not.toContain('consultation_price');
    if(delay)await new Promise(resolve=>setTimeout(resolve,300));
@@ -56,6 +57,15 @@ test('administrators can release an assignment while seeing its current owner',a
  await expect(page.getByText('Em atendimento por Operador responsável')).toBeVisible();
  await page.getByRole('button',{name:'Finalizar atendimento'}).click();
  await expect.poll(()=>calls.release).toBe(1);
+});
+test('administrator can interact when assignment lookup fails and sees the lookup warning',async({page})=>{
+ const calls=await setup(page,{assignmentReadFailure:true});
+ await page.getByRole('button',{name:'Faltosos',exact:true}).click();
+ await expect(page.getByRole('alert')).toContainText('Como administrador, você ainda pode interagir');
+ const contact=page.getByRole('button',{name:'Registrar contato',exact:true});
+ await expect(contact).toBeEnabled();
+ await contact.click();
+ await expect.poll(()=>calls.activity).toBe(1);
 });
 test('financial failure shows a recoverable error and clears stale data',async({page})=>{
  await setup(page,{financialFailure:true});await page.getByRole('button',{name:'Faltosos',exact:true}).click();await expect(page.getByText('Não foi possível carregar os agendamentos e indicadores. Tente aplicar os filtros novamente.')).toBeVisible();await expect(page.getByText('Paciente fictício',{exact:true})).toHaveCount(0);
