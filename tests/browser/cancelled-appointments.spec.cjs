@@ -1,7 +1,7 @@
 const {test,expect}=require('@playwright/test');
 const userId='00000000-0000-4000-8000-000000000001';
 const appointments=Array.from({length:23},(_,i)=>({id:'unit-test:'+i,unitId:'00000000-0000-4000-8000-000000000004',patientId:'00000000-0000-4000-8000-'+String(i+10).padStart(12,'0'),unitName:'Almirante Barroso',patientName:`Paciente fictício ${String(i+1).padStart(2,'0')}`,specialty:'Consulta fictícia',appointmentAt:'2026-10-15T12:00:00-03:00',phone:i===1||i===2?null:'5500000000001',contactBlocked:i===2}));
-async function setup(page,{role='operator',mode='success',delay=0}={}){
+async function setup(page,{role='operator',mode='success',delay=0,assignmentReadFailure=false}={}){
  const user={id:userId,email:'teste@example.invalid',app_metadata:{},user_metadata:{},aud:'authenticated',role:'authenticated'};
  const exp=Math.floor(Date.now()/1000)+3600;
  const token=[{alg:'HS256',typ:'JWT'},{sub:userId,exp,aud:'authenticated'},'fake'].map(value=>Buffer.from(typeof value==='string'?value:JSON.stringify(value)).toString('base64url')).join('.');
@@ -11,7 +11,7 @@ async function setup(page,{role='operator',mode='success',delay=0}={}){
   if(url.pathname.startsWith('/auth/'))return route.fulfill({json:user});
   if(url.pathname.endsWith('/operator_profiles'))return route.fulfill({json:{display_name:'Operador fictício',role,active:true}});
   if(url.pathname.endsWith('/clinic_units'))return route.fulfill({json:[{name:'Almirante Barroso'}]});
-  if(url.pathname.endsWith('/rpc/active_patient_contact_assignments'))return route.fulfill({json:[]});
+  if(url.pathname.endsWith('/rpc/active_patient_contact_assignments'))return route.fulfill(assignmentReadFailure?{status:403,json:{message:'Denied',code:'42501'}}:{json:[]});
   if(url.pathname.endsWith('/rpc/claim_patient_contact'))return route.fulfill({json:{operatorId:userId}});
   if(url.pathname.endsWith('/missed_appointments')||url.pathname.endsWith('/rpc/appointment_contact_history'))return route.fulfill({json:[]});
   throw Error('Unexpected request '+url.pathname);
@@ -87,6 +87,14 @@ test('WhatsApp opens a manual message and respects missing phones and contact bl
  expect(requests).toHaveLength(1);await expect(page.getByText('23 agendamentos',{exact:true})).toBeVisible();
 });
 
+test('administrator can register a cancelled contact when assignment lookup fails',async({page})=>{
+ await setup(page,{role:'admin',assignmentReadFailure:true});await open(page);
+ await expect(page.getByRole('alert')).toContainText('Como administrador, você ainda pode interagir');
+ await page.route('**/api/appointments/cancelled**',route=>route.request().method()==='POST'?route.fulfill({json:{saved:true}}):route.fallback());
+ const contact=page.getByRole('button',{name:'Registrar contato',exact:true}).first();
+ await expect(contact).toBeEnabled();await contact.click();
+ await expect(page.getByText('Contato confirmado. O paciente já pode ser consultado na aba Contatados.')).toBeVisible();
+});
 
 test('saved cancellations distinguish first synchronization and partial unit coverage',async({page})=>{
  await page.clock.setFixedTime(new Date('2026-10-16T12:00:00-03:00'));

@@ -1,5 +1,5 @@
 const {test,expect}=require('@playwright/test');
-async function setup(page,{role='admin',statuses=[],count=7,amounts=[]}={}){
+async function setup(page,{role='admin',statuses=[],count=7,amounts=[],assignmentReadFailure=false}={}){
  const id='00000000-0000-4000-8000-000000000001';
  const user={id,email:'teste@example.invalid',aud:'authenticated',role:'authenticated',app_metadata:{},user_metadata:{}};
  const exp=Math.floor(Date.now()/1000)+3600;
@@ -10,6 +10,7 @@ async function setup(page,{role='admin',statuses=[],count=7,amounts=[]}={}){
   if(url.pathname.startsWith('/auth/'))return route.fulfill({json:user});
   if(url.pathname.endsWith('/operator_profiles'))return route.fulfill({json:{display_name:'Operador fictício',role,active:true}});
   if(url.pathname.endsWith('/clinic_units'))return route.fulfill({json:[{name:'Unidade fictícia'}]});
+  if(url.pathname.endsWith('/rpc/active_patient_contact_assignments')&&assignmentReadFailure)return route.fulfill({status:403,json:{message:'Denied',code:'42501'}});
   return route.fulfill({json:[]});
  });
  await page.route('**/api/admin/**',route=>route.fulfill({json:{users:[]}}));
@@ -48,6 +49,13 @@ test('list and board share search, pagination and persisted contact outcomes',as
  await page.getByRole('button',{name:'Limpar busca'}).click();
  await page.getByRole('button',{name:'Lista',exact:true}).click();await expect(page.locator('.patient-table tbody tr')).toHaveCount(6);
  await page.getByRole('button',{name:'Próxima',exact:true}).click();await expect(page.locator('.patient-table tbody tr')).toHaveCount(1);
+});
+test('administrator can update quotes when assignment lookup fails and sees the lookup warning',async({page})=>{
+ const calls=await setup(page,{assignmentReadFailure:true});
+ await expect(page.getByRole('alert')).toContainText('Como administrador, você ainda pode interagir');
+ const outcome=page.getByRole('combobox',{name:'Resultado do contato de Paciente fictício 1'});
+ await expect(outcome).toBeEnabled();await outcome.selectOption('recovered');
+ await expect.poll(()=>calls.patch).toBe(1);
 });
 test('board paginates each lane and searches beyond the current page',async({page})=>{
  const calls=await setup(page,{count:16,statuses:Array(16).fill('pending')});

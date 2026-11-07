@@ -27,7 +27,7 @@ export default function QuotesPanel({client,units,financial,DatePicker,operatorI
  const importPending=useRef(false);
  const assignments=usePatientAssignments(client,quotes.flatMap(quote=>quote.unitId?[quote.unitId]:[]),units.length>0);
  const assignmentFor=(quote:Quote)=>patientAssignmentFor(assignments.assignments,quote.unitId||"", "quote",quote.id,quote.patientId);
- const interactionBlocked=(quote:Quote)=>!assignments.ready||Boolean(assignments.error)||Boolean(assignmentFor(quote)&&assignmentFor(quote)?.operator_id!==operatorId&&!financial);
+ const interactionBlocked=(quote:Quote)=>!financial&&(!assignments.ready||Boolean(assignments.error)||Boolean(assignmentFor(quote)&&assignmentFor(quote)?.operator_id!==operatorId));
  useEffect(()=>{let active=true;void client.auth.getSession().then(({data:{session}})=>{if(active)setCanImport(financial&&isImportOwner(session?.user.id))});return()=>{active=false}},[client,financial]);
  async function importQuotes(){
   if(importPending.current||queryPending.current||savingRef.current)return;
@@ -98,7 +98,7 @@ export default function QuotesPanel({client,units,financial,DatePicker,operatorI
    {canImport&&<button type="button" className="primary-btn" aria-busy={importing} disabled={importing||loading||Boolean(saving)||!units.length} onClick={()=>void importQuotes()}>{importing?"Importando e salvando...":"Importar do DrClick"}</button>}
   </form>
   <p className="panel-description">A consulta usa os orçamentos salvos no banco. A importação respeita o período selecionado e preserva o acompanhamento. O status no DrClick corresponde ao momento da importação.</p>
-  {assignments.error&&<div className="notice" role="alert">{assignments.error}<button type="button" className="icon-button" onClick={assignments.refresh}>Tentar novamente</button></div>}{notice&&<p className="notice" role="status">{notice}</p>}
+  {assignments.error&&<div className="notice" role="alert">{assignments.error}<button type="button" className="icon-button" onClick={assignments.refresh}>Tentar novamente</button>{financial&&<span> Como administrador, você ainda pode interagir; o banco validará a permissão.</span>}</div>}{notice&&<p className="notice" role="status">{notice}</p>}
   {error&&<div className="notice" role="alert">{error}<button type="button" className="icon-button" disabled={loading} onClick={()=>{if(!queryPending.current&&!loading){queryPending.current=true;setLoading(true);setReload(v=>v+1)}}}>Tentar novamente</button></div>}
   <div className="metric-grid" aria-busy={loading}>
    <div className="metric-card"><span>Orçamentos em aberto no período</span><strong className="metric-value">{summary?.openCount??"—"}</strong><div className="metric-foot">A partir de R$ 300 · {filters.unit==="Todas"?"Todas as unidades":filters.unit||"Selecione uma unidade"}</div></div>
