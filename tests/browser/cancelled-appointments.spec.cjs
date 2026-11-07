@@ -1,6 +1,6 @@
 const {test,expect}=require('@playwright/test');
 const userId='00000000-0000-4000-8000-000000000001';
-const appointments=Array.from({length:23},(_,i)=>({id:'unit-test:'+i,unitName:'Almirante Barroso',patientName:`Paciente fictício ${String(i+1).padStart(2,'0')}`,specialty:'Consulta fictícia',appointmentAt:'2026-10-15T12:00:00-03:00',phone:i===1||i===2?null:'5500000000001',contactBlocked:i===2}));
+const appointments=Array.from({length:23},(_,i)=>({id:'unit-test:'+i,unitId:'00000000-0000-4000-8000-000000000004',patientId:'00000000-0000-4000-8000-'+String(i+10).padStart(12,'0'),unitName:'Almirante Barroso',patientName:`Paciente fictício ${String(i+1).padStart(2,'0')}`,specialty:'Consulta fictícia',appointmentAt:'2026-10-15T12:00:00-03:00',phone:i===1||i===2?null:'5500000000001',contactBlocked:i===2}));
 async function setup(page,{role='operator',mode='success',delay=0}={}){
  const user={id:userId,email:'teste@example.invalid',app_metadata:{},user_metadata:{},aud:'authenticated',role:'authenticated'};
  const exp=Math.floor(Date.now()/1000)+3600;
@@ -11,6 +11,8 @@ async function setup(page,{role='operator',mode='success',delay=0}={}){
   if(url.pathname.startsWith('/auth/'))return route.fulfill({json:user});
   if(url.pathname.endsWith('/operator_profiles'))return route.fulfill({json:{display_name:'Operador fictício',role,active:true}});
   if(url.pathname.endsWith('/clinic_units'))return route.fulfill({json:[{name:'Almirante Barroso'}]});
+  if(url.pathname.endsWith('/rpc/active_patient_contact_assignments'))return route.fulfill({json:[]});
+  if(url.pathname.endsWith('/rpc/claim_patient_contact'))return route.fulfill({json:{operatorId:userId}});
   if(url.pathname.endsWith('/missed_appointments')||url.pathname.endsWith('/rpc/appointment_contact_history'))return route.fulfill({json:[]});
   throw Error('Unexpected request '+url.pathname);
  });
@@ -71,12 +73,13 @@ test('operator uses cancelled filters with keyboard on a narrow screen and recei
 
 
 test('WhatsApp opens a manual message and respects missing phones and contact blocks',async({page})=>{
- await page.addInitScript(()=>{window.__whatsappOpenRequests=[];window.open=(...args)=>{window.__whatsappOpenRequests.push(args);return null}});
+ await page.addInitScript(()=>{window.__whatsappOpenRequests=[];window.__whatsappTargetUrls=[];window.open=(...args)=>{window.__whatsappOpenRequests.push(args);return {location:{set href(value){window.__whatsappTargetUrls.push(value)}},close(){}}}});
  const {requests}=await setup(page);await open(page);
  const contact=page.getByRole('button',{name:'WhatsApp de Paciente fictício 01',exact:true});
  await expect(contact).toBeEnabled();await contact.focus();await page.keyboard.press('Enter');
- const calls=await page.evaluate(()=>window.__whatsappOpenRequests);
- expect(calls).toHaveLength(1);const url=new URL(calls[0][0]);expect(url.origin).toBe('https://wa.me');expect(url.pathname).toBe('/5500000000001');expect(url.searchParams.get('text')).toContain('Olá, Paciente fictício 01! Tudo bem?');expect(calls[0].slice(1)).toEqual(['_blank','noopener,noreferrer']);
+ await expect.poll(()=>page.evaluate(()=>window.__whatsappTargetUrls.length)).toBe(1);
+ const {calls,targets}=await page.evaluate(()=>({calls:window.__whatsappOpenRequests,targets:window.__whatsappTargetUrls}));
+ expect(calls).toHaveLength(1);const url=new URL(targets[0]);expect(url.origin).toBe('https://wa.me');expect(url.pathname).toBe('/5500000000001');expect(url.searchParams.get('text')).toContain('oportunidade de atendimento');expect(calls[0]).toEqual(['about:blank','_blank','noopener,noreferrer']);
  await expect(page.getByRole('button',{name:'WhatsApp de Paciente fictício 02',exact:true})).toBeDisabled();
  await expect(page.getByRole('button',{name:'WhatsApp de Paciente fictício 03',exact:true})).toBeDisabled();
  await expect(page.getByText('Telefone indisponível ou inválido',{exact:true})).toBeVisible();

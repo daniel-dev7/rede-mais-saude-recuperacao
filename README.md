@@ -55,6 +55,8 @@ Painel com valores de recuperação ativa, passiva e pendente; Financeiro com ev
 
 A aba Pacientes reúne o histórico de contatos registrados em faltosos, cancelados e orçamentos, além da lista de reagendamentos comprovados pela equipe. Cancelados recebem a ação Registrar contato; WhatsApp e comparecimentos automáticos não comprovam contato. **Aplicar a migração nova antes de publicar esta versão**; veja [critérios, testes e ordem de ativação](docs/CONTATADOS.md).
 
+Ao iniciar uma interação, o paciente fica atribuído ao operador nas três listas. Os demais operadores veem quem está atendendo, mas não podem iniciar outra interação; administradores podem acompanhar, assumir ou finalizar o atendimento. A ação **Finalizar atendimento** libera a reserva. Aplicar `supabase/migrations/20261106150000_patient_contact_assignments.sql` antes de publicar; veja [detalhes e testes](docs/CONTATADOS.md#reserva-de-pacientes).
+
 ## Painel executivo e análise por origem
 
 Painel claro com pizzas, oportunidades por origem, ranking de clínicas/especialidades/exames com faltosos e cancelados, séries diárias e concentração por horário. Dados agregados de unidades autorizadas; valores exclusivos de administradores. **Aplicar a migração de detalhes/preços antes de publicar**. Veja [limites dos indicadores, preenchimento D-1 e ativação](docs/PAINEL_EXECUTIVO.md).

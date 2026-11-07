@@ -52,3 +52,11 @@ Os totais de eventos não representam conversas únicas: uma abordagem pode gera
 ### Reexecução da instalação
 
 O SQL de ativação pode ser executado novamente quando a estrutura esperada já existe: preserva contatos, reutiliza tabelas/índices, atualiza as funções e recria a política na mesma transação. Uma verificação inicial das colunas, tipos, nulabilidade e chave primária interrompe a execução caso a tabela seja de outra versão; não apagar tabelas para contornar esse erro. Atualizar a consulta do SQL Editor com o arquivo completo mais recente. O teste local executa a migração repetidamente, inclusive com um contato fictício salvo, e verifica igualdade integral do registro e manutenção das permissões.
+
+## Reserva de pacientes
+
+A migração `supabase/migrations/20261106150000_patient_contact_assignments.sql` atribui o paciente ao operador ao abrir o WhatsApp, registrar contato ou alterar o resultado em qualquer uma das três origens. A identificação é compartilhada entre faltosos, cancelados e orçamentos por `unit_id` e `patient_id`; quando o DrClick não fornece identificação, a reserva fica limitada ao registro de origem e não une nomes ou telefones.
+
+As outras pessoas da equipe continuam vendo o registro e o nome do responsável, mas não podem iniciar contato nem alterar o acompanhamento. A verificação é atômica no banco, então duas tentativas concorrentes não podem assumir o mesmo paciente. Administradores veem as atribuições e podem assumir ou finalizar o atendimento. O responsável também pode usar **Finalizar atendimento**, que libera a reserva nas três listas. Não há liberação automática por tempo; uma falha ao consultar as atribuições desabilita as interações até a nova tentativa.
+
+Antes de publicar, revisar e aplicar a migração após as estruturas de histórico, orçamento e cancelados D-1. O teste `tests/patient-assignments-database.sql`, executado por `tests/run-contacts-database.sh`, cobre compartilhamento entre origens, conflito entre operadores, finalização, administração e isolamento por unidade. A migração não é aplicada automaticamente; não foi executada em produção.

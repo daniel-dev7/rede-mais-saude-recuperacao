@@ -33,7 +33,7 @@ test('cancelled consultation requires a valid session, completed password change
 test('cancelled consultation scopes every upstream call to operator units and excludes finances and limits contacts to authorized units',async()=>{
  const {get,calls}=setup();const response=await get();assert.equal(response.status,200);
  const body=await response.json();assert.deepEqual(calls,[clinics.Test]);assert.equal(body.total,1);
- assert.deepEqual(Object.keys(body.appointments[0]).sort(),['appointmentAt','contactBlocked','id','patientName','phone','specialty','unitName']);
+ assert.deepEqual(Object.keys(body.appointments[0]).sort(),['appointmentAt','contactBlocked','id','patientId','patientName','phone','specialty','unitId','unitName']);
  const denied=setup();assert.equal((await denied.get({unit:'Other'})).status,403);assert.deepEqual(denied.calls,[]);
 });
 test('administrators can consolidate mapped units without merging same external ID across units',async()=>{
