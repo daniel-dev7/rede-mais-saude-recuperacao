@@ -2,7 +2,7 @@ import {isCalendarDate} from "./drclick-validation";
 import {isAllowedMissedService} from "./recovery";
 import type {DrClickAppointment} from "./drclick";
 
-export type CancelledAppointment={id:string;unitName:string;patientName:string;specialty:string;appointmentAt:string;phone:string|null;contactBlocked:boolean};
+export type CancelledAppointment={id:string;unitId:string;patientId:string|null;unitName:string;patientName:string;specialty:string;appointmentAt:string;phone:string|null;contactBlocked:boolean};
 function amount(value:unknown){
  if(typeof value!=="number"&&(typeof value!=="string"||!/^\d+(?:\.\d+)?$/.test(value.trim())))return null;
  const parsed=Number(value);

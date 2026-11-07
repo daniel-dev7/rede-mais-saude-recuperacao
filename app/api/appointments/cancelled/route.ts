@@ -36,7 +36,7 @@ export async function GET(request:Request){
   const units=(available||[]).filter(u=>(unit==="Todas"||u.name===unit)&&Object.hasOwn(DRCLICK_CLINICS,u.name)&&(profile.role==="admin"||permissions?.some(p=>p.unit_id===u.id)));
   if(!units.length)return json({error:"Nenhuma unidade permitida para esta consulta."},403);
   const results=await mapConcurrent(units,2,async sourceUnit=>{
-   const rows:(CancelledAppointment&{unitId:string;patientId:string|null})[]=[];
+   const rows:CancelledAppointment[]=[];
    const endExclusive=new Date(Date.parse(end+"T12:00:00Z")+86400000).toISOString().slice(0,10)+"T00:00:00-03:00";
    for(let offset=0;;){
     const {data,error}=await client.from("imported_cancelled_appointments").select("external_id,patient_id,patient_name,phone,specialty,appointment_at")
@@ -44,8 +44,8 @@ export async function GET(request:Request){
      .order("appointment_at",{ascending:false}).order("external_id").range(offset,offset+499);
     if(error)throw Error("Falha ao ler cancelados salvos");
     if(!data?.length)break;
-    for(const record of data)rows.push({id:sourceUnit.id+":"+record.external_id,unitName:sourceUnit.name,unitId:sourceUnit.id,
-     patientId:record.patient_id,patientName:record.patient_name,specialty:record.specialty,appointmentAt:record.appointment_at,
+    for(const record of data)rows.push({id:sourceUnit.id+":"+record.external_id,unitId:sourceUnit.id,
+     patientId:record.patient_id,unitName:sourceUnit.name,patientName:record.patient_name,specialty:record.specialty,appointmentAt:record.appointment_at,
      phone:whatsappPhone(record.phone),contactBlocked:false});
     offset+=data.length;
    }
@@ -81,7 +81,7 @@ export async function GET(request:Request){
    }
    for(const row of batch){row.contactBlocked=Boolean(row.patientId&&blockedIds.has(row.patientId)||row.phone&&blockedPhones.has(row.phone));if(row.contactBlocked)row.phone=null}
   }
-  const appointments:CancelledAppointment[]=selected.map(({patientId:_,unitId:__,...row})=>row);
+  const appointments:CancelledAppointment[]=selected;
   return json({appointments,total:rows.length,page:currentPage,pageSize:cancelledPageSize,sync});
  }catch{
   // Não propagar respostas externas, nomes, tokens ou detalhes de pacientes nos erros.

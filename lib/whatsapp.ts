@@ -1,4 +1,4 @@
-/** Padroniza o número para o link wa.me; não envia mensagens. */
+// Padroniza o número para o link wa.me; não envia mensagens. //
 export function whatsappPhone(value:unknown):string|null{
  if(typeof value!=="string")return null;
  const digits=value.replace(/\D/g,"");
