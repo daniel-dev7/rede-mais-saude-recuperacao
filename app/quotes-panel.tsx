@@ -34,9 +34,22 @@ export default function QuotesPanel({client,units,financial,DatePicker,operatorI
   importPending.current=true;setImporting(true);setNotice("");setError("");
   try{
    const {data:{session}}=await client.auth.getSession();if(!session)throw Error("Sessão expirada. Entre novamente.");
-   const response=await fetch("/api/quotes",{method:"POST",headers:{Authorization:`Bearer ${session.access_token}`,"Content-Type":"application/json"},body:JSON.stringify(draft)});
-   const result=await response.json();if(!response.ok)throw Error(result.error||"Não foi possível importar os orçamentos.");
-   setNotice(`Importação concluída: ${result.processed} orçamentos salvos ou atualizados. ${result.excluded} registros fora dos critérios.`);
+   const parseDay=(value:string)=>{const [year,month,day]=value.split("-").map(Number);return new Date(Date.UTC(year,month-1,day))};
+   const formatDay=(value:Date)=>value.toISOString().slice(0,10);
+   const start=parseDay(draft.start),end=parseDay(draft.end);
+   if(!Number.isFinite(start.getTime())||!Number.isFinite(end.getTime())||start>end)throw Error("Selecione um período válido.");
+   const days:string[]=[];
+   for(let cursor=new Date(start);cursor<=end;cursor=new Date(cursor.getTime()+86400000))days.push(formatDay(cursor));
+   let processed=0,excludedCount=0;
+   for(let index=0;index<days.length;index++){
+    const day=days[index];
+    setNotice(`Importando ${day} (${index+1} de ${days.length})...`);
+    const response=await fetch("/api/quotes",{method:"POST",headers:{Authorization:`Bearer ${session.access_token}`,"Content-Type":"application/json"},body:JSON.stringify({...draft,start:day,end:day})});
+    const result=await response.json();
+    if(!response.ok)throw Error(`Falha em ${day}. ${result.error||"Não foi possível importar este dia."} Os dias anteriores já foram salvos; tente novamente para completar o período.`);
+    processed+=Number(result.processed)||0;excludedCount+=Number(result.excluded)||0;
+   }
+   setNotice(`Importação concluída: ${processed} orçamentos salvos ou atualizados em ${days.length} dia(s). ${excludedCount} registros fora dos critérios.`);
    setSearch("");setPage(1);setFilters({...draft});setReload(v=>v+1);
   }catch(e){setNotice(e instanceof Error?e.message:"Falha na importação. Tente novamente.")}
   finally{importPending.current=false;setImporting(false)}
