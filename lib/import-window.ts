@@ -11,3 +11,9 @@ export function isWithinMissedImportWindow(date:string,now=new Date()){
  const {startDate,endDate}=missedImportWindow(now);
  return date>=startDate&&date<=endDate;
 }
+
+/** Período padrão (sem datas escolhidas): Faltosos carrega os 10 dias anteriores; as demais abas, apenas ontem. */
+export function defaultAppointmentRange(tab:string,now=new Date()){
+ const {startDate,endDate}=missedImportWindow(now);
+ return tab==="Faltosos"?{from:startDate,to:endDate}:{from:endDate,to:endDate};
+}
