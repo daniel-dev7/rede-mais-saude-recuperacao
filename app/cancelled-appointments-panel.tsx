@@ -49,7 +49,7 @@ export default function CancelledAppointmentsPanel({client,units,DatePicker,oper
   const message=`Olá, ${row.patientName}! Tudo bem?\n\nAqui é da equipe da Rede Mais Saúde.\n\nIdentificamos que você possui uma oportunidade de atendimento conosco e gostaríamos de saber se deseja realizar um novo agendamento.\n\nPodemos ajudar você a encontrar o melhor dia e horário!\n\nEstamos à disposição. 😊`;
   const link=whatsappUrl(row.phone,message);
   if(!link)return;
-  const popup=window.open("about:blank","_blank","noopener,noreferrer");
+  const popup=window.open("about:blank","_blank");
   if(!popup){setNotice("Permita a abertura de janelas para iniciar o contato.");return}
   try{
    const {error}=await client.rpc("claim_patient_contact",{p_unit_id:row.unitId,p_source_key:"cancelled",p_record_key:row.id.slice(row.id.indexOf(":")+1)});

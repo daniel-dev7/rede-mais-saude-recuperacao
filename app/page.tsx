@@ -10,6 +10,7 @@ import FinancialEstimates from "./financial-estimates";
 import AppointmentHistory from "./appointment-history";
 import OperatorNameEditor from "./operator-name-editor";
 import {usePatientAssignments} from "./use-patient-assignments";
+import {whatsappUrl} from "../lib/whatsapp";
 import {patientAssignmentFor} from "../lib/patient-assignments";
 import {clinicDay} from "../lib/recovery-analytics";
 import RecoveryBreakdown from "./recovery-breakdown";
@@ -126,16 +127,17 @@ export default function Home(){
  const update=(r:Appointment,status:string)=>recordActivity(r,status);
  async function whatsapp(r:Appointment){
   if(!supabase||!r.patient_phone||r.contact_blocked||!user||interactionBlocked(r))return;
-  const phone=r.patient_phone.replace(/\D/g,"");
-  if(![10,11,12,13].includes(phone.length)||/^0+$/.test(phone)){setMessage("Número de telefone inválido.");return}
-  const popup=window.open("about:blank","_blank","noopener,noreferrer");
+  const msg=tab==="Faltosos"?`Olá, ${r.patient_name}! Tudo bem?\n\nAqui é da equipe da Rede Mais Saúde.\n\nIdentificamos que você possui uma oportunidade de atendimento conosco e gostaríamos de saber se deseja realizar um novo agendamento.\n\nPodemos ajudar você a encontrar o melhor dia e horário!\n\nEstamos à disposição. 😊`:"Olá! Aqui é da Rede Mais Saúde. Gostaríamos de saber se deseja ajuda para reagendar seu atendimento. Podemos conversar?";
+  const link=whatsappUrl(r.patient_phone,msg);
+  if(!link){setMessage("Número de telefone inválido.");return}
+  const popup=window.open("about:blank","_blank");
   if(!popup){setMessage("Permita a abertura de janelas para iniciar o contato.");return}
+  popup.opener=null;
   try{
    const {error}=await supabase.rpc("claim_patient_contact",{p_unit_id:r.unit_id,p_source_key:"missed",p_record_key:r.id});
    if(error){contactAssignments.refresh();throw Error(error.code==="55P03"?"Este paciente está sendo atendido por outro operador.":"Não foi possível reservar o paciente para iniciar o contato.")}
    contactAssignments.refresh();
-   const msg=tab==="Faltosos"?`Olá, ${r.patient_name}! Tudo bem?\n\nAqui é da equipe da Rede Mais Saúde.\n\nIdentificamos que você possui uma oportunidade de atendimento conosco e gostaríamos de saber se deseja realizar um novo agendamento.\n\nPodemos ajudar você a encontrar o melhor dia e horário!\n\nEstamos à disposição. 😊`:"Olá! Aqui é da Rede Mais Saúde. Gostaríamos de saber se deseja ajuda para reagendar seu atendimento. Podemos conversar?";
-   popup.location.href="https://wa.me/"+phone+"?text="+encodeURIComponent(msg);
+   popup.location.href=link;
    const {error:logError}=await supabase.from("contact_events").insert({appointment_id:r.id,operator_id:user,outcome:"whatsapp_open_requested"});
    if(logError)setMessage("Abertura do WhatsApp iniciada, mas não foi possível registrar a tentativa.");
    else setActivityRevision(v=>v+1);

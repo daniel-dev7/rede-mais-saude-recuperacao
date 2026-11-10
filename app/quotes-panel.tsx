@@ -6,6 +6,7 @@ import QuotesBoard from "./quotes-board";
 import {quoteContactStatuses,type Quote} from "../lib/quotes";
 import {isImportOwner} from "../lib/import-access";
 import {quoteBands} from "../lib/quote-mac";
+import {whatsappUrl} from "../lib/whatsapp";
 import {patientAssignmentFor} from "../lib/patient-assignments";
 import {usePatientAssignments} from "./use-patient-assignments";
 type Picker=ComponentType<{label:string;value:string;onChange:(v:string)=>void;min?:string;max?:string}>;
@@ -83,11 +84,13 @@ export default function QuotesPanel({client,units,financial,DatePicker,operatorI
  }
  async function whatsapp(quote:Quote){
   if(!quote.phone||quote.contactBlocked||savingRef.current||importPending.current||interactionBlocked(quote))return;
-  const phone=quote.phone.length<=11?"55"+quote.phone:quote.phone;
   const message="Olá! Aqui é da Rede Mais Saúde. Gostaríamos de saber se deseja ajuda para dar continuidade ao seu orçamento. Podemos conversar?";
-  const popup=window.open("about:blank","_blank","noopener,noreferrer");
+  const link=whatsappUrl(quote.phone,message);
+  if(!link){setNotice("Número de telefone inválido.");return}
+  const popup=window.open("about:blank","_blank");
   if(!popup){setNotice("Permita a abertura de janelas para iniciar o contato.");return}
-  if(await record(quote,quote.contactStatus,"whatsapp_open_requested"))popup.location.href="https://wa.me/"+phone+"?text="+encodeURIComponent(message);
+  popup.opener=null;
+  if(await record(quote,quote.contactStatus,"whatsapp_open_requested"))popup.location.href=link;
   else popup.close();
  }
  async function finishContact(quote:Quote){
