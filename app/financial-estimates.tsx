@@ -5,7 +5,7 @@ import type {AppointmentContact} from "../lib/appointment-history";
 import type {AnalyticsAppointment,QuoteDaily} from "../lib/recovery-analytics";
 import type {SupabaseClient} from "@supabase/supabase-js";
 
-type QuoteTotals={openCount:number;contactedCount:number;recoveredCount:number;openAmount:number;contactedAmount:number;recoveredAmount:number};
+type QuoteTotals={openCount:number;contactedCount:number;recoveredCount:number;partialCount:number;openAmount:number;contactedAmount:number;recoveredAmount:number};
 const money=(value:number)=>value.toLocaleString("pt-BR",{style:"currency",currency:"BRL"});
 
 export default function FinancialEstimates({client,unit,start,end,appointmentPotential,appointmentRecovered,appointmentCount,loadingAppointments,onLoadingChange,rows,history,historyLoading,historyError,recordsError,onRetryHistory}:{client:SupabaseClient;unit:string;start:string;end:string;appointmentPotential:number;appointmentRecovered:number;appointmentCount:number;loadingAppointments:boolean;onLoadingChange?:(loading:boolean)=>void;rows:AnalyticsAppointment[];history:Record<string,AppointmentContact[]>;historyLoading:boolean;historyError:string;recordsError:string;onRetryHistory:()=>void}){
@@ -21,7 +21,7 @@ export default function FinancialEstimates({client,unit,start,end,appointmentPot
    const response=await fetch("/api/quotes?"+params,{headers:{Authorization:`Bearer ${session.access_token}`},signal:controller.signal,cache:"no-store"});
    const result=await response.json();if(!response.ok)throw Error(result.error||"Não foi possível consultar a estimativa de orçamentos.");
    const summary=result.summary;
-   if(!summary||![summary.openCount,summary.contactedCount,summary.recoveredCount,summary.openAmount,summary.contactedAmount,summary.recoveredAmount].every(v=>typeof v==="number"&&Number.isFinite(v)&&v>=0))throw Error("Estimativa financeira de orçamentos indisponível.");
+   if(!summary||![summary.openCount,summary.contactedCount,summary.recoveredCount,summary.partialCount,summary.openAmount,summary.contactedAmount,summary.recoveredAmount].every(v=>typeof v==="number"&&Number.isFinite(v)&&v>=0))throw Error("Estimativa financeira de orçamentos indisponível.");
    if(active){
     setTotals(summary);
     const daily=result.daily;
@@ -42,7 +42,7 @@ export default function FinancialEstimates({client,unit,start,end,appointmentPot
   <h3>Recuperação de orçamentos</h3>
   <div className="metric-grid" aria-busy={loading}>
    <div className="metric-card"><span>Potencial de recuperação de orçamentos</span><strong className="metric-value money-value">{totals?money(totals.openAmount):"—"}</strong><div className="metric-foot">{totals?`${totals.openCount} orçamentos abertos a partir de R$ 300`:"Orçamentos abertos a partir de R$ 300"}</div></div>
-   <div className="metric-card"><span>Recuperação estimada de orçamentos</span><strong className="metric-value money-value">{totals?money(totals.recoveredAmount):"—"}</strong><div className="metric-foot">{totals?`${totals.recoveredCount} orçamentos marcados como Recuperados`:"Soma dos orçamentos marcados como Recuperados"}</div></div>
+   <div className="metric-card"><span>Recebimentos de orçamentos</span><strong className="metric-value money-value">{totals?money(totals.recoveredAmount):"—"}</strong><div className="metric-foot">{totals?`${totals.recoveredCount} integrais e ${totals.partialCount} parciais com recebimentos`:"Recebimentos registrados manualmente"}</div></div>
   </div>
   {loading&&<p className="quotes-state" role="status">Consultando estimativa de orçamentos...</p>}
   {error&&<div className="notice" role="alert">{error} <button type="button" className="icon-button" onClick={()=>setRetry(v=>v+1)}>Tentar novamente</button></div>}

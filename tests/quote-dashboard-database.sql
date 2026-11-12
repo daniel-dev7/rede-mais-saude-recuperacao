@@ -1,4 +1,4 @@
--- Valida as duas fontes de autoria com o papel operador. Tudo é revertido.
+-- Valida recebimentos e autoria por unidade como operador. Tudo é revertido.
 begin;
 create temporary table dashboard_fixture as
 select p.user_id,u.unit_id,gen_random_uuid() as quote_id
@@ -13,10 +13,11 @@ insert into public.imported_quote_amounts(quote_id,unit_id,amount)
 select quote_id,unit_id,350.25 from dashboard_fixture;
 select set_config('request.jwt.claims',json_build_object('sub',user_id,'role','authenticated')::text,true) from dashboard_fixture limit 1;
 set local role authenticated;
-do $$ declare fixture record;begin
+do $$ declare fixture record;receipt_id uuid;state jsonb;begin
  for fixture in select * from dashboard_fixture loop
   assert (select count(*)=0 from public.quote_recovery_operator_amounts(fixture.unit_id,array[fixture.quote_id]));
-  assert public.record_quote_contact(fixture.quote_id,fixture.unit_id,'recovered','pending','status_updated');
+  receipt_id:=gen_random_uuid();state:=public.manage_quote_settlement(fixture.unit_id,fixture.quote_id,0,receipt_id,'receive',jsonb_build_object('amount',350.25,'receivedOn',(now() at time zone 'America/Belem')::date::text));
+  assert state->>'status'='recovered';
   assert (select count(*)=1 from public.quote_contact_events where unit_id=fixture.unit_id and quote_id=fixture.quote_id and action='status_updated' and status='recovered' and operator_id=fixture.user_id);
   assert (select count(*)=1 from public.quote_activity_history(fixture.unit_id,array[fixture.quote_id]) h where h.status='recovered' and h.operator_name='Teste Operador');
   assert (select count(*)=1 and sum(amount)=350.25 and sum(recovered_count)=1 from public.quote_recovery_operator_amounts(fixture.unit_id,array[fixture.quote_id,fixture.quote_id]));
@@ -31,7 +32,8 @@ do $$ declare fixture record;begin
   begin
    assert (select count(*)=0 from public.imported_quote_amounts where quote_id=fixture.quote_id and unit_id=fixture.unit_id),'Individual amounts exposed to operator';
   exception when insufficient_privilege then null;end;
-  assert public.record_quote_contact(fixture.quote_id,fixture.unit_id,'not_recovered','recovered','status_updated');
+  state:=public.manage_quote_settlement(fixture.unit_id,fixture.quote_id,1,gen_random_uuid(),'void_receipt',jsonb_build_object('receiptId',receipt_id,'reason','Correção fictícia'));
+  assert (state->>'received')::numeric=0;
   assert (select count(*)=0 from public.quote_recovery_operator_amounts(fixture.unit_id,array[fixture.quote_id]));
  end loop;
 end $$;

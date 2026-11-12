@@ -2,7 +2,7 @@ import type {AppointmentContact} from "./appointment-history";
 import type {recoveryOriginSummary} from "./recovery-origin";
 
 export type OriginSummary=ReturnType<typeof recoveryOriginSummary>;
-export type QuoteDaily={day:string;openCount:number;contactedCount:number;recoveredCount:number;openAmount:number;contactedAmount:number;recoveredAmount:number};
+export type QuoteDaily={day:string;openCount:number;contactedCount:number;recoveredCount:number;openAmount:number;contactedAmount:number;recoveredAmount:number;remainingAmount?:number};
 export type AnalyticsAppointment={id:string;status:string;appointment_at:string;consultation_price:number};
 export const recoveryMetrics=[
  {key:"totalRecovered",label:"Recuperação total estimada",unit:"money"},
@@ -65,10 +65,9 @@ export function dailyRecovery(days:string[],rows:AnalyticsAppointment[],history:
   const origin=classify(row.status,history[row.id]||[]);
   if(origin){point.recoveredCount++;point.recoveredAmount+=price;point[`${origin}Count`]++;point[`${origin}Amount`]+=price}
  }
- for(const quote of quotes){const point=byDay.get(quote.day);if(!point)continue;point.quoteCount+=quote.openCount;point.quoteContacted+=quote.contactedCount;point.quoteRecoveredCount+=quote.recoveredCount;point.quotePotential+=Math.round(quote.openAmount*100);point.quoteRecovered+=Math.round(quote.recoveredAmount*100)}
+ for(const quote of quotes){const point=byDay.get(quote.day);if(!point)continue;point.quoteCount+=quote.openCount;point.quoteContacted+=quote.contactedCount;point.quoteRecoveredCount+=quote.recoveredCount;point.quotePotential+=Math.round(quote.openAmount*100);point.quoteRecovered+=Math.round(quote.recoveredAmount*100);point.quoteRemaining+=Math.round((quote.remainingAmount??Math.max(0,quote.openAmount-quote.recoveredAmount))*100)}
  for(const point of points){
   point.remainingAmount=Math.max(0,point.potentialAmount-point.recoveredAmount);
-  point.quoteRemaining=Math.max(0,point.quotePotential-point.quoteRecovered);
   point.totalRecovered=point.recoveredAmount+point.quoteRecovered;
   point.rate=point.appointmentCount?point.recoveredCount/point.appointmentCount*100:0;
   for(const metric of recoveryMetrics)if(metric.unit==="money")point[metric.key]/=100;

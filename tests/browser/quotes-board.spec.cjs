@@ -41,8 +41,8 @@ test('list and board share search, pagination and persisted contact outcomes',as
  await expect(page.getByRole('button',{name:'Kanban',exact:true})).toHaveAttribute('aria-pressed','true');
  const card=page.locator('.mac-card').filter({has:page.getByRole('heading',{name:'Paciente fictício 1',exact:true})});
  await expect(card.getByRole('button',{name:'WhatsApp'})).toBeDisabled();
- await card.getByRole('combobox').selectOption('recovered');
- await expect(page.locator('.mac-lane-recovered').getByRole('heading',{name:'Paciente fictício 1',exact:true})).toBeVisible();expect(calls.patch).toBe(1);
+ await card.getByRole('combobox').selectOption('not_recovered');
+ await expect(page.locator('.mac-lane-not_recovered').getByRole('heading',{name:'Paciente fictício 1',exact:true})).toBeVisible();expect(calls.patch).toBe(1);
  await page.getByLabel('Buscar paciente ou código no período').fill('SYN-7');
  await expect(page.locator('.mac-card')).toHaveCount(1);await expect(page.getByRole('heading',{name:'Paciente fictício 7',exact:true})).toBeVisible();
  await expect(page.getByRole('navigation',{name:'Paginação de A recuperar / em atendimento'}).getByRole('button',{name:'Próxima',exact:true})).toBeDisabled();
@@ -54,7 +54,7 @@ test('administrator can update quotes when assignment lookup fails and sees the 
  const calls=await setup(page,{assignmentReadFailure:true});
  await expect(page.getByRole('alert')).toContainText('Como administrador, você ainda pode interagir');
  const outcome=page.getByRole('combobox',{name:'Resultado do contato de Paciente fictício 1'});
- await expect(outcome).toBeEnabled();await outcome.selectOption('recovered');
+ await expect(outcome).toBeEnabled();await outcome.selectOption('not_recovered');
  await expect.poll(()=>calls.patch).toBe(1);
 });
 test('board paginates each lane and searches beyond the current page',async({page})=>{
@@ -81,16 +81,16 @@ test('board paginates each lane and searches beyond the current page',async({pag
  await expect(lane.getByRole('status')).toHaveText('Página 1 de 3 · 1–6 de 16');
  await lane.getByRole('button',{name:'Próxima',exact:true}).click();
  const card=lane.locator('.mac-card').first();
- await card.getByRole('combobox').selectOption('recovered');
- await expect(page.locator('.mac-lane-recovered .mac-card')).toHaveCount(1);
+ await card.getByRole('combobox').selectOption('not_recovered');
+ await expect(page.locator('.mac-lane-not_recovered .mac-card')).toHaveCount(1);
  await expect(lane.getByRole('status')).toHaveText('Página 1 de 3 · 1–6 de 15');
  expect(calls.patch).toBe(1);
 });
 
-test('operator board supports keyboard on mobile and never displays amounts',async({page})=>{
+test('operator board supports keyboard and receipt amounts on mobile',async({page})=>{
  await page.setViewportSize({width:390,height:844});await setup(page,{role:'operator'});
  const toggle=page.getByRole('button',{name:'Kanban',exact:true});await toggle.focus();await page.keyboard.press('Enter');
- await expect(page.locator('.mac-card')).toHaveCount(7);await expect(page.locator('.mac-board')).not.toContainText('R$');
+ await expect(page.locator('.mac-card')).toHaveCount(7);await expect(page.locator('.mac-board')).toContainText('Recebido: R$');
  await expect(page.getByRole('combobox',{name:'Categoria',exact:true})).toHaveCount(0);
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
  await expect(page.getByText('A Lista mostra seis orçamentos por página. O Kanban mostra seis orçamentos por página em cada coluna. A busca abrange todo o período e as unidades selecionadas.')).toBeVisible();
@@ -136,4 +136,25 @@ test('contacted quotes remain visible when switching between list and kanban',as
  await page.getByRole('button',{name:'Kanban',exact:true}).click();
  await expect(page.locator('.mac-lane-active').getByRole('heading',{name:'Paciente fictício 7',exact:true})).toBeVisible();
  expect(calls.patch).toBe(0);
+});
+
+test('operator records a discount and a partial receipt through the settlement dialog',async({page})=>{
+ const calls=await setup(page,{role:'operator',statuses:Array(7).fill('pending')});
+ let state={original:1000,negotiated:1000,received:0,balance:1000,discount:0,closedPartial:false,version:0,status:'pending',receipts:[],history:[]};const operations=[];
+ await page.route('**/api/quotes/settlement**',route=>{
+  if(route.request().method()==='POST'){
+   const body=route.request().postDataJSON();operations.push(body);
+   if(body.action==='negotiate'){expect(body.version).toBe(0);expect(body.payload.amount).toBe(800);state={...state,negotiated:800,discount:200,balance:800,version:1,status:'contacted'}}
+   else{expect(body.action).toBe('receive');expect(body.version).toBe(1);expect(body.payload.amount).toBe(300);state={...state,received:300,balance:500,version:2,status:'partially_recovered',receipts:[{id:body.requestId,amount:300,received_on:body.payload.receivedOn,operator_name:'Operador fictício',voided_at:null,void_reason:null,created_at:new Date().toISOString()}]}}
+  }
+  return route.fulfill({json:{settlement:state}});
+ });
+ await page.getByRole('button',{name:'Desconto e recebimentos',exact:true}).first().click();
+ const dialog=page.getByRole('dialog',{name:'Desconto e recebimentos'});await expect(dialog).toBeVisible();
+ await dialog.getByRole('textbox',{name:'Valor negociado',exact:true}).fill('800');await dialog.getByRole('textbox',{name:'Motivo da alteração'}).fill('Desconto combinado');
+ await dialog.getByRole('button',{name:'Salvar negociação'}).click();await expect(dialog).toContainText('R$ 200,00');
+ await dialog.getByRole('textbox',{name:'Valor do recebimento'}).fill('300');await dialog.getByRole('button',{name:'Registrar recebimento'}).click();
+ await expect(dialog).toContainText('R$ 500,00');await expect(dialog.getByRole('cell',{name:'R$ 300,00',exact:true})).toBeVisible();
+ expect(operations).toHaveLength(2);expect(operations[0].requestId).not.toBe(operations[1].requestId);expect(calls.patch).toBe(0);
+ await dialog.getByRole('button',{name:'Fechar',exact:true}).click();await expect(dialog).not.toBeVisible();
 });

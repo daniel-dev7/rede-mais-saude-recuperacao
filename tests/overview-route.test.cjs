@@ -29,7 +29,7 @@ test('quote overview counts only manual recovered status as recovery in every pe
  const statuses=['pending','contacted','no_response','recovered','not_recovered'];
  const client={from:table=>{
   let offset=0;const q={select:()=>q,eq:()=>q,gte:()=>q,lt:()=>q,order:()=>q,in:()=>q,range:from=>{offset=from;return q},abortSignal:async()=>({data:table==='imported_quotes'?(offset===0?statuses.map((_,i)=>({quote_id:'original-'+i,created_at:'2026-10-10T12:00:00Z'})):[]):table==='quote_recovery'?statuses.map((status,i)=>({quote_id:'original-'+i,status})):statuses.map((_,i)=>({quote_id:'original-'+i,amount:300+i})),error:null})};return q;
- }};
+ },rpc:(name,args)=>{assert.equal(name,'quote_settlement_totals');return {abortSignal:async()=>({data:args.p_quote_ids.map((id,i)=>({quote_id:id,received_amount:i===3?303:0,settlement_status:statuses[i],negotiated_amount:300+i,remaining_amount:i===3?0:300+i,discount_amount:0,closed_amount:0,operator_id:i===3?'synthetic':null,operator_name:'Fictício'})),error:null})}}};
  const signal=new AbortController().signal;
  const admin=await loadOverviewQuotes(client,[unit,other],'2026-10-01','2026-10-15',true,signal);
  assert.equal(admin.total,10);assert.equal(admin.contacted,8);assert.equal(admin.recoveredCount,2);assert.equal(admin.recovered,606);assert.equal(admin.potential,3020);assert.equal(admin.remaining,2414);

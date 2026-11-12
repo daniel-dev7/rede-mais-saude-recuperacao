@@ -1,3 +1,4 @@
+import {loadSettlementTotals,receiptStatuses} from "../../../lib/quote-settlement";
 import {NextResponse} from "next/server";
 import {createClient} from "@supabase/supabase-js";
 import {DRCLICK_CLINICS} from "../../../lib/drclick";
@@ -82,6 +83,7 @@ export async function GET(request:Request){
    const statuses=new Map(tracking?.map(t=>[t.quote_id,t.status]));
    for(const quote of batch)quote.contactStatus=statuses.get(quote.id)||"pending";
   }
+  await loadSettlementTotals(ctx.client!,result.quotes,sourceUnit.id);
   return result;
   });
   const result={quotes:results.flatMap(r=>r.quotes).sort((a,b)=>b.createdAt.localeCompare(a.createdAt)||(a.unitName||"").localeCompare(b.unitName||"")||a.id.localeCompare(b.id)),excluded:results.reduce((sum,r)=>sum+r.excluded,0)};
@@ -153,6 +155,7 @@ export async function POST(request:Request){
 export async function PATCH(request:Request){
  let body:Record<string,unknown>;try{body=await request.json()}catch{return json({error:"Dados inválidos."},400)}
  if(!body||typeof body!=="object"||Array.isArray(body)||typeof body.unit!=="string"||!validUuid(body.quoteId)||typeof body.status!=="string"||!quoteStoredStatuses.includes(body.status)||typeof body.expectedStatus!=="string"||!quoteStoredStatuses.includes(body.expectedStatus)||!['status_updated','whatsapp_open_requested'].includes(String(body.action)))return json({error:"Dados inválidos."},400);
+ if(body.action==="status_updated"&&receiptStatuses.includes(body.status as string))return json({error:"Use Desconto e recebimentos para registrar o valor recebido."},400);
  const ctx=await access(request,body.unit);if(ctx.error)return ctx.error;
  if(body.unit==="Todas")return json({error:"Informe a unidade do orçamento."},400);
  const {data,error}=await ctx.client!.rpc("record_quote_contact",{p_quote_id:body.quoteId,p_unit_id:ctx.unit!.id,p_status:body.status,p_expected_status:body.expectedStatus,p_action:body.action});

@@ -17,14 +17,17 @@ select quote_id,unit_id,350.25 from manual_quote_fixture;
 select set_config('request.jwt.claims',json_build_object('sub',user_id,'role','authenticated')::text,true)
 from manual_quote_fixture limit 1;
 set local role authenticated;
-do $$ declare fixture record;begin
+do $$ declare fixture record;state jsonb;receipt_id uuid;begin
  for fixture in select * from manual_quote_fixture loop
-  assert public.record_quote_contact(fixture.quote_id,fixture.unit_id,'recovered','pending','status_updated');
+  begin perform public.record_quote_contact(fixture.quote_id,fixture.unit_id,'recovered','pending','status_updated');raise exception 'Receipt required';exception when invalid_parameter_value then null;end;
+  receipt_id:=gen_random_uuid();state:=public.manage_quote_settlement(fixture.unit_id,fixture.quote_id,0,receipt_id,'receive',jsonb_build_object('amount',350.25,'receivedOn',(now() at time zone 'America/Belem')::date::text));
+  assert state->>'status'='recovered';
   assert (select status='recovered' from public.quote_recovery where quote_id=fixture.quote_id and unit_id=fixture.unit_id);
-  assert not public.record_quote_contact(fixture.quote_id,fixture.unit_id,'recovered','pending','status_updated');
-  assert public.record_quote_contact(fixture.quote_id,fixture.unit_id,'not_recovered','recovered','status_updated');
-  assert public.record_quote_contact(fixture.quote_id,fixture.unit_id,'recovered','not_recovered','status_updated');
-  assert (select count(*)=3 from public.quote_activity_history(fixture.unit_id,array[fixture.quote_id]));
+  state:=public.manage_quote_settlement(fixture.unit_id,fixture.quote_id,0,receipt_id,'receive',jsonb_build_object('amount',350.25,'receivedOn',(now() at time zone 'America/Belem')::date::text));
+  assert (state->>'version')::int=1;
+  state:=public.manage_quote_settlement(fixture.unit_id,fixture.quote_id,1,gen_random_uuid(),'void_receipt',jsonb_build_object('receiptId',receipt_id,'reason','Correção fictícia'));
+  assert state->>'status'='contacted' and (state->>'received')::numeric=0;
+  assert (select count(*)=2 from public.quote_activity_history(fixture.unit_id,array[fixture.quote_id]));
  end loop;
 end $$;
 reset role;

@@ -60,3 +60,19 @@ Ao iniciar uma interação, o paciente fica atribuído ao operador nas três lis
 ## Painel executivo e análise por origem
 
 Painel claro com pizzas, oportunidades por origem, ranking de clínicas/especialidades/exames com faltosos e cancelados, séries diárias e concentração por horário. Dados agregados de unidades autorizadas; valores exclusivos de administradores. **Aplicar a migração de detalhes/preços antes de publicar**. Veja [limites dos indicadores, preenchimento D-1 e ativação](docs/PAINEL_EXECUTIVO.md).
+
+
+## Descontos e recebimentos de orçamentos
+
+Em Orçamentos em aberto, use **Desconto e recebimentos** para registrar o valor negociado, cada recebimento e a data. O valor original fica preservado no primeiro lançamento. Negociações não podem ficar abaixo do valor já recebido, nem acima do original. Pagamentos não podem exceder o saldo ou usar data futura.
+
+O status vem do saldo: Parcialmente recuperado enquanto houver saldo; Recuperados quando o total negociado for recebido; Parcial encerrado quando a equipe encerrar o restante com motivo. Encerrar o saldo não aumenta a receita. Correções usam estorno com motivo, sem apagar o lançamento. O autor do recebimento ou um administrador pode estorná-lo.
+
+O painel e o relatório somam somente recebimentos válidos, incluindo parcelas. Descontos e saldo encerrado são exibidos separadamente para o administrador. Cada orçamento com recebimento conta uma vez para o responsável pelo primeiro recebimento; cada parcela mantém também seu próprio autor. A equipe visualiza os valores recebidos nas unidades autorizadas. A negociação individual exige acesso à unidade e respeita a exclusividade do atendimento.
+
+A API autenticada `/api/quotes/settlement` utiliza RPCs com versão e identificador idempotente. O histórico e os recebimentos ficam em tabelas privadas, sem escrita direta por operadores. Aplicar as migrações de negociação e de proteção de contatos antes de publicar o aplicativo atualizado. Nenhuma variável de ambiente nova é necessária.
+
+Os filtros e gráficos continuam agrupados pela **data de criação do orçamento**, não pela data do recebimento. Os registros são manuais, sem conciliação automática de pagamento com o DrClick. Orçamentos antigos marcados sem recebimentos não geram receita presumida; devem receber seus lançamentos reais.
+
+Validação: `npm test`, `npm run typecheck`, `npm run build`. Os cenários SQL de `tests/quote-settlement-database.sql`, `tests/quote-dashboard-database.sql` e `tests/quote-manual-recovery-database.sql` usam fixtures fictícias e ROLLBACK. O teste de parcelas exige o perfil ativo Teste Operador e um administrador ativo; os dois testes de unidades exigem duas unidades autorizadas para o operador.
+
