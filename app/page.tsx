@@ -14,7 +14,7 @@ import {whatsappUrl} from "../lib/whatsapp";
 import {patientAssignmentFor} from "../lib/patient-assignments";
 import {clinicDay} from "../lib/recovery-analytics";
 import RecoveryBreakdown from "./recovery-breakdown";
-import {recoveryOrigin,recoveryOrigins,recoveryOriginSummary} from "../lib/recovery-origin";
+import {recoveryOrigin,recoveryOrigins,recoveryOriginSummary,teamRescheduled} from "../lib/recovery-origin";
 import {useAppointmentHistory} from "./use-appointment-history";
 import {defaultAppointmentRange,missedImportWindow} from "../lib/import-window";
 import {appointmentStatuses,displayAppointmentStatus} from "../lib/appointment-status";
@@ -100,7 +100,7 @@ export default function Home(){
  const filtered=useMemo(()=>rows.filter(r=>{const day=clinicDay(r.appointment_at);return (appliedFilters.unit==="Todas"||r.clinic_units?.name===appliedFilters.unit)&&(!effectiveFrom||day>=effectiveFrom)&&(!effectiveTo||day<=effectiveTo)&&((r.patient_name+" "+r.specialty+" "+(r.clinic_units?.name??"")).toLowerCase().includes((tab==="Financeiro"?"":appliedFilters.search).toLowerCase()))}),[rows,appliedFilters,effectiveFrom,effectiveTo,tab]);
  const [page,setPage]=useState(1);
   const originSummary=useMemo(()=>recoveryOriginSummary(filtered,history),[filtered,history]);
- const teamRows=useMemo(()=>filtered.filter(r=>recoveryOrigin(r.status,history[r.id]||[])==="active"),[filtered,history]);
+ const teamRows=useMemo(()=>filtered.filter(r=>teamRescheduled(r.status,history[r.id]||[])),[filtered,history]);
  const visible=useMemo(()=>(tab==="Pacientes"?teamRows:filtered).filter(r=>statusFilter==="Todos"||r.status===statusFilter),[filtered,teamRows,statusFilter,tab]);
  const rescheduled=filtered.filter(r=>r.status==="rescheduled").length;
  const attended=filtered.filter(r=>r.status==="attended").length;

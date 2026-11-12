@@ -17,6 +17,12 @@ export function recoveryOrigin(status:string,events:AppointmentContact[]):Recove
  return "passive";
 }
 
+// O acompanhamento inclui quem ainda aguarda comparecimento; os indicadores
+// financeiros continuam exigindo status attended em recoveryOrigin.
+export function teamRescheduled(status:string,events:AppointmentContact[]):boolean{
+ return (status==="rescheduled"||status==="attended")&&recoveryOrigin("attended",events)==="active";
+}
+
 export function recoveryOriginSummary(rows:{id:string;status:string;consultation_price:number}[],history:Record<string,AppointmentContact[]>){
  const result={active:{count:0,amount:0},passive:{count:0,amount:0},unknown:{count:0,amount:0}};
  for(const row of rows){

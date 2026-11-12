@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {recoveryOrigin,recoveryOriginSummary} from '../lib/recovery-origin.ts';
+import {recoveryOrigin,recoveryOriginSummary,teamRescheduled} from '../lib/recovery-origin.ts';
 const event=(outcome,marker,hour=12)=>({id:'synthetic-'+hour,appointment_id:'synthetic',outcome,marker,created_at:`2026-10-16T${hour}:00:00Z`,operator_name:'Operador fictício'});
 const rescheduled=event('rescheduled','platform_status:rescheduled',10);
 const automatic=event('attendance_confirmed','system_attendance',12);
@@ -34,4 +34,24 @@ test('reset starts a new recovery cycle without attributing an older reschedulin
 test('summary partitions eligible rows and keeps monetary cents',()=>{
  const rows=[['a','rescheduled',0.1],['b','rescheduled',0.2],['c','attended',100],['d','attended',200],['e','pending',300]].map(([id,status,consultation_price])=>({id,status,consultation_price}));
  assert.deepEqual(recoveryOriginSummary(rows,{a:[rescheduled],b:[rescheduled],c:[automatic]}),{active:{count:0,amount:0},passive:{count:2,amount:300},unknown:{count:0,amount:0}});
+});
+
+test('team follow-up retains waiting patients without recognizing financial recovery',()=>{
+ const rows=[{id:'waiting',status:'rescheduled',consultation_price:150},{id:'returned',status:'attended',consultation_price:100},{id:'external',status:'rescheduled',consultation_price:200}];
+ const history={waiting:[rescheduled],returned:[rescheduled,automatic],external:[]};
+ const team=rows.filter(row=>teamRescheduled(row.status,history[row.id]));
+ assert.deepEqual(team.map(row=>row.id),['waiting','returned']);
+ assert.equal(team.filter(row=>row.status==='rescheduled').length,1);
+ assert.equal(team.filter(row=>row.status==='attended').length,1);
+ assert.deepEqual(recoveryOriginSummary(rows,history),{active:{count:1,amount:100},passive:{count:0,amount:0},unknown:{count:0,amount:0}});
+});
+test('team follow-up excludes stale, invalid and late rescheduling evidence',()=>{
+ const reset=event('contacted','platform_status:pending',11);
+ for(const status of ['pending','no_response','opted_out'])assert.equal(teamRescheduled(status,[rescheduled]),false);
+ assert.equal(teamRescheduled('rescheduled',[]),false);
+ assert.equal(teamRescheduled('rescheduled',[rescheduled,reset]),false);
+ assert.equal(teamRescheduled('rescheduled',[rescheduled,reset,event('rescheduled','platform_status:rescheduled',13)]),true);
+ assert.equal(teamRescheduled('attended',[automatic,event('rescheduled','platform_status:rescheduled',13)]),false);
+ assert.equal(teamRescheduled('attended',[automatic,event('rescheduled','platform_status:rescheduled',12)]),false);
+ assert.equal(teamRescheduled('rescheduled',[{...rescheduled,created_at:'invalid'}]),false);
 });
