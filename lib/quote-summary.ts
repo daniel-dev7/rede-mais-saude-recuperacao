@@ -25,6 +25,10 @@ export async function collectQuotePages(load:(page:number)=>Promise<{quotes:Quot
   const first=await load(1);
   if(first.page!==1)throw Error("A paginação do DrClick retornou uma página diferente da solicitada.");
   if(first.total>10000)throw Error("Consulte um período menor para calcular todos os orçamentos.");
+  // Uma primeira página curta só encerra a leitura quando o total também cabe nela.
+  // Do contrário, aceitar o resultado omitiria orçamentos sem aviso.
+  if(first.sourceCount!==undefined&&first.sourceCount<6&&first.total>first.sourceCount)
+   throw Error("Não foi possível carregar todos os orçamentos do DrClick.");
   const results=[first];let page=2,finished=(first.sourceCount??first.quotes.length)<6,unstable=false;
   while(!finished&&page<=1667){
    const pages=Array.from({length:Math.min(concurrency,1667-page+1)},(_,index)=>page+index);
