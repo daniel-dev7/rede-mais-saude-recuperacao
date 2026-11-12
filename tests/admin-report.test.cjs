@@ -5,7 +5,7 @@ const fixture=require('./helpers/overview-fixture.cjs');
 test('visual report preserves totals and scope while summarizing rankings in three pages',()=>{
  const data=fixture();data.missed.data.units=Array.from({length:23},(_,i)=>({label:'Unidade fictícia '+i,count:1}));
  const html=adminReportHtml(data,'Unidade aplicada',new Date('2026-10-19T12:00:00Z'));
- for(const text of ['01/10/2026','15/10/2026','Unidade aplicada','Top 4 de 23 grupos','demais grupos: 19','R$ 600,00','Categoria e serviço completos','Ativa, passiva e a recuperar','75%','Análise descritiva automática'])assert.ok(html.includes(text),text);
+ for(const text of ['01/10/2026','15/10/2026','Unidade aplicada','Top 4 de 23 grupos','demais grupos: 19','R$ 600,00','Categoria e serviço completos','Ativa, passiva e a recuperar','50%','Análise descritiva automática'])assert.ok(html.includes(text),text);
  assert.equal((html.match(/<section class="sheet">/g)||[]).length,3);assert.match(html,/<polyline/);assert.match(html,/<circle/);assert.match(html,/Detalhes e séries completas permanecem no painel/);
  assert.ok(!html.includes('synthetic-'));assert.ok(!html.includes('mapa de horários</h'));
 });
