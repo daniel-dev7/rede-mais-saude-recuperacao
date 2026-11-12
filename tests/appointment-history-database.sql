@@ -13,13 +13,14 @@ insert into public.operator_units(user_id,unit_id) select uid,unit from activity
 insert into public.missed_appointments(id,external_id,unit_id,patient_name,patient_phone,specialty,appointment_at,consultation_price,paid_amount,status)
 select appointment,'activity-test-'||appointment,unit,'Paciente fictício','91999999999','Consulta',now(),100,0,'pending' from activity_fixture
 union all select other_appointment,'activity-test-'||other_appointment,other_unit,'Paciente fictício','91999999999','Consulta',now(),100,0,'pending' from activity_fixture;
+insert into public.imported_quotes(quote_id,unit_id,code,patient_name,phone,created_at,item_count) select quote,unit,'fixture-'||quote,'Paciente fictício','91999999999',now(),1 from activity_fixture;
 select set_config('request.jwt.claims',json_build_object('sub',uid,'role','authenticated')::text,true) from activity_fixture;
 set local role authenticated;
 do $$ begin
  assert public.record_appointment_activity((select appointment from activity_fixture),'pending','pending','contact_recorded');
  assert public.record_appointment_activity((select appointment from activity_fixture),'pending','rescheduled','status_updated');
  assert public.record_quote_contact((select quote from activity_fixture),(select unit from activity_fixture),'contacted','pending','status_updated');
- assert not public.record_appointment_activity((select appointment from activity_fixture),'pending','attended','status_updated');
+ begin perform public.record_appointment_activity((select appointment from activity_fixture),'pending','attended','status_updated'); raise exception 'Manual attended update accepted'; exception when invalid_parameter_value then null; end;
  assert (select count(*)=2 from public.appointment_contact_history(array[(select appointment from activity_fixture)]));
  assert (select count(*)=0 from public.appointment_contact_history(array[(select other_appointment from activity_fixture)]));
  begin
@@ -31,15 +32,15 @@ reset role;
 select set_config('request.jwt.claims',json_build_object('sub',second_uid,'role','authenticated')::text,true) from activity_fixture;
 set local role authenticated;
 do $$ begin
- assert not public.record_appointment_activity((select appointment from activity_fixture),'rescheduled','attended','status_updated');
- assert public.record_quote_contact((select quote from activity_fixture),(select unit from activity_fixture),'recovered','contacted','status_updated');
- assert public.record_quote_contact((select quote from activity_fixture),(select unit from activity_fixture),'not_recovered','recovered','status_updated');
- assert (select count(distinct operator_name)=2 from public.quote_activity_history((select unit from activity_fixture),array[(select quote from activity_fixture)]));
+ begin perform public.record_appointment_activity((select appointment from activity_fixture),'rescheduled','attended','status_updated'); raise exception 'Manual attended update accepted'; exception when invalid_parameter_value then null; end;
+ begin perform public.record_quote_contact((select quote from activity_fixture),(select unit from activity_fixture),'recovered','contacted','status_updated'); raise exception 'Cross-operator contact accepted'; exception when lock_not_available then null; end;
+ 
+ assert (select count(distinct operator_name)=1 from public.quote_activity_history((select unit from activity_fixture),array[(select quote from activity_fixture)]));
  begin
   perform * from public.quote_activity_history((select other_unit from activity_fixture),array[(select quote from activity_fixture)]);
   raise exception 'Unauthorized quote history was accepted';
  exception when insufficient_privilege then null;end;
- assert (select count(distinct operator_name)=2 from public.appointment_contact_history(array[(select appointment from activity_fixture)]));
+ assert (select count(distinct operator_name)=1 from public.appointment_contact_history(array[(select appointment from activity_fixture)]));
  assert (select count(*)=0 from public.appointment_contact_history(array[(select appointment from activity_fixture)]) where marker='platform_status:attended');
 end $$;
 reset role;
