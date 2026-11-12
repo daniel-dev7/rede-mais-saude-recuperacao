@@ -10,6 +10,6 @@ export default function RecoveryBreakdown({summary,financial,loading,error,onRet
   })}</div>
   {loading&&<p role="status" className="panel-description">Consultando a origem das recuperações...</p>}
   {error&&<div role="alert" className="notice">{error} <button type="button" className="icon-button" onClick={onRetry}>Tentar novamente</button></div>}
-  <p className="panel-description">Inclui reagendados e comparecimentos, contados uma única vez por registro. Valores estimados não confirmam pagamento. O DrClick ainda não informa reagendamentos externos antes do comparecimento.</p>
+  <p className="panel-description">Inclui somente comparecimentos confirmados pelo DrClick, contados uma única vez por registro. Valores estimados não confirmam pagamento. O DrClick ainda não informa reagendamentos externos antes do comparecimento.</p>
  </section>;
 }
