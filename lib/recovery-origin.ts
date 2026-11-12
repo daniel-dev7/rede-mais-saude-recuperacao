@@ -6,7 +6,7 @@ export type RecoveryOrigin=keyof typeof recoveryOrigins;
 // Regra de negócio: recuperação sem reagendamento comprovado no painel é passiva (outros canais).
 // O histórico não identifica qual canal externo realizou o reagendamento.
 export function recoveryOrigin(status:string,events:AppointmentContact[]):RecoveryOrigin|null{
- if(status!=="rescheduled"&&status!=="attended")return null;
+ if(status!=="attended")return null;
  const ordered=events.filter(event=>Number.isFinite(Date.parse(event.created_at))).sort((a,b)=>Date.parse(a.created_at)-Date.parse(b.created_at));
  const reset=ordered.filter(event=>event.marker==="platform_status:pending").at(-1);
  const cycle=reset?ordered.filter(event=>Date.parse(event.created_at)>Date.parse(reset.created_at)):ordered;
@@ -15,6 +15,12 @@ export function recoveryOrigin(status:string,events:AppointmentContact[]):Recove
  const rescheduled=cycle.some(event=>event.outcome==="rescheduled"&&(!confirmation||Date.parse(event.created_at)<Date.parse(confirmation.created_at)));
  if(rescheduled)return "active";
  return "passive";
+}
+
+// O acompanhamento inclui quem ainda aguarda comparecimento; os indicadores
+// financeiros continuam exigindo status attended em recoveryOrigin.
+export function teamRescheduled(status:string,events:AppointmentContact[]):boolean{
+ return (status==="rescheduled"||status==="attended")&&recoveryOrigin("attended",events)==="active";
 }
 
 export function recoveryOriginSummary(rows:{id:string;status:string;consultation_price:number}[],history:Record<string,AppointmentContact[]>){

@@ -7,8 +7,8 @@ async function setup(page,{role='admin',historyFailure=false,delay=0}={}){
  await page.addInitScript(({user,token,exp})=>localStorage.setItem('sb-test-auth-token',JSON.stringify({access_token:token,refresh_token:'synthetic',expires_at:exp,token_type:'bearer',user})),{user,token,exp});
  const today=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Belem',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
  const day=new Date(today+'T12:00:00Z');day.setUTCDate(day.getUTCDate()-1);
- const rows=['attended','attended','attended','pending'].map((status,i)=>({id:`00000000-0000-4000-8000-${String(i+10).padStart(12,'0')}`,patient_name:`Paciente fictício ${i+1}`,patient_phone:null,specialty:'Consulta',appointment_at:day.toISOString(),status,unit_id:'unit-test',clinic_units:{name:'Unidade fictícia'}}));
- const events=[{id:'reschedule',appointment_id:rows[0].id,outcome:'rescheduled',marker:'platform_status:rescheduled',created_at:'2026-10-15T10:00:00Z',operator_name:'Operador fictício'},...rows.slice(0,2).map((row,i)=>({id:'attendance-'+i,appointment_id:row.id,outcome:'attendance_confirmed',marker:'system_attendance',created_at:'2026-10-16T12:00:00Z',operator_name:null}))];
+ const rows=['attended','attended','attended','pending','rescheduled','rescheduled'].map((status,i)=>({id:`00000000-0000-4000-8000-${String(i+10).padStart(12,'0')}`,patient_name:`Paciente fictício ${i+1}`,patient_phone:null,specialty:'Consulta',appointment_at:day.toISOString(),status,unit_id:'unit-test',clinic_units:{name:'Unidade fictícia'}}));
+ const events=[{id:'waiting-reschedule',appointment_id:rows[4].id,outcome:'rescheduled',marker:'platform_status:rescheduled',created_at:'2026-10-15T10:00:00Z',operator_name:'Operador fictício'},{id:'reschedule',appointment_id:rows[0].id,outcome:'rescheduled',marker:'platform_status:rescheduled',created_at:'2026-10-15T10:00:00Z',operator_name:'Operador fictício'},...rows.slice(0,2).map((row,i)=>({id:'attendance-'+i,appointment_id:row.id,outcome:'attendance_confirmed',marker:'system_attendance',created_at:'2026-10-16T12:00:00Z',operator_name:null}))];
  await page.route('https://test.supabase.invalid/**',async route=>{
   const url=new URL(route.request().url());
   if(url.pathname.startsWith('/auth/'))return route.fulfill({json:user});
@@ -38,7 +38,7 @@ test('recovery breakdown partitions totals, filters rows, and remains consistent
  const composition=page.getByRole('region',{name:'Composição da recuperação'});
  await expect(composition.getByRole('button',{name:/Recuperação ativa/}).locator('strong')).toHaveText('R$ 100,00');await expect(composition.getByRole('button',{name:/Recuperação passiva/}).locator('strong')).toHaveText('R$ 200,00');await expect(composition).not.toContainText('Origem não identificada');
  await page.getByRole('button',{name:'Pacientes',exact:true}).click();
- await expect(page.locator('.patient-table tbody tr')).toHaveCount(1);
+ await expect(page.locator('.patient-table tbody tr')).toHaveCount(2);
  await expect(page.locator('.patient-table').getByText('Paciente fictício 1',{exact:true})).toBeVisible();
  await expect(page.locator('.patient-table')).not.toContainText('Paciente fictício 2');
  await expect(page.locator('.patient-table')).not.toContainText('Paciente fictício 3');
@@ -66,4 +66,23 @@ test('operator sees counts without amounts on narrow screens',async({page})=>{
  await filter.focus();await page.keyboard.press('ArrowDown');await page.keyboard.press('Enter');
  await expect(filter).toBeFocused();
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+});
+
+for(const role of ['admin','operator'])test(`${role} follows waiting patients without manual attendance or financial leakage`,async({page})=>{
+ await setup(page,{role});
+ await page.getByRole('button',{name:'Pacientes',exact:true}).click();
+ const followup=page.locator('section').filter({has:page.getByRole('heading',{name:'Pacientes reagendados pelo painel',exact:true})});
+ await expect(followup.locator('.metric-value')).toHaveText(['2','1','1']);
+ await expect(page.locator('.patient-table tbody tr')).toHaveCount(2);
+ await expect(page.locator('.patient-table').getByText('Paciente fictício 5',{exact:true})).toBeVisible();
+ await expect(page.locator('.patient-table')).not.toContainText('Paciente fictício 6');
+ const waiting=page.getByRole('combobox',{name:'Status de Paciente fictício 5',exact:true});
+ await expect(waiting.locator('option[value="attended"]')).toHaveCount(0);
+ await expect(page.getByRole('combobox',{name:'Status de Paciente fictício 1',exact:true})).toBeDisabled();
+ if(role==='operator'){
+  await expect(page.locator('.patient-table')).not.toContainText('R$');
+  await expect(page.getByRole('columnheader',{name:'VALOR',exact:true})).toHaveCount(0);
+ }
+ await page.getByRole('combobox',{name:'Filtrar por status'}).selectOption('rescheduled');
+ await expect(page.locator('.patient-table tbody tr')).toHaveCount(1);
 });

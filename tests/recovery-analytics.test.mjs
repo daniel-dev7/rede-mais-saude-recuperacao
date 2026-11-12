@@ -8,7 +8,7 @@ test('daily cohorts preserve cent totals, origin partition and clinic dates incl
  const rows=[['a','rescheduled',100,'2026-10-02T02:30:00Z'],['b','attended',200,'2026-10-02T14:00:00Z'],['c','attended',0.2,'2026-10-02T14:00:00Z'],['d','pending',0.1,'2026-10-02T14:00:00Z'],['e','no_response',300,'2026-10-02T14:00:00Z']].map(([id,status,consultation_price,appointment_at])=>({id,status,consultation_price,appointment_at}));
  const history={a:[event('rescheduled','platform_status:rescheduled')],b:[event('attendance_confirmed','system_attendance')]};
  const points=dailyRecovery(chartDays('2026-10-01','2026-10-03'),rows,history,recoveryOrigin,[{day:'2026-10-02',openCount:2,contactedCount:1,openAmount:1000,contactedAmount:300}]);
- assert.equal(points[0].activeAmount,100);assert.equal(points[1].passiveAmount,200.2);assert.equal(points[1].unknownAmount,0);assert.equal(points[1].remainingAmount,300.1);assert.equal(points[1].totalRecovered,500.2);assert.equal(points[1].rate,50);assert.equal(points[2].appointmentCount,0);assert.equal(points[2].rate,0);
+ assert.equal(points[0].activeAmount,0);assert.equal(points[1].passiveAmount,200.2);assert.equal(points[1].unknownAmount,0);assert.equal(points[1].remainingAmount,300.1);assert.equal(points[1].totalRecovered,500.2);assert.equal(points[1].rate,50);assert.equal(points[2].appointmentCount,0);assert.equal(points[2].rate,0);
  for(const point of points)assert.equal(Math.round(point.potentialAmount*100),Math.round((point.activeAmount+point.passiveAmount+point.unknownAmount+point.remainingAmount)*100));
  const parts=recoveryComposition(600.3,300.2,recoveryOriginSummary(rows,history));assert.equal(parts.at(-1).amount,300.1);
  assert.equal(clinicDay(rows[0].appointment_at),'2026-10-01');

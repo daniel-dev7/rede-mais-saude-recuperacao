@@ -29,7 +29,7 @@ export async function loadOverviewAppointments(client:SupabaseClient,units:Unit[
  });
  const rows=results.flat(),history:Record<string,AppointmentContact[]>={};
  if(kind==="missed"){
-  const recovered=rows.filter(row=>["rescheduled","attended"].includes(row.status));
+  const recovered=rows.filter(row=>row.status==="attended");
   for(let i=0;i<recovered.length;i+=100){for(let offset=0;;){
    const {data,error}=await client.rpc("appointment_contact_history",{p_appointment_ids:recovered.slice(i,i+100).map(row=>row.id)}).order("created_at").order("id").range(offset,offset+499).abortSignal(signal);if(error)throw Error("History unavailable");if(!data?.length)break;for(const event of data as AppointmentContact[])(history[event.appointment_id]??=[]).push(event);offset+=data.length;
   }}

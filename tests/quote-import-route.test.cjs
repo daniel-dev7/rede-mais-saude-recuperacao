@@ -56,6 +56,6 @@ test('only owner administrators can import and missing service credentials never
  assert.equal((await route.POST(request())).status,503);assert.equal(calls.load,0);
 });
 test('invalid period is rejected before external access and save failure is sanitized',async()=>{
- let f=fixture();assert.equal((await f.route.POST(f.request({unit:'Todas',start:'2026-01-01',end:'2026-01-11'}))).status,400);assert.equal(f.calls.load,0);
+ let f=fixture();assert.equal((await f.route.POST(f.request({unit:'Todas',start:'2026-02-30',end:'2026-03-01'}))).status,400);assert.equal(f.calls.load,0);
  f=fixture({failSave:true});const response=await f.route.POST(f.request());assert.equal(response.status,502);assert.equal((await response.text()).includes('sensitive'),false);
 });

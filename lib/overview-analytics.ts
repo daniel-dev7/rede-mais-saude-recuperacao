@@ -18,11 +18,17 @@ export function imagingSpecialty(row:OverviewRow):"ULTRASSONOGRAFIA"|"TOMOGRAFIA
  for(const label of [row.itemName,row.categoryName,row.specialty]){const value=normalizeSpecialty(label||"");if(/tomograf|\btc\b/.test(value))return "TOMOGRAFIA";if(/ultra\s*s?(?:som|son)|\busg\b/.test(value))return "ULTRASSONOGRAFIA"}
  return null;
 }
-export function isExam(row:OverviewRow){
- const item=normalizeSpecialty(row.itemName||"");
- if(!item||["ULTRASSONOGRAFIA","ULTRASSOM","USG","TOMOGRAFIA","TOMOGRAFIA COMPUTADORIZADA"].includes(item))return false;
- return imagingSpecialty({...row,categoryName:null,specialty:""})!==null;
+export function examLabel(row:OverviewRow):string|null{
+ // Alguns registros de exames do DrClick não possuem item_name, mas trazem
+ // o exame específico em specialty. Não confundir a família com um exame.
+ const generic=["ULTRASSONOGRAFIA","ULTRASSOM","USG","TOMOGRAFIA","TOMOGRAFIA COMPUTADORIZADA"];
+ for(const label of [row.itemName,row.specialty]){
+  const name=normalizeSpecialty(label||"");
+  if(name&&!generic.includes(name)&&imagingSpecialty({...row,itemName:label,categoryName:null,specialty:""}))return label!.trim();
+ }
+ return null;
 }
+export function isExam(row:OverviewRow){return examLabel(row)!==null;}
 export function aggregateAppointments(rows:OverviewRow[],start:string,end:string,financial:boolean,kind:"missed"|"cancelled",history:Record<string,AppointmentContact[]>={}){
  const days=chartDays(start,end);if(!days)throw Error("Invalid period");
  const daily=days.map(day=>({day,total:0,recovered:0,...(financial?{potential:0,recoveredAmount:0}:{} )}));const map=new Map(daily.map(day=>[day.day,day]));
@@ -44,6 +50,6 @@ export function aggregateAppointments(rows:OverviewRow[],start:string,end:string
  return {total:rows.length,recovered,counts,origins,daily,heat,knownServices,
   units:rankLabels(rows.map(row=>row.unitName)),
   categories:rankLabels(rows.map(row=>imagingSpecialty(row)||row.categoryName||row.specialty)),
-  exams:rankLabels(rows.filter(isExam).map(row=>row.itemName!)),
+  exams:rankLabels(rows.map(examLabel).filter((label):label is string=>label!==null)),
   ...(financial?{potential:potential/100,recoveredAmount:recoveredAmount/100,remaining:Math.max(0,potential-recoveredAmount)/100,knownAmounts}:{} )};
 }
