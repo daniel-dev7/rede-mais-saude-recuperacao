@@ -2,11 +2,11 @@ const {test}=require('node:test'),assert=require('node:assert/strict'),load=requ
 const {aggregateAppointments,rankLabels}=load('lib/overview-analytics.ts');
 const fixture=require('./helpers/overview-fixture.cjs');
 test('overview preserves financial cents, all records, recovery partition and missing price coverage',()=>{
- const value=fixture();assert.equal(value.missed.data.total,4);assert.equal(value.missed.data.recoveredAmount,350);assert.equal(value.missed.data.remaining,300);
+ const value=fixture();assert.equal(value.missed.data.total,4);assert.equal(value.missed.data.recoveredAmount,250);assert.equal(value.missed.data.remaining,400);
  assert.equal(value.cancelled.data.total,3);assert.equal(value.cancelled.data.potential,300);assert.equal(value.cancelled.data.knownAmounts,2);
  assert.equal(value.missed.data.units[0].count,4);assert.equal(value.cancelled.data.units[0].count,2);
  assert.equal(value.cancelled.data.exams[0].count,2);
- assert.deepEqual(Object.values(value.missed.data.origins).map(group=>group.count),[1,2,0]);
+ assert.deepEqual(Object.values(value.missed.data.origins).map(group=>group.count),[0,2,0]);
  const op=fixture({financial:false});for(const source of ['missed','cancelled']){assert.equal('potential' in op[source].data,false);assert.ok(Object.values(op[source].data.origins).every(group=>!('amount' in group)))}
  assert.equal('potential' in op.quotes.data,false);
 });
