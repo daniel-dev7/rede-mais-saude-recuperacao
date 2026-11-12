@@ -1,6 +1,6 @@
 export const quoteContactStatuses:Record<string,string>={pending:"Pendente",contacted:"Em Atendimento",no_response:"Sem Resposta",recovered:"Recuperados",not_recovered:"Não Recuperados",partially_recovered:"Parcialmente pago",partial_closed:"Parcialmente pago · encerrado"};
 // O seletor oferece a negociação como ação; desconto não substitui o status financeiro.
-export const quoteContactOptions:Record<string,string>={pending:"Pendente",contacted:"Em Atendimento",no_response:"Sem Resposta",recovered:"Recuperados",not_recovered:"Não Recuperados",partially_recovered:"Parcialmente pago",with_discount:"Com Desconto"};
+export const quoteContactOptions:Record<string,string>={pending:"Pendente",contacted:"Em Atendimento",no_response:"Sem Resposta",not_recovered:"Não Recuperados",partially_recovered:"Parcialmente pago",with_discount:"Com Desconto"};
 
 export const quoteStoredStatuses=["pending","contacted","no_response","recovered","not_recovered","partially_recovered","partial_closed"];
 export type QuoteContact={id:string;quote_id:string;action:string;status:string;created_at:string;operator_name:string|null};
