@@ -17,7 +17,7 @@ async function setup(page,{pending=false,logoutFailure=false}={}){
   throw Error('Unexpected mock request '+url.pathname);
  });
  await page.route('**/api/auth/first-password',route=>{calls.password++;user.app_metadata.must_change_password=false;return route.fulfill({json:{ok:true}})});
- await page.route('**/api/quotes?**',async route=>{calls.quotes++;await new Promise(r=>setTimeout(r,700));return route.fulfill({json:{quotes:[],total:0,excluded:0,summary:{openCount:0,contactedCount:0},page:1}})});
+ await page.route('**/api/quotes?**',async route=>{calls.quotes++;await new Promise(r=>setTimeout(r,700));return route.fulfill({json:{quotes:[],total:0,excluded:0,summary:{openCount:0,contactedCount:0,recoveredCount:0},page:1}})});
  return calls;
 }
 test('first access saves password, retains gate on logout failure and retries logout only',async({page})=>{

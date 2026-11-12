@@ -55,5 +55,5 @@ export async function loadOverviewQuotes(client:SupabaseClient,units:Unit[],star
   return quotes;
  });
  const quotes=all.flat(),summary=quoteSummary(quotes,financial);
- return {total:summary.openCount,contacted:summary.contactedCount,daily:quoteDailySummary(quotes).map(row=>({day:row.day,total:row.openCount,contacted:row.contactedCount,...(financial?{potential:row.openAmount!,recovered:row.contactedAmount!}:{} )})),...(financial?{potential:summary.openAmount!,recovered:summary.contactedAmount!,remaining:Math.max(0,Math.round(summary.openAmount!*100)-Math.round(summary.contactedAmount!*100))/100}:{} )};
+ return {total:summary.openCount,contacted:summary.contactedCount,recoveredCount:summary.recoveredCount,daily:quoteDailySummary(quotes).map(row=>({day:row.day,total:row.openCount,contacted:row.contactedCount,recoveredCount:row.recoveredCount,...(financial?{potential:row.openAmount!,recovered:row.recoveredAmount!}:{} )})),...(financial?{potential:summary.openAmount!,recovered:summary.recoveredAmount!,remaining:Math.max(0,Math.round(summary.openAmount!*100)-Math.round(summary.recoveredAmount!*100))/100}:{} )};
 }

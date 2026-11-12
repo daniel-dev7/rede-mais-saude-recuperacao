@@ -27,7 +27,7 @@ async function setup(page,{role='admin',statuses=[],count=7,amounts=[],assignmen
   const board=new URL(route.request().url()).searchParams.get('view')==='kanban';
   const category=new URL(route.request().url()).searchParams.get('category');
   const selected=category?quotes.filter(q=>category==='Ouro'?q.amount>=900&&q.amount<1300:category==='Bronze'?q.amount>=300&&q.amount<600:false):quotes;
-  return route.fulfill({json:{quotes:board?selected:selected.slice((page-1)*6,page*6),total:selected.length,excluded:0,summary:{openCount:7,contactedCount:2,...(role==='admin'?{openAmount:3500,contactedAmount:1000}:{})}}});
+  return route.fulfill({json:{quotes:board?selected:selected.slice((page-1)*6,page*6),total:selected.length,excluded:0,summary:{openCount:7,contactedCount:2,recoveredCount:1,...(role==='admin'?{openAmount:3500,contactedAmount:1000,recoveredAmount:500}:{})}}});
  });
  await page.goto('/');await expect(page.getByRole('heading',{name:'Visão geral',exact:true})).toBeVisible();
  const menu=page.getByRole('button',{name:'Abrir menu',exact:true});if(await menu.isVisible())await menu.click();

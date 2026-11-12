@@ -24,3 +24,17 @@ test('loader reads every page per unit, avoids patient columns and never request
  const data=await loadOverviewAppointments(client,[unit,other],'2026-10-01','2026-10-15',false,'missed',new AbortController().signal);
  assert.equal(data.total,602);assert.equal(data.units[0].count,601);assert.equal(data.units[1].count,1);assert.equal('potential' in data,false);assert.ok(calls.some(call=>call.offset===500));
 });
+test('quote overview counts only manual recovered status as recovery in every permitted unit',async()=>{
+ const {loadOverviewQuotes}=load('lib/load-overview.ts');
+ const statuses=['pending','contacted','no_response','recovered','not_recovered'];
+ const client={from:table=>{
+  let offset=0;const q={select:()=>q,eq:()=>q,gte:()=>q,lt:()=>q,order:()=>q,in:()=>q,range:from=>{offset=from;return q},abortSignal:async()=>({data:table==='imported_quotes'?(offset===0?statuses.map((_,i)=>({quote_id:'original-'+i,created_at:'2026-10-10T12:00:00Z'})):[]):table==='quote_recovery'?statuses.map((status,i)=>({quote_id:'original-'+i,status})):statuses.map((_,i)=>({quote_id:'original-'+i,amount:300+i})),error:null})};return q;
+ }};
+ const signal=new AbortController().signal;
+ const admin=await loadOverviewQuotes(client,[unit,other],'2026-10-01','2026-10-15',true,signal);
+ assert.equal(admin.total,10);assert.equal(admin.contacted,8);assert.equal(admin.recoveredCount,2);assert.equal(admin.recovered,606);assert.equal(admin.potential,3020);assert.equal(admin.remaining,2414);
+ assert.equal(admin.daily[0].recovered,606);assert.equal(admin.daily[0].recoveredCount,2);
+ const operator=await loadOverviewQuotes(client,[other],'2026-10-01','2026-10-15',false,signal);
+ assert.equal(operator.recoveredCount,1);assert.equal(operator.contacted,4);
+ assert.equal('recovered' in operator,false);assert.equal('potential' in operator,false);
+});

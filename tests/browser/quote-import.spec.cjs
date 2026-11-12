@@ -21,7 +21,7 @@ async function setup(page,{id=owner,fail=false}={}){
    return route.fulfill(fail?{status:502,json:{error:'DrClick indisponível para consultar orçamentos.'}}:{json:{success:true,processed:1,excluded:0}});
   }
   calls.queries++;
-  return route.fulfill({json:{quotes:[],total:0,excluded:0,summary:{openCount:0,contactedCount:0,openAmount:0,contactedAmount:0}}});
+  return route.fulfill({json:{quotes:[],total:0,excluded:0,summary:{openCount:0,contactedCount:0,recoveredCount:0,openAmount:0,contactedAmount:0,recoveredAmount:0}}});
  });
  await page.goto('/');await page.getByRole('button',{name:'Orçamentos em aberto',exact:true}).click();return calls;
 }

@@ -81,3 +81,19 @@ test('saved quotes return whole-period totals, recorded author and no finances t
   }
  }finally{global.fetch=original}
 });
+
+test('operator can manually recover an original open quote without looking up paid budgets',async()=>{
+ Object.assign(process.env,{NEXT_PUBLIC_SUPABASE_URL:'https://supabase.invalid',NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY:'fake'});
+ const original=global.fetch;
+ try{
+  global.fetch=async()=>assert.fail('manual recovery must not call DrClick');
+  const calls=[];
+  const client={auth:{getUser:async()=>({data:{user:{id:'synthetic-operator',app_metadata:{}}},error:null})},from:table=>{
+   const q={select:()=>q,eq:()=>q,maybeSingle:async()=>({data:table==='operator_profiles'?{active:true,role:'operator'}:table==='clinic_units'?{id:'unit-other'}:{unit_id:'unit-other'},error:null})};return q;
+  },rpc:async(name,args)=>{calls.push({name,args});return {data:true,error:null}}};
+  const route=load('app/api/quotes/route.ts',{'next/server':{NextResponse:{json:(body,options)=>Response.json(body,options)}},'@supabase/supabase-js':{createClient:()=>client},'../../../lib/drclick':{DRCLICK_CLINICS:{Other:clinic}}});
+  const response=await route.PATCH(new Request('https://local.invalid/api/quotes',{method:'PATCH',headers:{authorization:'Bearer synthetic','content-type':'application/json'},body:JSON.stringify({unit:'Other',quoteId,status:'recovered',expectedStatus:'pending',action:'status_updated'})}));
+  assert.equal(response.status,200);assert.equal(calls.length,1);
+  assert.deepEqual(calls[0],{name:'record_quote_contact',args:{p_quote_id:quoteId,p_unit_id:'unit-other',p_status:'recovered',p_expected_status:'pending',p_action:'status_updated'}});
+ }finally{global.fetch=original}
+});

@@ -3,8 +3,9 @@ import type {Quote} from "./quotes.ts";
 // Soma em centavos para evitar erros de arredondamento nos indicadores financeiros.
 export function quoteSummary(quotes:Quote[],financial:boolean){
  const contacted=quotes.filter(q=>["contacted","no_response","recovered","not_recovered"].includes(q.contactStatus));
+ const recovered=quotes.filter(q=>q.contactStatus==="recovered");
  const sum=(rows:Quote[])=>rows.reduce((total,q)=>total+Math.round((q.amount??0)*100),0)/100;
- return {openCount:quotes.length,contactedCount:contacted.length,...(financial?{openAmount:sum(quotes),contactedAmount:sum(contacted)}:{})};
+ return {openCount:quotes.length,contactedCount:contacted.length,recoveredCount:recovered.length,...(financial?{openAmount:sum(quotes),contactedAmount:sum(contacted),recoveredAmount:sum(recovered)}:{})};
 }
 
 export async function mapConcurrent<T,R>(items:T[],concurrency:number,load:(item:T)=>Promise<R>):Promise<R[]>{
