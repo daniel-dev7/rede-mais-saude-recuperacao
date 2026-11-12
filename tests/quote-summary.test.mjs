@@ -27,7 +27,7 @@ test('sums individual quotes and every recorded contact outcome, without treatin
  assert.deepEqual(quoteSummary([],true),{openCount:0,contactedCount:0,openAmount:0,contactedAmount:0});
 });
 test('loads all source pages before summing and paginating eligible budgets',async()=>{
- const result=await collectQuotePages(async page=>({page,total:13,excluded:page===1?5:0,sourceCount:page===3?1:6,quotes:page===1?[quote('a',300)]:page===2?[quote('b',500,'contacted')]:[quote('c',400,'recovered')]}));
+ const result=await collectQuotePages(async page=>({page,total:13,excluded:page===1?5:0,sourceCount:page>=4?0:page===3?1:6,quotes:page===1?[quote('a',300)]:page===2?[quote('b',500,'contacted')]:page===3?[quote('c',400,'recovered')]:[]}));
  assert.deepEqual(quoteSummary(result.quotes,true),{openCount:3,contactedCount:2,openAmount:1200,contactedAmount:900});
  assert.equal(result.excluded,5);
 });
@@ -36,12 +36,12 @@ test('loads pages concurrently with a bounded limit and retries duplicate pagina
  const result=await collectQuotePages(async page=>{
   calls.push(page);active++;maxActive=Math.max(maxActive,active);
   await new Promise(resolve=>setTimeout(resolve,5));active--;
-  return {page,total:13,excluded:0,sourceCount:page===3?1:6,quotes:[quote(String(page),300)]};
+  return {page,total:13,excluded:0,sourceCount:page>=4?0:page===3?1:6,quotes:page>=4?[]:[quote(String(page),300)]};
  },2);
  assert.deepEqual(calls.sort((a,b)=>a-b),[1,2,3]);assert.equal(maxActive,2);assert.equal(result.quotes.length,3);
  let attempts=0;
- await assert.rejects(()=>collectQuotePages(async page=>{attempts++;return {page,total:12,excluded:0,sourceCount:page===3?1:6,quotes:[quote('same',300)]}}));
- assert.equal(attempts,9);
+ await assert.rejects(()=>collectQuotePages(async page=>{attempts++;return {page,total:12,excluded:0,sourceCount:page>=4?0:page===3?1:6,quotes:page>=4?[]:[quote('same',300)]}}));
+ assert.equal(attempts,12);
 });
 test('rejects invalid pages, unavailable pages and excessive ranges',async()=>{
  await assert.rejects(()=>collectQuotePages(async page=>({page:page===1?2:page,total:7,excluded:0,sourceCount:6,quotes:[]})));
