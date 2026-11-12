@@ -35,8 +35,7 @@ async function setup(page,{role='admin',historyFailure=false,delay=0}={}){
 }
 test('recovery breakdown partitions totals, filters rows, and remains consistent in finances',async({page})=>{
  await setup(page);
- const composition=page.getByRole('region',{name:'Composição da recuperação'});
- await expect(composition.getByRole('button',{name:/Recuperação ativa/}).locator('strong')).toHaveText('R$ 100,00');await expect(composition.getByRole('button',{name:/Recuperação passiva/}).locator('strong')).toHaveText('R$ 200,00');await expect(composition).not.toContainText('Origem não identificada');
+ await expect(page.getByRole('region',{name:'Situação dos orçamentos'})).toBeVisible();
  await page.getByRole('button',{name:'Pacientes',exact:true}).click();
  await expect(page.locator('.patient-table tbody tr')).toHaveCount(2);
  await expect(page.locator('.patient-table').getByText('Paciente fictício 1',{exact:true})).toBeVisible();
@@ -47,18 +46,15 @@ test('recovery breakdown partitions totals, filters rows, and remains consistent
  await expect(breakdown.locator('.metric-value')).toHaveText(['1','2']);
  await expect(breakdown.getByText('Valor estimado: R$ 100,00',{exact:true})).toHaveCount(1);await expect(breakdown.getByText('Valor estimado: R$ 200,00',{exact:true})).toHaveCount(1);
 });
-test('history error is explicit and retry restores the dashboard without inventing passive recoveries',async({page})=>{
+test('appointment history failure no longer affects the quotes dashboard',async({page})=>{
  await setup(page,{historyFailure:true});
- await expect(page.getByRole('alert').filter({hasText:'Faltosos: dados indisponíveis'})).toBeVisible();
- const composition=page.getByRole('region',{name:'Composição da recuperação'});
- await expect(composition).toContainText('indisponível');
- await page.getByRole('alert').filter({hasText:'Faltosos: dados indisponíveis'}).getByRole('button',{name:'Tentar novamente'}).click();
- await expect(composition.getByRole('button',{name:/Recuperação ativa/})).toBeVisible();
+ await expect(page.getByRole('region',{name:'Situação dos orçamentos'})).toBeVisible();
+ await expect(page.locator('main')).not.toContainText('Faltosos: dados indisponíveis');
 });
 test('operator sees counts without amounts on narrow screens',async({page})=>{
  await page.setViewportSize({width:390,height:844});await setup(page,{role:'operator',delay:250});
- const composition=page.getByRole('region',{name:'Composição da recuperação'});
- await expect(composition.getByRole('button',{name:/Recuperação ativa/}).locator('strong')).toHaveText('1');
+ const composition=page.getByRole('region',{name:'Situação dos orçamentos'});
+ await expect(composition.getByRole('button',{name:/^Recuperados/}).locator('strong')).toHaveText('1');
  await expect(composition).not.toContainText('R$');
  await page.getByRole('button',{name:'Abrir menu',exact:true}).click();
  await page.getByRole('button',{name:'Pacientes',exact:true}).click();

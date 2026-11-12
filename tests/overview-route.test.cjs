@@ -38,3 +38,12 @@ test('quote overview counts only manual recovered status as recovery in every pe
  assert.equal(operator.recoveredCount,1);assert.equal(operator.contacted,4);
  assert.equal('recovered' in operator,false);assert.equal('potential' in operator,false);
 });
+test('quote-only dashboard never loads missed or cancelled sources and preserves access restrictions',async()=>{
+ const calls=[];let denied=false,failure=false;
+ const route=load('app/api/analytics/overview/route.ts',{'next/server':{NextResponse:{json:(body,options)=>Response.json(body,options)}},'../../../../lib/contact-access':{contactAccess:async()=>denied?{error:'Denied',status:403}:{client:{},units:[unit,other],financial:false}},'../../../../lib/load-overview':{loadOverviewAppointments:()=>assert.fail('Inactive source queried'),loadOverviewQuotes:()=>assert.fail('Legacy aggregate queried')},'../../../../lib/load-quote-dashboard':{loadQuoteDashboard:async(client,units,start,end,money)=>{calls.push({units,money});if(failure)throw Error('SENSITIVE');return {total:0}}}});
+ const get=selection=>route.GET(new Request('https://local.invalid/api/analytics/overview?'+new URLSearchParams({scope:'quotes',start:'2026-11-01',end:'2026-11-12',unit:selection})));
+ const response=await get(unit.name),body=await response.json();assert.equal(response.status,200);assert.equal(body.scope,'quotes');assert.equal('missed' in body,false);assert.equal('cancelled' in body,false);assert.deepEqual(calls[0],{units:[unit],money:false});
+ assert.equal((await get('Unassigned')).status,403);
+ failure=true;const failed=await (await get('Todas')).json();assert.equal(failed.quotes.status,'error');assert.ok(!JSON.stringify(failed).includes('SENSITIVE'));
+ denied=true;assert.equal((await get('Todas')).status,403);
+});
