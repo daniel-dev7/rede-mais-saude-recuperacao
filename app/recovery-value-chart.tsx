@@ -14,6 +14,6 @@ export default function RecoveryValueChart({summary,potential,recovered,loading,
     </div>)}</div>
    </>}
   </div>
-  <p className="panel-description">Cada agendamento aparece uma vez. Reagendamentos ou retornos sem reagendamento comprovado no painel são passivos. Reagendar ou comparecer não confirma pagamento.</p>
+  <p className="panel-description">Cada agendamento aparece uma vez. Somente comparecimentos confirmados pelo DrClick são recuperações. Reagendamento permanece pendente de comparecimento e atendimento não confirma pagamento.</p>
  </section>;
 }
