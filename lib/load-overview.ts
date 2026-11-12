@@ -41,12 +41,12 @@ export async function loadOverviewAppointments(client:SupabaseClient,units:Unit[
  }
  return {...aggregate,sync:{completedUnits:0,totalUnits:0,through:null,updatedAt:null}};
 }
-export async function loadOverviewQuotes(client:SupabaseClient,units:Unit[],start:string,end:string,financial:boolean,signal:AbortSignal):Promise<QuoteOverview>{
+export async function loadOverviewQuoteRows(client:SupabaseClient,units:Unit[],start:string,end:string,financial:boolean,signal:AbortSignal):Promise<Quote[]>{
  const all=await mapConcurrent(units,2,async unit=>{
   const quotes:Quote[]=[];
   for(let offset=0;;){
    const {data,error}=await client.from("imported_quotes").select("quote_id,created_at").eq("unit_id",unit.id).gte("created_at",start+"T00:00:00-03:00").lt("created_at",endOf(end)).order("created_at").order("quote_id").range(offset,offset+499).abortSignal(signal);if(error)throw Error("Quotes unavailable");if(!data?.length)break;
-   for(const row of data)quotes.push({id:row.quote_id,createdAt:row.created_at,code:"",patientId:null,patientName:"",phone:null,itemCount:null,contactStatus:"pending",contactBlocked:false});offset+=data.length;
+   for(const row of data)quotes.push({id:row.quote_id,createdAt:row.created_at,code:"",patientId:null,patientName:"",phone:null,itemCount:null,contactStatus:"pending",contactBlocked:false,unitId:unit.id,unitName:unit.name});offset+=data.length;
   }
   for(let offset=0;offset<quotes.length;offset+=100){const batch=quotes.slice(offset,offset+100),ids=batch.map(quote=>quote.id);
    const {data,error}=await client.from("quote_recovery").select("quote_id,status").eq("unit_id",unit.id).in("quote_id",ids).abortSignal(signal);if(error)throw Error("Quote tracking unavailable");const statuses=new Map((data||[]).map(row=>[row.quote_id,row.status]));for(const quote of batch)quote.contactStatus=statuses.get(quote.id)||"pending";
@@ -54,6 +54,9 @@ export async function loadOverviewQuotes(client:SupabaseClient,units:Unit[],star
   }
   return quotes;
  });
- const quotes=all.flat(),summary=quoteSummary(quotes,financial);
+ return all.flat();
+}
+export async function loadOverviewQuotes(client:SupabaseClient,units:Unit[],start:string,end:string,financial:boolean,signal:AbortSignal):Promise<QuoteOverview>{
+ const quotes=await loadOverviewQuoteRows(client,units,start,end,financial,signal),summary=quoteSummary(quotes,financial);
  return {total:summary.openCount,contacted:summary.contactedCount,recoveredCount:summary.recoveredCount,daily:quoteDailySummary(quotes).map(row=>({day:row.day,total:row.openCount,contacted:row.contactedCount,recoveredCount:row.recoveredCount,...(financial?{potential:row.openAmount!,recovered:row.recoveredAmount!}:{} )})),...(financial?{potential:summary.openAmount!,recovered:summary.recoveredAmount!,remaining:Math.max(0,Math.round(summary.openAmount!*100)-Math.round(summary.recoveredAmount!*100))/100}:{} )};
 }
