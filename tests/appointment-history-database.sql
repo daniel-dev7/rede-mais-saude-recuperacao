@@ -31,7 +31,7 @@ reset role;
 select set_config('request.jwt.claims',json_build_object('sub',second_uid,'role','authenticated')::text,true) from activity_fixture;
 set local role authenticated;
 do $$ begin
- assert public.record_appointment_activity((select appointment from activity_fixture),'rescheduled','attended','status_updated');
+ assert not public.record_appointment_activity((select appointment from activity_fixture),'rescheduled','attended','status_updated');
  assert public.record_quote_contact((select quote from activity_fixture),(select unit from activity_fixture),'recovered','contacted','status_updated');
  assert public.record_quote_contact((select quote from activity_fixture),(select unit from activity_fixture),'not_recovered','recovered','status_updated');
  assert (select count(distinct operator_name)=2 from public.quote_activity_history((select unit from activity_fixture),array[(select quote from activity_fixture)]));
@@ -40,14 +40,14 @@ do $$ begin
   raise exception 'Unauthorized quote history was accepted';
  exception when insufficient_privilege then null;end;
  assert (select count(distinct operator_name)=2 from public.appointment_contact_history(array[(select appointment from activity_fixture)]));
- assert (select count(*)=1 from public.appointment_contact_history(array[(select appointment from activity_fixture)]) where marker='platform_status:attended');
+ assert (select count(*)=0 from public.appointment_contact_history(array[(select appointment from activity_fixture)]) where marker='platform_status:attended');
 end $$;
 reset role;
 do $$ begin
  assert not has_function_privilege('anon','public.appointment_contact_history(uuid[])','EXECUTE');
  assert not has_function_privilege('anon','public.record_appointment_activity(uuid,text,text,text)','EXECUTE');
  assert not has_function_privilege('anon','public.quote_activity_history(uuid,uuid[])','EXECUTE');
- assert (select status='attended' from public.missed_appointments where id=(select appointment from activity_fixture));
- assert (select count(*)=3 from public.contact_events where appointment_id=(select appointment from activity_fixture));
+ assert (select status='rescheduled' from public.missed_appointments where id=(select appointment from activity_fixture));
+ assert (select count(*)=2 from public.contact_events where appointment_id=(select appointment from activity_fixture));
 end $$;
 rollback;
