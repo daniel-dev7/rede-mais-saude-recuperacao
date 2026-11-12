@@ -6,7 +6,7 @@ export type RecoveryOrigin=keyof typeof recoveryOrigins;
 // Regra de negócio: recuperação sem reagendamento comprovado no painel é passiva (outros canais).
 // O histórico não identifica qual canal externo realizou o reagendamento.
 export function recoveryOrigin(status:string,events:AppointmentContact[]):RecoveryOrigin|null{
- if(status!=="rescheduled"&&status!=="attended")return null;
+ if(status!=="attended")return null;
  const ordered=events.filter(event=>Number.isFinite(Date.parse(event.created_at))).sort((a,b)=>Date.parse(a.created_at)-Date.parse(b.created_at));
  const reset=ordered.filter(event=>event.marker==="platform_status:pending").at(-1);
  const cycle=reset?ordered.filter(event=>Date.parse(event.created_at)>Date.parse(reset.created_at)):ordered;
