@@ -4,4 +4,4 @@ export function quoteBand(amount:unknown){
  const cents=Math.round(amount*100)/100;
  return quoteBands.find(b=>cents>=b.min&&cents<b.max)?.name||"Sem faixa definida";
 }
-export function quoteLane(status:string){return status==="recovered"?"recovered":status==="not_recovered"?"not_recovered":"active"}
+export function quoteLane(status:string){return ["recovered","partial_closed"].includes(status)?"recovered":status==="not_recovered"?"not_recovered":"active"}

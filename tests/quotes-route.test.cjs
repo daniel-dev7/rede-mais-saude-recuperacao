@@ -12,7 +12,7 @@ test('category filters all saved quotes before pagination and summary, and rejec
  const client={auth:{getUser:async()=>({data:{user:{id:'synthetic',app_metadata:{}}},error:null})},from:table=>{
   let offset=0;
   const q={select:()=>q,eq:()=>q,in:()=>q,gte:()=>q,lt:()=>q,order:()=>q,range:from=>{offset=from;return q},maybeSingle:async()=>({data:table==='operator_profiles'?{active:true,role}:table==='clinic_units'?{id:'unit-test'}:{unit_id:'unit-test'},error:null}),then:resolve=>resolve({data:table==='imported_quotes'?(offset===0?stored:[]):table==='imported_quote_amounts'?stored.map((row,i)=>({quote_id:row.quote_id,amount:amounts[i]})):[],error:null})};return q;
- },rpc:()=>{const q={order:()=>q,range:()=>q,then:resolve=>resolve({data:[],error:null})};return q}};
+ },rpc:(name,args)=>{if(name==='quote_settlement_totals')return Promise.resolve({data:args.p_quote_ids.map((id)=>({quote_id:id,received_amount:0,settlement_status:'pending',negotiated_amount:role==='admin'?amounts[stored.findIndex(r=>r.quote_id===id)]:null,remaining_amount:amounts[stored.findIndex(r=>r.quote_id===id)],discount_amount:0,closed_amount:0,operator_id:null,operator_name:null})),error:null});const q={order:()=>q,range:()=>q,then:resolve=>resolve({data:[],error:null})};return q}};
  const route=load('app/api/quotes/route.ts',{'next/server':{NextResponse:{json:(body,options)=>Response.json(body,options)}},'@supabase/supabase-js':{createClient:()=>client},'../../../lib/drclick':{DRCLICK_CLINICS:{Test:clinic}}});
  const get=(category='',page=1,view='list')=>route.GET(new Request(`https://local.invalid/api/quotes?unit=Test&start=2026-10-01&end=2026-10-13&category=${encodeURIComponent(category)}&page=${page}&view=${view}`,{headers:{authorization:'Bearer fake'}}));
  for(const [category,total] of [['Bronze',2],['Prata',2],['Ouro',9],['Diamante',2]]){
@@ -40,6 +40,7 @@ test('kanban includes contacted quotes beyond list pagination and batches histor
   let offset=0;
   const q={select:()=>q,eq:()=>q,in:()=>q,gte:()=>q,lt:()=>q,order:()=>q,range:from=>{offset=from;return q},maybeSingle:async()=>({data:table==='operator_profiles'?{active:true,role:'operator'}:table==='clinic_units'?{id:'unit-test'}:{unit_id:'unit-test'},error:null}),then:resolve=>resolve({data:table==='imported_quotes'?(offset===0?stored:[]):table==='quote_recovery'?[{quote_id:contacted,status:'contacted'}]:[],error:null})};return q;
  },rpc:(name,args)=>{
+  if(name==='quote_settlement_totals')return Promise.resolve({data:args.p_quote_ids.map(id=>({quote_id:id,received_amount:0,settlement_status:id===contacted?'contacted':'pending',negotiated_amount:null,operator_id:null,operator_name:null})),error:null});
   assert.equal(name,'quote_activity_history');assert.ok(args.p_quote_ids.length<=100);batches.push(args.p_quote_ids);
   let offset=0;const q={order:()=>q,range:from=>{offset=from;return q},then:resolve=>resolve({data:offset===0&&args.p_quote_ids.includes(contacted)?[{id:'synthetic-event',quote_id:contacted,action:'status_updated',status:'contacted',operator_name:'Operador fictício',created_at:'2026-10-13T12:00:00Z'}]:[],error:null})};return q;
  }};
@@ -68,7 +69,8 @@ test('saved quotes return whole-period totals, recorded author and no finances t
     const q={select:()=>q,eq:(key,value)=>{if(key==='quote_id')id=value;return q},in:()=>q,order:()=>q,limit:()=>q,gte:()=>q,lt:()=>q,range:from=>{offset=from;return q},
      maybeSingle:async()=>({data:table==='operator_profiles'?{active:true,role}:table==='clinic_units'?{id:'unit-test'}:table==='operator_units'?{unit_id:'unit-test'}:table==='quote_contact_events'&&id===quoteId?{operator_id:'operator-test',created_at:'2026-10-13T12:00:00Z'}:null,error:null}),then:(resolve,reject)=>Promise.resolve(result()).then(resolve,reject)};
     return q;
-   },rpc:()=>{
+   },rpc:(name,args)=>{
+    if(name==='quote_settlement_totals')return Promise.resolve({data:args.p_quote_ids.map(id=>({quote_id:id,received_amount:0,settlement_status:id===quoteId?'contacted':'pending',negotiated_amount:role==='admin'?(id===quoteId?300:500):null,remaining_amount:id===quoteId?300:500,discount_amount:0,closed_amount:0,operator_id:null,operator_name:null})),error:null});
     let offset=0;const q={order:()=>q,range:(from)=>{offset=from;return q},then:(resolve,reject)=>Promise.resolve({data:offset===0?[{id:'event-test',quote_id:quoteId,action:'status_updated',status:'contacted',operator_name:'Operador fictício',created_at:'2026-10-13T12:00:00Z'}]:[],error:null}).then(resolve,reject)};return q;
    }};
    const route=load('app/api/quotes/route.ts',{'next/server':{NextResponse:{json:(body,options)=>Response.json(body,options)}},'@supabase/supabase-js':{createClient:()=>client},'../../../lib/drclick':{DRCLICK_CLINICS:{Test:clinic,Other:"00000000-0000-4000-8000-000000000004"}}});
@@ -82,7 +84,7 @@ test('saved quotes return whole-period totals, recorded author and no finances t
  }finally{global.fetch=original}
 });
 
-test('operator can manually recover an original open quote without looking up paid budgets',async()=>{
+test('legacy status endpoint rejects a recovery without a receipt',async()=>{
  Object.assign(process.env,{NEXT_PUBLIC_SUPABASE_URL:'https://supabase.invalid',NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY:'fake'});
  const original=global.fetch;
  try{
@@ -93,7 +95,6 @@ test('operator can manually recover an original open quote without looking up pa
   },rpc:async(name,args)=>{calls.push({name,args});return {data:true,error:null}}};
   const route=load('app/api/quotes/route.ts',{'next/server':{NextResponse:{json:(body,options)=>Response.json(body,options)}},'@supabase/supabase-js':{createClient:()=>client},'../../../lib/drclick':{DRCLICK_CLINICS:{Other:clinic}}});
   const response=await route.PATCH(new Request('https://local.invalid/api/quotes',{method:'PATCH',headers:{authorization:'Bearer synthetic','content-type':'application/json'},body:JSON.stringify({unit:'Other',quoteId,status:'recovered',expectedStatus:'pending',action:'status_updated'})}));
-  assert.equal(response.status,200);assert.equal(calls.length,1);
-  assert.deepEqual(calls[0],{name:'record_quote_contact',args:{p_quote_id:quoteId,p_unit_id:'unit-other',p_status:'recovered',p_expected_status:'pending',p_action:'status_updated'}});
+  assert.equal(response.status,400);assert.equal(calls.length,0);
  }finally{global.fetch=original}
 });

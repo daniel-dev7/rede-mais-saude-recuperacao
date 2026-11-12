@@ -1,3 +1,4 @@
+import {loadSettlementTotals} from "./quote-settlement";
 import type {SupabaseClient} from "@supabase/supabase-js";
 import type {AppointmentContact} from "./appointment-history";
 import type {Quote} from "./quotes";
@@ -52,11 +53,12 @@ export async function loadOverviewQuoteRows(client:SupabaseClient,units:Unit[],s
    const {data,error}=await client.from("quote_recovery").select("quote_id,status").eq("unit_id",unit.id).in("quote_id",ids).abortSignal(signal);if(error)throw Error("Quote tracking unavailable");const statuses=new Map((data||[]).map(row=>[row.quote_id,row.status]));for(const quote of batch)quote.contactStatus=statuses.get(quote.id)||"pending";
    if(financial){const {data,error}=await client.from("imported_quote_amounts").select("quote_id,amount").eq("unit_id",unit.id).in("quote_id",ids).abortSignal(signal);if(error||data?.length!==batch.length)throw Error("Quote values unavailable");const amounts=new Map(data.map(row=>[row.quote_id,Number(row.amount)]));for(const quote of batch){const amount=amounts.get(quote.id);if(amount===undefined||!Number.isFinite(amount)||amount<300)throw Error("Invalid quote amount");quote.amount=amount}}
   }
+  await loadSettlementTotals(client,quotes,unit.id,signal);
   return quotes;
  });
  return all.flat();
 }
 export async function loadOverviewQuotes(client:SupabaseClient,units:Unit[],start:string,end:string,financial:boolean,signal:AbortSignal):Promise<QuoteOverview>{
  const quotes=await loadOverviewQuoteRows(client,units,start,end,financial,signal),summary=quoteSummary(quotes,financial);
- return {total:summary.openCount,contacted:summary.contactedCount,recoveredCount:summary.recoveredCount,daily:quoteDailySummary(quotes).map(row=>({day:row.day,total:row.openCount,contacted:row.contactedCount,recoveredCount:row.recoveredCount,...(financial?{potential:row.openAmount!,recovered:row.recoveredAmount!}:{} )})),...(financial?{potential:summary.openAmount!,recovered:summary.recoveredAmount!,remaining:Math.max(0,Math.round(summary.openAmount!*100)-Math.round(summary.recoveredAmount!*100))/100}:{} )};
+ return {total:summary.openCount,contacted:summary.contactedCount,recoveredCount:summary.recoveredCount,daily:quoteDailySummary(quotes).map(row=>({day:row.day,total:row.openCount,contacted:row.contactedCount,recoveredCount:row.recoveredCount,...(financial?{potential:row.openAmount!,recovered:row.recoveredAmount!}:{} )})),...(financial?{potential:summary.openAmount!,recovered:summary.recoveredAmount!,remaining:summary.remainingAmount!}:{} )};
 }

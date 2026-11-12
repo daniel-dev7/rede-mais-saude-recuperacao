@@ -2,12 +2,13 @@
 import {useState} from "react";
 import {quoteContactStatuses,type Quote} from "../lib/quotes";
 import {quoteBand,quoteLane} from "../lib/quote-mac";
+import {receiptStatuses} from "../lib/quote-settlement";
 import QuoteHistory from "./quote-history";
 import type {PatientAssignment} from "../lib/patient-assignments";
-export default function QuotesBoard({quotes,financial,saving,operatorId,assignmentFor,interactionBlocked,onStatus,onWhatsapp,onFinish}:{quotes:Quote[];financial:boolean;saving:boolean;operatorId:string;assignmentFor:(quote:Quote)=>PatientAssignment|null;interactionBlocked:(quote:Quote)=>boolean;onStatus:(quote:Quote,status:string)=>void;onWhatsapp:(quote:Quote)=>void;onFinish:(quote:Quote)=>void}){
+export default function QuotesBoard({quotes,financial,saving,operatorId,assignmentFor,interactionBlocked,onStatus,onWhatsapp,onFinish,onSettlement}:{quotes:Quote[];financial:boolean;saving:boolean;operatorId:string;assignmentFor:(quote:Quote)=>PatientAssignment|null;interactionBlocked:(quote:Quote)=>boolean;onStatus:(quote:Quote,status:string)=>void;onWhatsapp:(quote:Quote)=>void;onFinish:(quote:Quote)=>void;onSettlement:(quote:Quote)=>void}){
  const [pages,setPages]=useState<Record<string,number>>({});
  const pageSize=6;
- const lanes=[{id:"active",name:"A recuperar / em atendimento"},{id:"recovered",name:"Recuperados"},{id:"not_recovered",name:"Não recuperados"}];
+ const lanes=[{id:"active",name:"A recuperar / em atendimento"},{id:"recovered",name:"Recuperados / parciais encerrados"},{id:"not_recovered",name:"Não recuperados"}];
  return <div className="mac-board" aria-label="Kanban de orçamentos do período">{lanes.map(lane=>{
   const items=quotes.filter(q=>quoteLane(q.contactStatus)===lane.id);
   const totalPages=Math.max(1,Math.ceil(items.length/pageSize));
@@ -18,8 +19,9 @@ export default function QuotesBoard({quotes,financial,saving,operatorId,assignme
     <h4>{quote.patientName}</h4><p className="mac-meta">{quote.unitName} · {quote.code}</p>
     {assignmentFor(quote)&&<p className="mac-meta">Em atendimento por {assignmentFor(quote)?.operator_name||"operador não identificado"}</p>}
     {financial&&<p className="mac-meta">{quote.amount?.toLocaleString("pt-BR",{style:"currency",currency:"BRL"})} · {quoteBand(quote.amount)}</p>}
-    <label className="mac-stage">Resultado do contato<select className={"status-select status-"+quote.contactStatus} aria-label={"Resultado do contato de "+quote.patientName} value={quote.contactStatus} disabled={saving||interactionBlocked(quote)} onChange={e=>onStatus(quote,e.target.value)}>{!Object.hasOwn(quoteContactStatuses,quote.contactStatus)&&<option value={quote.contactStatus}>Pendente</option>}{Object.entries(quoteContactStatuses).map(([value,label])=><option key={value} value={value}>{label}</option>)}</select></label>
+    <label className="mac-stage">Resultado do contato<select className={"status-select status-"+quote.contactStatus} aria-label={"Resultado do contato de "+quote.patientName} value={quote.contactStatus} disabled={saving||interactionBlocked(quote)||receiptStatuses.includes(quote.contactStatus)} onChange={e=>onStatus(quote,e.target.value)}>{!Object.hasOwn(quoteContactStatuses,quote.contactStatus)&&<option value={quote.contactStatus}>Pendente</option>}{Object.entries(quoteContactStatuses).map(([value,label])=><option key={value} value={value}>{label}</option>)}</select></label>
     <p className="mac-meta">{quote.contactedAt?<>Último contato: {quote.contactOperatorName||"Usuário não disponível"} · <time dateTime={quote.contactedAt}>{new Date(quote.contactedAt).toLocaleString("pt-BR",{timeZone:"America/Belem",dateStyle:"short",timeStyle:"short"})}</time></>:"Sem contato registrado"}</p>
+    <button type="button" className="icon-button" disabled={saving||interactionBlocked(quote)} onClick={()=>onSettlement(quote)}>Desconto e recebimentos</button><p>Recebido: {(quote.receivedAmount??0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</p>
     <button type="button" className="whatsapp-btn" disabled={saving||!quote.phone||quote.contactBlocked||interactionBlocked(quote)} title={quote.contactBlocked?"Contato bloqueado por solicitação do paciente":!quote.phone?"Telefone não informado":undefined} onClick={()=>onWhatsapp(quote)}>WhatsApp</button>
     {assignmentFor(quote)&&<button type="button" className="icon-button" disabled={saving||!(assignmentFor(quote)?.operator_id===operatorId||financial)} onClick={()=>onFinish(quote)}>Finalizar atendimento</button>}
     <QuoteHistory events={quote.contactHistory||[]}/>

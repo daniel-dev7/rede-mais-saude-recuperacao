@@ -2,10 +2,11 @@ import type {Quote} from "./quotes.ts";
 
 // Soma em centavos para evitar erros de arredondamento nos indicadores financeiros.
 export function quoteSummary(quotes:Quote[],financial:boolean){
- const contacted=quotes.filter(q=>["contacted","no_response","recovered","not_recovered"].includes(q.contactStatus));
- const recovered=quotes.filter(q=>q.contactStatus==="recovered");
+ const contacted=quotes.filter(q=>["contacted","no_response","recovered","not_recovered","partially_recovered","partial_closed"].includes(q.contactStatus));
+ const recovered=quotes.filter(q=>q.contactStatus==="recovered"&&Number(q.receivedAmount)>0);
+ const partial=quotes.filter(q=>["partially_recovered","partial_closed"].includes(q.contactStatus)&&Number(q.receivedAmount)>0);
  const sum=(rows:Quote[])=>rows.reduce((total,q)=>total+Math.round((q.amount??0)*100),0)/100;
- return {openCount:quotes.length,contactedCount:contacted.length,recoveredCount:recovered.length,...(financial?{openAmount:sum(quotes),contactedAmount:sum(contacted),recoveredAmount:sum(recovered)}:{})};
+ return {openCount:quotes.length,contactedCount:contacted.length,recoveredCount:recovered.length,partialCount:partial.length,...(financial?{openAmount:quotes.reduce((s,q)=>s+Math.round((q.negotiatedAmount??q.amount??0)*100),0)/100,contactedAmount:sum(contacted),recoveredAmount:quotes.reduce((s,q)=>s+Math.round((q.receivedAmount??0)*100),0)/100,remainingAmount:quotes.reduce((s,q)=>s+Math.round((q.remainingAmount??Math.max(0,(q.negotiatedAmount??q.amount??0)-(q.receivedAmount??0)))*100),0)/100,discountAmount:quotes.reduce((s,q)=>s+Math.round((q.discountAmount??0)*100),0)/100,closedAmount:quotes.reduce((s,q)=>s+Math.round((q.closedAmount??0)*100),0)/100}:{})};
 }
 
 export async function mapConcurrent<T,R>(items:T[],concurrency:number,load:(item:T)=>Promise<R>):Promise<R[]>{

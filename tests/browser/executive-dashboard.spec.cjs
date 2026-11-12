@@ -10,7 +10,7 @@ async function setup(page,{role='admin',failure=false,empty=false}={}){
  await page.route('**/api/analytics/overview?**',route=>{
   const p=new URL(route.request().url()).searchParams;calls.push(Object.fromEntries(p));
   expect(p.get('scope')).toBe('quotes');const total=empty?0:p.get('unit')==='Unidade A'?3:6,recovered=empty?0:2,financial=role==='admin';
-  const data={total,contacted:empty?0:3,recoveredCount:recovered,recovered:recovered*300,operators:empty?[]:[{operatorId:'a',name:'Ana fictícia',count:1,amount:300},{operatorId:'b',name:'Bruno fictício',count:1,amount:300}],daily:empty?[]:[{day:p.get('end'),total,contacted:3,recoveredCount:2,...(financial?{potential:total*300,recovered:600}:{})}],...(financial?{potential:total*300,recovered:recovered*300,remaining:(total-recovered)*300}:{})};
+  const data={total,contacted:empty?0:3,recoveredCount:recovered,partialCount:0,recovered:recovered*300,operators:empty?[]:[{operatorId:'a',name:'Ana fictícia',count:1,amount:300},{operatorId:'b',name:'Bruno fictício',count:1,amount:300}],daily:empty?[]:[{day:p.get('end'),total,contacted:3,recoveredCount:2,partialCount:0,...(financial?{potential:total*300,recovered:600,remaining:(total-2)*300,closedAmount:0,discountAmount:0}:{})}],...(financial?{potential:total*300,recovered:recovered*300,remaining:(total-recovered)*300,closedAmount:0,discountAmount:0}:{})};
   const source=failure?{status:'error',error:'Falha fictícia nos orçamentos'}:{status:'ready',data};failure=false;
   return route.fulfill({json:{scope:'quotes',financial,start:p.get('start'),end:p.get('end'),quotes:source}});
  });
@@ -22,7 +22,7 @@ test('dashboard contains only quote metrics, quote finances and credited operato
  const team=page.getByRole('region',{name:'Orçamentos recuperados por operador'});
  await expect(team).toContainText('Ana fictícia');await expect(team).toContainText('Bruno fictício');
  await expect(team.getByRole('cell',{name:'1',exact:true})).toHaveCount(2);
- await expect(page.getByRole('region',{name:'Valores de orçamentos'}).locator('.a-opportunity-grid strong')).toHaveText(['R$ 1.800,00','R$ 600,00','R$ 1.200,00']);
+ await expect(page.getByRole('region',{name:'Valores de orçamentos'}).locator('.a-opportunity-grid strong')).toHaveText(['R$ 1.800,00','R$ 600,00','R$ 1.200,00','R$ 0,00','R$ 0,00']);
  await expect(page.locator('main')).not.toContainText(/faltosos|cancelados/i);
  await page.getByRole('combobox',{name:'Indicador financeiro'}).selectOption('remaining');
  await expect(page.getByRole('region',{name:'Evolução dos valores de orçamentos'})).toContainText('1.200,00');
@@ -45,7 +45,7 @@ test('unavailable budgets are explicit and retry restores the dashboard',async({
 });
 test('empty data has zero recovery and an honest empty operator table',async({page})=>{
  await setup(page,{empty:true});await expect(page.locator('.a-kpi>strong:first-of-type')).toHaveText(['0','0','0','0%']);
- await expect(page.getByRole('region',{name:'Orçamentos recuperados por operador'})).toContainText('Nenhum orçamento marcado');await expect(page.locator('main')).not.toContainText('NaN');
+ await expect(page.getByRole('region',{name:'Orçamentos recuperados por operador'})).toContainText('Nenhum recebimento registrado');await expect(page.locator('main')).not.toContainText('NaN');
 });
 test('administrator prints a quote-only report using the applied scope',async({page})=>{
  await setup(page);const button=page.getByRole('button',{name:'Gerar Relatório',exact:true});await expect(button).toBeEnabled();

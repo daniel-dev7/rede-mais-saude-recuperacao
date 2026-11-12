@@ -27,13 +27,13 @@ test('daily changes handle reduction, zero baselines and percentage points witho
 });
 test('daily quote summary includes all quotes, tracks recorded contact and exposes no patient fields',()=>{
  const quotes=[{id:'synthetic-a',createdAt:'2026-10-02T02:30:00Z',amount:300.1,contactStatus:'contacted',patientName:'Paciente fictício'},{id:'synthetic-b',createdAt:'2026-10-02T14:00:00Z',amount:400.2,contactStatus:'pending',patientName:'Paciente fictício'}];
- assert.deepEqual(quoteDailySummary(quotes),[{day:'2026-10-01',openCount:1,contactedCount:1,recoveredCount:0,openAmount:300.1,contactedAmount:300.1,recoveredAmount:0},{day:'2026-10-02',openCount:1,contactedCount:0,recoveredCount:0,openAmount:400.2,contactedAmount:0,recoveredAmount:0}]);
+ assert.deepEqual(quoteDailySummary(quotes),[{day:'2026-10-01',openCount:1,contactedCount:1,recoveredCount:0,partialCount:0,openAmount:300.1,contactedAmount:300.1,recoveredAmount:0,remainingAmount:300.1,discountAmount:0,closedAmount:0},{day:'2026-10-02',openCount:1,contactedCount:0,recoveredCount:0,partialCount:0,openAmount:400.2,contactedAmount:0,recoveredAmount:0,remainingAmount:400.2,discountAmount:0,closedAmount:0}]);
 });
 
 test('financial charts distinguish contact from manual recovery and remove recovery after reversal',()=>{
  const base={id:'open-original',createdAt:'2026-10-02T12:00:00Z',amount:350.25};
  for(const status of ['pending','contacted','no_response','not_recovered','recovered']){
-  const daily=quoteDailySummary([{...base,contactStatus:status}]);
+  const daily=quoteDailySummary([{...base,contactStatus:status,receivedAmount:status==='recovered'?350.25:0}]);
   const [point]=dailyRecovery(['2026-10-02'],[],{},recoveryOrigin,daily);
   assert.equal(point.quoteRecovered,status==='recovered'?350.25:0);
   assert.equal(point.quoteRecoveredCount,status==='recovered'?1:0);
