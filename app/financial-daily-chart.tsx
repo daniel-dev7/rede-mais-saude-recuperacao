@@ -42,6 +42,6 @@ export default function FinancialDailyChart({rows,history,quotes,start,end,loadi
     <p className="panel-description">Valores estimados, sem confirmação de pagamento. O crescimento de valores a recuperar indica aumento da oportunidade pendente. Taxas variam em pontos percentuais; base anterior zerada não gera percentual de crescimento.</p>
    </>}
   </div>
-  {available&&<p className="panel-description">Agendamentos recuperados incluem somente comparecimentos confirmados pelo DrClick, sem duplicação. Orçamentos recuperados seguem o indicador de contato registrado.</p>}
+  {available&&<p className="panel-description">Agendamentos recuperados incluem somente comparecimentos confirmados pelo DrClick, sem duplicação. Orçamentos recuperados incluem somente os marcados manualmente como Recuperados pela equipe, sem confirmação automática de pagamento.</p>}
  </section>;
 }
