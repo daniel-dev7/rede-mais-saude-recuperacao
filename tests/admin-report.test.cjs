@@ -25,3 +25,11 @@ test('cancellations with no known prices never present a zero financial opportun
  const data=fixture();data.cancelled.data.knownAmounts=0;data.cancelled.data.potential=0;
  const html=adminReportHtml(data,'Todas');assert.match(html,/Indisponível/);assert.match(html,/0\/3 preços conhecidos · cobertura parcial/);
 });
+
+test('quote recovered value is labelled manual and never presented as merely contacted value',()=>{
+ const data=fixture();data.quotes.data.contacted=2;data.quotes.data.recoveredCount=1;data.quotes.data.recovered=400;
+ const html=adminReportHtml(data,'Todas');
+ assert.match(html,/Valor recuperado manualmente/);
+ assert.match(html,/1 marcados como Recuperados/);
+ assert.ok(!html.includes('Valor com contato'));
+});

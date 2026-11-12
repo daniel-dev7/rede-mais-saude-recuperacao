@@ -5,7 +5,7 @@ import type {AppointmentContact} from "./appointment-history";
 export type OverviewRow={id:string;externalId:string;unitId:string;unitName:string;specialty:string;categoryName:string|null;itemName:string|null;at:string;status:string;amount?:number|null};
 export type Ranking={label:string;count:number};
 export type OverviewSource=ReturnType<typeof aggregateAppointments>;
-export type QuoteOverview={total:number;contacted:number;daily:{day:string;total:number;contacted:number;potential?:number;recovered?:number}[];potential?:number;recovered?:number;remaining?:number};
+export type QuoteOverview={total:number;contacted:number;recoveredCount:number;daily:{day:string;total:number;contacted:number;recoveredCount:number;potential?:number;recovered?:number}[];potential?:number;recovered?:number;remaining?:number};
 export type SourceResult<T>={status:"ready";data:T}|{status:"error";error:string};
 export type OverviewResponse={financial:boolean;start:string;end:string;missed:SourceResult<OverviewSource>;cancelled:SourceResult<OverviewSource & {sync:{completedUnits:number;totalUnits:number;through:string|null;updatedAt:string|null}}> ;quotes:SourceResult<QuoteOverview>};
 const normalize=(label:string)=>label.trim().replace(/\s+/g," ");

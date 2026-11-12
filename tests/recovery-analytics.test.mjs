@@ -7,7 +7,7 @@ const event=(outcome,marker)=>({created_at:'2026-10-01T12:00:00Z',outcome,marker
 test('daily cohorts preserve cent totals, origin partition and clinic dates including empty days',()=>{
  const rows=[['a','rescheduled',100,'2026-10-02T02:30:00Z'],['b','attended',200,'2026-10-02T14:00:00Z'],['c','attended',0.2,'2026-10-02T14:00:00Z'],['d','pending',0.1,'2026-10-02T14:00:00Z'],['e','no_response',300,'2026-10-02T14:00:00Z']].map(([id,status,consultation_price,appointment_at])=>({id,status,consultation_price,appointment_at}));
  const history={a:[event('rescheduled','platform_status:rescheduled')],b:[event('attendance_confirmed','system_attendance')]};
- const points=dailyRecovery(chartDays('2026-10-01','2026-10-03'),rows,history,recoveryOrigin,[{day:'2026-10-02',openCount:2,contactedCount:1,openAmount:1000,contactedAmount:300}]);
+ const points=dailyRecovery(chartDays('2026-10-01','2026-10-03'),rows,history,recoveryOrigin,[{day:'2026-10-02',openCount:2,contactedCount:1,recoveredCount:1,openAmount:1000,contactedAmount:300,recoveredAmount:300}]);
  assert.equal(points[0].activeAmount,0);assert.equal(points[1].passiveAmount,200.2);assert.equal(points[1].unknownAmount,0);assert.equal(points[1].remainingAmount,300.1);assert.equal(points[1].totalRecovered,500.2);assert.equal(points[1].rate,50);assert.equal(points[2].appointmentCount,0);assert.equal(points[2].rate,0);
  for(const point of points)assert.equal(Math.round(point.potentialAmount*100),Math.round((point.activeAmount+point.passiveAmount+point.unknownAmount+point.remainingAmount)*100));
  const parts=recoveryComposition(600.3,300.2,recoveryOriginSummary(rows,history));assert.equal(parts.at(-1).amount,300.1);
@@ -27,5 +27,16 @@ test('daily changes handle reduction, zero baselines and percentage points witho
 });
 test('daily quote summary includes all quotes, tracks recorded contact and exposes no patient fields',()=>{
  const quotes=[{id:'synthetic-a',createdAt:'2026-10-02T02:30:00Z',amount:300.1,contactStatus:'contacted',patientName:'Paciente fictício'},{id:'synthetic-b',createdAt:'2026-10-02T14:00:00Z',amount:400.2,contactStatus:'pending',patientName:'Paciente fictício'}];
- assert.deepEqual(quoteDailySummary(quotes),[{day:'2026-10-01',openCount:1,contactedCount:1,openAmount:300.1,contactedAmount:300.1},{day:'2026-10-02',openCount:1,contactedCount:0,openAmount:400.2,contactedAmount:0}]);
+ assert.deepEqual(quoteDailySummary(quotes),[{day:'2026-10-01',openCount:1,contactedCount:1,recoveredCount:0,openAmount:300.1,contactedAmount:300.1,recoveredAmount:0},{day:'2026-10-02',openCount:1,contactedCount:0,recoveredCount:0,openAmount:400.2,contactedAmount:0,recoveredAmount:0}]);
+});
+
+test('financial charts distinguish contact from manual recovery and remove recovery after reversal',()=>{
+ const base={id:'open-original',createdAt:'2026-10-02T12:00:00Z',amount:350.25};
+ for(const status of ['pending','contacted','no_response','not_recovered','recovered']){
+  const daily=quoteDailySummary([{...base,contactStatus:status}]);
+  const [point]=dailyRecovery(['2026-10-02'],[],{},recoveryOrigin,daily);
+  assert.equal(point.quoteRecovered,status==='recovered'?350.25:0);
+  assert.equal(point.quoteRecoveredCount,status==='recovered'?1:0);
+  assert.equal(point.quoteRemaining,status==='recovered'?0:350.25);
+ }
 });

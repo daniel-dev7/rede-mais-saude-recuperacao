@@ -33,8 +33,8 @@ async function setup(page,{role='admin',quoteFailure=false,historyFailure=false,
  await page.route('**/api/quotes?**',async route=>{
   if(quoteFailure){quoteFailure=false;return route.fulfill({status:502,json:{error:'Não foi possível consultar os indicadores fictícios.'}})}
   const params=new URL(route.request().url()).searchParams;expect(params.get('view')).toBe('financial');
-  const daily=(empty?[]:[{day:'2026-10-13',openCount:2,contactedCount:1,openAmount:600,contactedAmount:300},{day:'2026-10-14',openCount:1,contactedCount:0,openAmount:500,contactedAmount:0},{day:'2026-10-15',openCount:1,contactedCount:1,openAmount:400,contactedAmount:400}]).filter(row=>row.day>=params.get('start')&&row.day<=params.get('end'));
-  const summary=Object.fromEntries(['openCount','contactedCount','openAmount','contactedAmount'].map(key=>[key,daily.reduce((sum,row)=>sum+row[key],0)]));
+  const daily=(empty?[]:[{day:'2026-10-13',openCount:2,contactedCount:1,openAmount:600,contactedAmount:300},{day:'2026-10-14',openCount:1,contactedCount:0,openAmount:500,contactedAmount:0},{day:'2026-10-15',openCount:1,contactedCount:1,openAmount:400,contactedAmount:400}]).map(row=>({...row,recoveredCount:row.contactedCount,recoveredAmount:row.contactedAmount})).filter(row=>row.day>=params.get('start')&&row.day<=params.get('end'));
+  const summary=Object.fromEntries(['openCount','contactedCount','recoveredCount','openAmount','contactedAmount','recoveredAmount'].map(key=>[key,daily.reduce((sum,row)=>sum+row[key],0)]));
   return route.fulfill({json:{summary,daily}});
  });
  let overviewHistoryFailure=historyFailure;

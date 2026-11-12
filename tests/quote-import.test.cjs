@@ -15,7 +15,7 @@ test('import retries transient errors and never retries rejected credentials',as
  const original=global.fetch;t.after(()=>global.fetch=original);
  Object.assign(process.env,{DRCLICK_API_BASE_URL:'https://drclick.invalid',DRCLICK_API_TOKEN:'synthetic'});
  let calls=0;
- global.fetch=async url=>{calls++;assert.equal(url.pathname,'/api/customerquotes');assert.equal(url.searchParams.get('start_date'),'2026-10-06');assert.equal(url.searchParams.get('end_date'),'2026-10-15');return calls===1?new Response('',{status:429}):Response.json(page())};
+ global.fetch=async url=>{calls++;assert.equal(url.pathname,'/api/customerquotes');assert.equal(url.searchParams.get('status'),'aberto');assert.equal(url.searchParams.get('start_date'),'2026-10-06');assert.equal(url.searchParams.get('end_date'),'2026-10-15');return calls===1?new Response('',{status:429}):Response.json(page())};
  const result=await loadQuoteImport(clinic,'2026-10-06','2026-10-15',new AbortController().signal);
  assert.equal(calls,2);assert.equal(result.quotes.length,1);
  const rows=importedQuoteRows(result.quotes,'synthetic-unit');assert.equal(rows[0].quote_id,quote);assert.equal(rows[0].amount,300);assert.equal('status' in rows[0],false);
@@ -43,4 +43,19 @@ test('preserves the overall import deadline separately from a DrClick request ti
  const controller=new AbortController(),deadline=new DOMException('deadline','TimeoutError');
  global.fetch=async()=>{controller.abort(deadline);throw deadline};
  await assert.rejects(()=>loadQuoteImport(clinic,'2026-10-06','2026-10-15',controller.signal),error=>error.name==='TimeoutError');
+});
+
+test('import requests open quotes only and rejects paid records even when returned by DrClick',async t=>{
+ const original=global.fetch;t.after(()=>global.fetch=original);
+ Object.assign(process.env,{DRCLICK_API_BASE_URL:'https://drclick.invalid',DRCLICK_API_TOKEN:'synthetic'});
+ global.fetch=async url=>{
+  assert.equal(url.searchParams.get('status'),'aberto');
+  const payload=page();
+  payload.data.total=2;
+  payload.data.customer_quotes.push({...payload.data.customer_quotes[0],idorcamento:'00000000-0000-4000-8000-000000000099',status:'quitado'});
+  return Response.json(payload);
+ };
+ const result=await loadQuoteImport(clinic,'2026-10-06','2026-10-15',new AbortController().signal);
+ assert.deepEqual(result.quotes.map(row=>row.id),[quote]);
+ assert.equal(result.excluded,1);
 });

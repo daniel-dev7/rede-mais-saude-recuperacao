@@ -23,7 +23,7 @@ async function setup(page,{role='admin',historyFailure=false,delay=0}={}){
   }
   return route.fulfill({json:[]});
  });
- await page.route('**/api/quotes?**',route=>route.fulfill({json:{quotes:[],summary:{openCount:0,contactedCount:0,openAmount:0,contactedAmount:0},total:0}}));
+ await page.route('**/api/quotes?**',route=>route.fulfill({json:{quotes:[],summary:{openCount:0,contactedCount:0,recoveredCount:0,openAmount:0,contactedAmount:0,recoveredAmount:0},total:0}}));
  let overviewFailure=historyFailure;
  await page.route('**/api/analytics/overview?**',route=>{
   const params=new URL(route.request().url()).searchParams;
