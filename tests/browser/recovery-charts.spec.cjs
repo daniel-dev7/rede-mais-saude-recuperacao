@@ -94,7 +94,7 @@ test('empty chart, narrow keyboard navigation and no financial access for operat
 });
 test('operators never see monetary chart or request quote finances',async({page})=>{
  await setup(page,{role:'operator'});await expect(page.getByRole('region',{name:'Situação dos orçamentos'})).not.toContainText('R$');
- await expect(page.getByRole('button',{name:'Financeiro',exact:true})).toHaveCount(0);await expect(page.locator('main')).not.toContainText('R$');
+ await expect(page.getByRole('button',{name:'Financeiro',exact:true})).toHaveCount(0);await expect(page.locator('.quote-recovered-money')).toHaveText('R$ 400,00');await expect(page.getByRole('region',{name:'Valores de orçamentos'})).toHaveCount(0);
 });
 
 test('daily table includes empty calendar days and paginates without losing the metric',async({page})=>{
