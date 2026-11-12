@@ -28,7 +28,7 @@ export default function QuoteSettlementDialog({client,quote,onClose,onSaved}:{cl
  }
  function close(){if(!busyRef.current)onClose()}
  const progress=data&&data.negotiated>0?Math.min(100,data.received/data.negotiated*100):0;
- const status=data?.closedPartial?'Parcialmente pago · encerrado':data?.status==='recovered'?'Recuperado':data?.received?'Parcialmente pago':data?.discount?'Com Desconto':'Aguardando recebimento';
+ const status=data?.closedPartial?'Parcialmente pago · encerrado':data?.status==='recovered'?(data.discount>0?'Com Desconto':'Pagamento concluído'):data?.received?'Parcialmente pago':data?.discount?'Com Desconto':'Aguardando recebimento';
  return <dialog ref={dialog} className="quote-settlement-dialog" aria-labelledby="settlement-title" onCancel={e=>{e.preventDefault();close()}}>
   <header className="settlement-header"><div className="settlement-heading"><span className="settlement-heading-icon"><Wallet size={23} aria-hidden="true"/></span><div><span className="settlement-eyebrow">RECUPERAÇÃO DE ORÇAMENTO</span><h2 id="settlement-title">Desconto e recebimentos</h2><p>Orçamento {quote.code} <span aria-hidden="true">·</span> {quote.unitName}</p></div></div><button type="button" className="settlement-close" aria-label="Fechar" disabled={busy} onClick={close}><X size={20} aria-hidden="true"/></button></header>
   <div className="settlement-body">
