@@ -28,7 +28,7 @@ async function setup(page,{role='operator',fail=false,delay=0,empty=false,saveFa
   }
   return route.fulfill({json:{appointments:[{id:'00000000-0000-4000-8000-000000000010:cancelled-synthetic',unitName:'Unidade fictícia',patientName:'Cancelado fictício',specialty:'Consulta',appointmentAt:'2026-10-15T12:00:00Z',phone:'5591999999999',contactBlocked:false},{id:'00000000-0000-4000-8000-000000000010:blocked-synthetic',unitName:'Unidade fictícia',patientName:'Bloqueado fictício',specialty:'Consulta',appointmentAt:'2026-10-15T12:00:00Z',phone:null,contactBlocked:true}],total:2,page:1,pageSize:20,sync:{completedUnits:1,totalUnits:1,through:'2026-10-15',updatedAt:'2026-10-16T04:00:00Z'}}});
  });
- await page.goto('/');await expect(page.getByRole('heading',{name:'Visão geral',exact:true})).toBeVisible();
+ await page.goto('/');await expect(page.getByRole('heading',{name:'Painel de recuperação',exact:true})).toBeVisible();
  async function navigate(name){if(await page.getByRole('button',{name:'Abrir menu',exact:true}).isVisible())await page.getByRole('button',{name:'Abrir menu',exact:true}).click();await page.getByRole('button',{name,exact:true}).click()}
  return {navigate,saves};
 }

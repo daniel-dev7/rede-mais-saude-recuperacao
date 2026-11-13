@@ -167,3 +167,93 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline-color:#73d
 
 .executive-dashboard .a-essential-kpis{grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr))}
 .a-essential-kpis .quote-recovered-money{font-size:clamp(20px,2vw,28px);overflow-wrap:anywhere}
+
+/* Direção visual aprovada: superfícies claras e recuperação em destaque. */
+.app-shell{--ink:#183843;--muted:#647d87;--green:#087f74;--border:#dce7eb;--bg:#f5f8fb;--shadow:0 2px 4px #173e4a06,0 8px 24px #173e4a04;background:var(--bg);color:var(--ink)}
+.app-shell .sidebar{background:#064b52;padding-top:26px}
+.app-shell .side-nav button{min-height:46px;color:#d1e8e9;border-radius:10px}
+.app-shell .side-nav button.selected{background:#008f91;color:#fff;box-shadow:0 4px 12px #002e3520}
+.app-shell .side-nav button:hover:not(.selected){background:#ffffff12}
+.app-shell .side-caption{color:#9ac5c9;font-size:9px;letter-spacing:1.8px}
+.app-shell .brand-row small,.app-shell .account-copy small{color:#bbd6d9}
+.app-shell .security-card{background:#ffffff06;border-color:#ffffff1a}
+.app-shell .app-header{height:68px;border-bottom:1px solid var(--border);padding-inline:32px}
+.app-shell .content{padding:30px 32px 28px}
+.app-shell .surface,.app-shell .metric-card,.app-shell .filter-bar{border-color:var(--border);border-radius:14px;box-shadow:var(--shadow)}
+.app-shell .heading-row{margin-bottom:22px}
+.app-shell .page-description,.app-shell .panel-description,.app-shell .metric-foot{color:#607984}
+.app-shell .filter-bar{gap:16px;padding:17px 20px;align-items:center}
+.app-shell .filter-select{color:#45636e;font-weight:600;gap:8px}
+.app-shell .filter-select select,.app-shell .a-select-label select,.app-shell .daily-metric select,.app-shell .filter-search{background:#fff;border-color:#d4e1e6;border-radius:9px;min-height:42px}
+.app-shell .filter-select select{font-weight:500}
+.app-shell .primary-btn{min-height:44px;border-radius:9px;font-size:13px;justify-content:center;gap:8px;background:#087f74;box-shadow:0 2px 5px #086c7014}
+.app-shell .primary-btn:hover:not(:disabled){background:#06675f}
+.app-shell .primary-btn:disabled{background:#eaf0f2;color:#71858e;opacity:1;box-shadow:none;cursor:not-allowed}
+.app-shell :is(button,input,select,summary):focus-visible{outline:3px solid #119f9c;outline-offset:3px}
+.app-shell .patient-table th{background:#eef3f7;color:#536b79;font-size:10px;letter-spacing:.6px}
+.app-shell .patient-table td{color:#46626e;padding-block:18px}
+.app-shell .patient-table tbody tr:hover{background:#f3faf9}
+.app-shell .patient-head{padding:24px}
+.app-shell .operator-management .icon-button{border:1px solid #d8e4e8;background:#f8fbfc;min-height:36px;font-size:11px}
+.app-shell .operator-management .icon-button:hover:not(:disabled){background:#eaf4f3}
+.executive-dashboard{--a-teal:#087f74;--a-text:#536e7b;--a-soft:#edf6f6}
+.executive-dashboard .a-heading{align-items:flex-start;margin-bottom:22px}
+.executive-dashboard .a-heading h1{font-size:clamp(25px,2.5vw,34px);letter-spacing:-1px;margin-top:7px}
+.executive-dashboard .a-heading .admin-report-action{flex:0 1 260px;justify-content:flex-end;text-align:right;margin:0;gap:6px}
+.executive-dashboard .admin-report-action .admin-report-button{background:#fff;color:#096e67;border:1px solid #17877c;box-shadow:none;min-height:42px;font-size:12px;padding:10px 16px}
+.executive-dashboard .admin-report-action .admin-report-button:hover:not(:disabled){background:#edf8f5}
+.executive-dashboard .admin-report-action .admin-report-button:disabled{color:#738992;border-color:#dce7eb;background:#f5f8fa}
+.executive-dashboard .admin-report-action .a-help{font-size:10px;line-height:1.5}
+.executive-dashboard .a-filter-bar .filter-select{flex:1 1 200px}
+.executive-dashboard .a-filter-bar .filter-select select{flex:1;max-width:100%}
+.executive-dashboard .a-essential-kpis{gap:14px;margin:14px 0 24px}
+.executive-dashboard .a-kpi{padding:21px;border-radius:14px;display:flex;flex-direction:column}
+.executive-dashboard .a-kpi>span{font-size:12px;font-weight:700;color:#294a57}
+.executive-dashboard .a-kpi>strong{margin:14px 0 8px;font-size:clamp(25px,2.25vw,34px);line-height:1.3;letter-spacing:-1px}
+.executive-dashboard .a-kpi>p{margin-top:auto;font-size:11px;line-height:1.6}
+.executive-dashboard .a-kpi-accent{background:#e2f5f1;border:1px solid #b7dfd8}
+.executive-dashboard .a-kpi-accent>strong{color:#065c55}
+.executive-dashboard .a-card{padding:24px;border-radius:14px}
+.executive-dashboard .a-card-heading h3{font-size:18px;letter-spacing:-.5px;line-height:1.45;margin-top:0}
+.executive-dashboard .a-card-heading p{font-size:12px}
+.executive-dashboard .a-trend{margin:0 0 22px}
+.executive-dashboard .a-grid-line{stroke:#e3ebef;stroke-dasharray:none}
+.executive-dashboard .a-trend-reading{padding-top:18px;font-size:12px;gap:12px 20px}
+.executive-dashboard .a-select-label{font-size:11px;min-width:190px;max-width:100%}
+.operator-recovery-card .a-card-heading>.filter-select{display:grid;gap:6px;min-width:200px;font-size:11px}
+.recovery-category-chips{display:flex;flex-wrap:wrap;gap:9px;margin:18px 0}
+.recovery-category-chip{display:inline-flex;align-items:center;justify-content:center;gap:7px;border:1px solid var(--category-border);color:var(--category-ink);background:var(--category-bg);border-radius:999px;padding:8px 14px;min-height:38px;font-size:11px;font-weight:700}
+.category-0{--category-ink:#8a4b24;--category-bg:#fff7f0;--category-border:#dfb692}
+.category-1{--category-ink:#566176;--category-bg:#f2f4f8;--category-border:#bec7d6}
+.category-2{--category-ink:#805b12;--category-bg:#fff9e9;--category-border:#e1c979}
+.category-3{--category-ink:#086b69;--category-bg:#eafaf6;--category-border:#86cfc1}
+.recovery-category-chip[aria-pressed=true]{box-shadow:inset 0 0 0 1px currentColor;text-decoration:underline;text-underline-offset:3px}
+.recovery-category-chip:hover{filter:brightness(.97)}
+.operator-recovery-card .a-bounded-table{margin-top:16px;border:1px solid #e1e9ed;border-radius:10px}
+.operator-recovery-card table{width:100%;border-collapse:collapse;min-width:520px;font-variant-numeric:tabular-nums}
+.operator-recovery-card caption{text-align:left;padding:12px 16px;color:#607985;font-size:11px}
+.operator-recovery-card th,.operator-recovery-card td{padding:15px 16px;border-bottom:1px solid #e7eef1;text-align:left;font-size:13px}
+.operator-recovery-card thead{background:#eef3f7;color:#294958}
+.operator-recovery-card thead th{font-size:11px;font-weight:700}
+.operator-recovery-card th:nth-child(n+2),.operator-recovery-card td{text-align:right}
+.operator-recovery-card tbody th{font-weight:600}
+.operator-recovery-card tbody tr:hover{background:#f5faf9}
+.operator-recovery-card tfoot{background:#e2f5f1;color:#095f57;font-weight:800}
+.operator-recovery-card tfoot th,.operator-recovery-card tfoot td{border-bottom:0}
+.operator-identity{display:flex;align-items:center;gap:10px;overflow-wrap:anywhere}
+.operator-initials{display:grid;place-items:center;flex-shrink:0;width:32px;height:32px;border-radius:50%;background:#d9f1ec;color:#146c61;font-size:11px;font-weight:800}
+.operator-recovery-card tbody tr:nth-child(3n+2) .operator-initials{background:#e5effb;color:#315c8a}
+.operator-recovery-card tbody tr:nth-child(3n) .operator-initials{background:#fbefd7;color:#86601d}
+.financial-summary{margin-bottom:22px}
+.financial-summary h2{font-size:20px;margin-bottom:20px}
+.financial-summary .metric-grid{grid-template-columns:repeat(3,minmax(0,1fr));margin-bottom:0}
+.financial-summary .metric-card>span{font-size:12px;font-weight:700;color:#294a57}
+.financial-summary .metric-received{background:#e2f5f1;border-color:#b7dfd8}
+.financial-summary .metric-received .metric-value{color:#065c55}
+.financial-summary .metric-value{font-size:clamp(23px,2.2vw,32px);font-variant-numeric:tabular-nums}
+.financial-summary .metric-foot{font-size:11px}
+@media(min-width:1200px){.app-shell .sidebar{width:238px}.executive-dashboard .a-essential-kpis{grid-template-columns:repeat(4,minmax(0,1fr))}.executive-dashboard .a-essential-kpis:has(>.a-kpi:nth-child(3):last-child){grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:1050px){.app-shell .content{padding:24px}.app-shell .app-header{padding-inline:24px}.financial-summary .metric-grid{grid-template-columns:1fr}.executive-dashboard .a-heading{flex-wrap:wrap}.executive-dashboard .a-heading .admin-report-action{flex-basis:100%;text-align:left;justify-content:flex-start}}
+@media(max-width:720px){.app-shell .content{padding:20px 16px}.app-shell .app-header{padding-inline:16px}.app-shell .filter-bar{padding:16px;gap:12px}.executive-dashboard .a-essential-kpis{grid-template-columns:1fr 1fr;gap:10px}.executive-dashboard .a-kpi{padding:17px 14px;grid-column:auto}.executive-dashboard .a-kpi>strong{font-size:23px}.executive-dashboard .a-kpi-accent{grid-column:1/-1;order:-1}.executive-dashboard .a-kpis>.a-kpi:last-child{grid-column:auto}.executive-dashboard .a-kpi>span{font-size:11px}.executive-dashboard .a-card{padding:18px}.executive-dashboard .a-card-heading h3{font-size:17px}.operator-recovery-card .a-card-heading>.filter-select{width:100%;min-width:0}.operator-recovery-card .filter-select select{max-width:none;width:100%}.executive-dashboard .a-filter-bar .filter-select{flex-basis:100%}.executive-dashboard .a-select-label{min-width:0}.financial-summary{padding:20px}.app-shell .heading-row{flex-wrap:wrap}}
+@media(max-width:380px){.executive-dashboard .a-essential-kpis{grid-template-columns:1fr}.executive-dashboard .a-kpi-accent{grid-column:auto}}
+@media(forced-colors:active){.recovery-category-chip[aria-pressed=true]{outline:2px solid Highlight}.app-shell .primary-btn{border:1px solid ButtonText}}

@@ -54,10 +54,10 @@ export default function FinancialEstimates({client,unit,start,end,onLoadingChang
  const received=[...dailyAmounts.values()].reduce((sum,cents)=>sum+cents,0)/100;
  const original=totals?(Math.round(totals.potential!*100)+Math.round(totals.discountAmount!*100))/100:0;
  return <>
-  <section className="surface insight-panel" aria-label="Valores de recuperação de orçamentos" aria-busy={loading}>
+  <section className="surface insight-panel financial-summary" aria-label="Valores de recuperação de orçamentos" aria-busy={loading}>
    <h2>Resumo financeiro</h2>
    <div className="metric-grid">
-    <div className="metric-card">
+    <div className="metric-card metric-received">
      <span>Valor recebido no período</span>
      <strong className="metric-value money-value">{receipts?.status==="ready"?money(received):"—"}</strong>
      <div className="metric-foot">Pela data do pagamento, incluindo parcelas</div>

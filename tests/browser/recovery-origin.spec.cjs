@@ -32,7 +32,7 @@ async function setup(page,{role='admin',historyFailure=false,delay=0}={}){
   if(overviewFailure){overviewFailure=false;body.missed={status:'error',error:'Falha fictícia no histórico'}}
   return route.fulfill({json:body});
  });
- await page.goto('/');await expect(page.getByRole('heading',{name:'Visão geral',exact:true})).toBeVisible();
+ await page.goto('/');await expect(page.getByRole('heading',{name:'Painel de recuperação',exact:true})).toBeVisible();
 }
 test('appointment history failure no longer affects the quotes dashboard',async({page})=>{
  await setup(page,{historyFailure:true});
