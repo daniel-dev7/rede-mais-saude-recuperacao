@@ -5,12 +5,14 @@ import {initialCancelledPeriod as initialPeriod} from "../lib/cancelled-appointm
 import {chartDays,dayLabel,moneyValue} from "../lib/recovery-analytics";
 import {validQuoteDashboard,type QuoteDashboardResponse} from "../lib/quote-dashboard";
 import {number} from "./analytics/charts";
+import {quoteBands} from "../lib/quote-mac";
 import OperatorReceiptChart from "./operator-receipt-chart";
 import AdminReportButton from "./admin-report-button";
 type Picker=ComponentType<{label:string;value:string;onChange:(value:string)=>void;min?:string;max?:string}>;
 
 export default function ExecutiveDashboard({client,units,financial,DatePicker}:{client:SupabaseClient;units:string[];financial:boolean;DatePicker:Picker}){
  const [draft,setDraft]=useState(()=>({unit:"Todas",...initialPeriod()})),[filters,setFilters]=useState(draft),[revision,setRevision]=useState(0),[loading,setLoading]=useState(true),[error,setError]=useState(""),[result,setResult]=useState<QuoteDashboardResponse|null>(null);
+ const [operatorCategory,setOperatorCategory]=useState("");
  const pending=useRef(false),hasUnits=units.length>0;
  useEffect(()=>{const previous=document.title;document.title="Painel de recuperação | Rede Mais Saúde";return()=>{document.title=previous}},[]);
  useEffect(()=>{
@@ -24,6 +26,9 @@ export default function ExecutiveDashboard({client,units,financial,DatePicker}:{
   finally{if(!controller.signal.aborted){pending.current=false;setLoading(false)}}})();return()=>{controller.abort();pending.current=false};
  },[client,filters,revision,hasUnits]);
  const quotes=result?.quotes.status==="ready"?result.quotes.data:null,showMoney=Boolean(financial&&result?.financial);
+ const categoryAvailable=showMoney&&quotes?.operatorCategories!==undefined;
+ const operatorRows=(categoryAvailable&&operatorCategory?quotes!.operatorCategories!.filter(row=>row.category===operatorCategory):quotes?.operators??[]).slice().sort((a,b)=>b.count-a.count||a.name.localeCompare(b.name,"pt-BR"));
+ const operatorCount=operatorRows.reduce((sum,row)=>sum+row.count,0),operatorAmount=operatorRows.reduce((sum,row)=>sum+Math.round(row.amount*100),0)/100;
  const days=chartDays(filters.start,filters.end)??[];
  function reload(){if(pending.current)return;pending.current=true;setLoading(true);setRevision(value=>value+1)}
  return <div className="executive-dashboard">
@@ -58,9 +63,9 @@ export default function ExecutiveDashboard({client,units,financial,DatePicker}:{
     </div>
    </div>
    {showMoney&&<OperatorReceiptChart key={filters.start+filters.end+filters.unit} days={days} receipts={result?.operatorReceipts} onRetry={reload}/>}
-    <section className="surface a-card" aria-label="Orçamentos recuperados por operador"><div className="a-card-heading"><div><h3>Orçamentos recuperados por operador</h3></div></div>
-     {quotes.operators.length?<div className="a-bounded-table table-scroll" tabIndex={0} role="region" aria-label="Resultados por operador"><table><caption>Recuperações manuais por responsável</caption><thead><tr><th scope="col">Operador</th><th scope="col">Orçamentos com recebimento</th><th scope="col">Valor recuperado</th></tr></thead><tbody>{quotes.operators.map(row=><tr key={row.operatorId??"unknown"}><th scope="row">{row.name}</th><td>{number(row.count)}</td><td>{moneyValue(row.amount)}</td></tr>)}</tbody><tfoot><tr><th scope="row">Total recuperado</th><td>{number(quotes.recoveredCount+quotes.partialCount)}</td><td>{moneyValue(quotes.recovered)}</td></tr></tfoot></table></div>:<p className="a-chart-empty">Nenhum recebimento registrado nos orçamentos do período selecionado.</p>}
-     <p className="a-help">Nesta tabela, cada orçamento e seu valor recebido são atribuídos ao responsável pelo primeiro recebimento.</p>
+    <section className="surface a-card" aria-label="Orçamentos recuperados por operador"><div className="a-card-heading"><div><h3>Orçamentos recuperados por operador</h3></div>{categoryAvailable&&<label className="filter-select">Categoria<select value={operatorCategory} onChange={event=>setOperatorCategory(event.target.value)}><option value="">Todas as categorias</option>{[...quoteBands.map(band=>band.name),"Sem faixa definida"].map(category=><option key={category}>{category}</option>)}</select></label>}</div>
+     {operatorRows.length?<div className="a-bounded-table table-scroll" tabIndex={0} role="region" aria-label="Resultados por operador"><table><caption>Recuperações manuais por responsável{categoryAvailable&&operatorCategory?` · ${operatorCategory}`:""}</caption><thead><tr><th scope="col">Operador</th><th scope="col">Orçamentos com recebimento</th><th scope="col">Valor recuperado</th></tr></thead><tbody>{operatorRows.map(row=><tr key={row.operatorId??"unknown"}><th scope="row">{row.name}</th><td>{number(row.count)}</td><td>{moneyValue(row.amount)}</td></tr>)}</tbody><tfoot><tr><th scope="row">Total recuperado</th><td>{number(operatorCount)}</td><td>{moneyValue(operatorAmount)}</td></tr></tfoot></table></div>:<p className="a-chart-empty">Nenhum recebimento registrado para os filtros selecionados.</p>}
+     <p className="a-help">{categoryAvailable&&"A categoria considera o valor original do orçamento, antes do desconto. "}Nesta tabela, cada orçamento e seu valor recebido são atribuídos ao responsável pelo primeiro recebimento.</p>
     </section>
   </>}
  </div>;
