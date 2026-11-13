@@ -49,3 +49,15 @@ test('report includes partial receipts, discounts and closed balances, escapes n
  assert.ok(html.includes('1.200,00'));assert.ok(html.includes('Parcialmente recuperados'));assert.ok(html.includes('Saldo encerrado'));assert.ok(!/faltosos|cancelados/i.test(html));assert.ok(!html.includes('<img'));assert.ok(html.includes('&lt;img'));
  assert.throws(()=>quoteDashboardReportHtml({...body,financial:false},'Todas'),/administradores/);
 });
+test('operator categories use original prices, reconcile totals and preserve access restrictions',async()=>{
+ const h=harness({financial:true});h.entries[0].original=899;h.entries[1].original=900;h.entries[2].original=1300;
+ const data=await loadQuoteDashboard(h.client,h.units,start,end,true,new AbortController().signal);
+ assert.deepEqual(data.operatorCategories.map(({category,count,amount})=>({category,count,amount})),[
+  {category:'Prata',count:1,amount:300},{category:'Ouro',count:1,amount:700},{category:'Diamante',count:1,amount:200}
+ ]);
+ assert.equal(validQuoteDashboard(response(data,true),start,end),true);
+ const wrong=structuredClone(data);wrong.operatorCategories[0].amount+=1;
+ assert.equal(validQuoteDashboard(response(wrong,true),start,end),false);
+ const operator=harness();const restricted=await loadQuoteDashboard(operator.client,operator.units,start,end,false,new AbortController().signal);
+ assert.equal(restricted.operatorCategories,undefined);
+});
