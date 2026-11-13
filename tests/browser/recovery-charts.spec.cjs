@@ -30,18 +30,20 @@ async function setup(page,{role='admin',quoteFailure=false,historyFailure=false,
   }
   return route.fulfill({json:[]});
  });
- await page.route('**/api/quotes?**',async route=>{
-  if(quoteFailure){quoteFailure=false;return route.fulfill({status:502,json:{error:'Não foi possível consultar os indicadores fictícios.'}})}
-  const params=new URL(route.request().url()).searchParams;expect(params.get('view')).toBe('financial');
-  const daily=(empty?[]:[{day:'2026-10-13',openCount:2,contactedCount:1,openAmount:600,contactedAmount:300},{day:'2026-10-14',openCount:1,contactedCount:0,openAmount:500,contactedAmount:0},{day:'2026-10-15',openCount:1,contactedCount:1,openAmount:400,contactedAmount:400}]).map(row=>({...row,recoveredCount:row.contactedCount,recoveredAmount:row.contactedAmount,partialCount:0,remainingAmount:row.openAmount-row.contactedAmount,discountAmount:0,closedAmount:0})).filter(row=>row.day>=params.get('start')&&row.day<=params.get('end'));
-  const summary=Object.fromEntries(['openCount','contactedCount','recoveredCount','openAmount','contactedAmount','recoveredAmount','partialCount','remainingAmount','discountAmount','closedAmount'].map(key=>[key,daily.reduce((sum,row)=>sum+row[key],0)]));
-  return route.fulfill({json:{summary,daily}});
- });
  let overviewHistoryFailure=historyFailure;
  await page.route('**/api/analytics/overview?**',route=>{
   const params=new URL(route.request().url()).searchParams;
   const body=overviewFixture({financial:role==='admin',start:params.get('start'),end:params.get('end'),unit:params.get('unit'),empty,missedRows:rows,events});
   if(overviewHistoryFailure){overviewHistoryFailure=false;body.missed={status:'error',error:'Falha fictícia'}}
+  if(role==='admin'){
+   const receipts=empty?[]:[
+    {day:'2026-10-13',operatorId:'a',name:'Operador fictício',amount:300},
+    {day:'2026-10-15',operatorId:'a',name:'Operador fictício',amount:250},
+    {day:'2026-10-15',operatorId:'b',name:'Outro operador fictício',amount:150},
+   ];
+   body.operatorReceipts=quoteFailure?{status:'error'}:{status:'ready',rows:receipts.filter(row=>row.day>=params.get('start')&&row.day<=params.get('end'))};
+   if(params.get('start')===params.get('end')&&params.get('start')==='2026-10-15'&&quoteFailure)quoteFailure=false;
+  }
   return route.fulfill({json:body});
  });
  await page.goto('/');await expect(page.getByRole('heading',{name:'Visão geral',exact:true})).toBeVisible();
@@ -55,15 +57,11 @@ async function financialRange(page){
 }
 test('finance shows daily changes using only quote receipts',async({page})=>{
  await setup(page);
- const values=page.getByRole('region',{name:'Situação dos orçamentos'});
- await expect(values.locator('.a-donut-legend button strong')).toHaveText(['1','1']);
- await page.screenshot({path:'test-results/recuperacao-graficos-painel.png',fullPage:true});
  await financialRange(page);
- const chart=page.getByRole('region',{name:'Evolução diária da recuperação'});
+ const chart=page.getByRole('region',{name:'Valor recuperado por dia'});
  await expect(chart.locator('.daily-reading>div:first-child strong')).toHaveText('R$ 400,00');
  await expect(chart.locator('.daily-change')).toContainText('Crescimento');
- const metric=chart.getByRole('combobox',{name:'Indicador'});await expect(metric.locator('option')).toHaveCount(8);
- await expect(metric).not.toContainText(/agendamentos|faltosos|comparecimentos/i);
+ await expect(page.getByRole('region',{name:'Valores de recuperação de orçamentos'})).toContainText('R$ 700,00');
  const slider=chart.getByRole('slider',{name:'Dia do gráfico'});await slider.focus();await page.keyboard.press('ArrowLeft');
  await expect(chart.locator('.daily-change')).toContainText('Redução');await expect(chart.locator('.daily-change strong')).toHaveText('-100%');
  await page.keyboard.press('Home');await expect(chart.locator('.daily-change')).toContainText('Primeiro dia');
@@ -72,27 +70,27 @@ test('finance shows daily changes using only quote receipts',async({page})=>{
 });
 test('quote failure has retry without presenting zero and restores the chart',async({page})=>{
  await setup(page,{quoteFailure:true});await page.getByRole('button',{name:'Financeiro',exact:true}).click();
- const chart=page.getByRole('region',{name:'Evolução diária da recuperação'});
+ const chart=page.getByRole('region',{name:'Valor recuperado por dia'});
  await expect(chart.getByRole('alert')).toBeVisible();await expect(chart.locator('.daily-line-chart')).toHaveCount(0);
  await chart.getByRole('button',{name:'Tentar novamente'}).click();await expect(chart.locator('.daily-line-chart')).toBeVisible();
 });
 test('appointment history failure does not block the quotes-only dashboard',async({page})=>{
  await setup(page,{historyFailure:true});
- await expect(page.getByRole('region',{name:'Situação dos orçamentos'})).toBeVisible();
+ await expect(page.getByRole('region',{name:'Orçamentos recuperados por operador'})).toBeVisible();
  await expect(page.locator('main')).not.toContainText('Faltosos: dados indisponíveis');
 });
 test('empty chart, narrow keyboard navigation and no financial access for operators',async({page})=>{
  await page.setViewportSize({width:390,height:844});await page.emulateMedia({reducedMotion:'reduce'});await setup(page,{empty:true,delay:200});
- await expect(page.getByRole('region',{name:'Situação dos orçamentos'})).toContainText('Sem registros');
- await financialRange(page);const chart=page.getByRole('region',{name:'Evolução diária da recuperação'});
- await expect(chart).toContainText('Nenhum valor registrado');
- await chart.getByRole('combobox',{name:'Indicador'}).focus();await page.keyboard.press('ArrowDown');await page.keyboard.press('Enter');
- await expect(chart.getByRole('combobox',{name:'Indicador'})).toBeFocused();
+ await expect(page.getByRole('region',{name:'Orçamentos recuperados por operador'})).toContainText('Nenhum recebimento registrado');
+ await financialRange(page);const chart=page.getByRole('region',{name:'Valor recuperado por dia'});
+ await expect(chart).toContainText('Nenhum recebimento registrado');
+ await chart.getByRole('slider',{name:'Dia do gráfico'}).focus();await page.keyboard.press('ArrowLeft');
+ await expect(chart.getByRole('slider',{name:'Dia do gráfico'})).toBeFocused();
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
  await page.screenshot({path:'test-results/recuperacao-graficos-mobile.png',fullPage:true});
 });
 test('operators never see monetary chart or request quote finances',async({page})=>{
- await setup(page,{role:'operator'});await expect(page.getByRole('region',{name:'Situação dos orçamentos'})).not.toContainText('R$');
+ await setup(page,{role:'operator'});await expect(page.getByRole('region',{name:'Orçamentos recuperados por operador'})).toContainText('R$ 400,00');
  await expect(page.getByRole('button',{name:'Financeiro',exact:true})).toHaveCount(0);await expect(page.locator('.quote-recovered-money')).toHaveText('R$ 400,00');await expect(page.getByRole('region',{name:'Valores de orçamentos'})).toHaveCount(0);
 });
 
@@ -103,10 +101,9 @@ test('daily table includes empty calendar days and paginates without losing the 
  await calendar.getByRole('button',{name:'Mês anterior',exact:true}).click();await calendar.getByRole('button',{name:'30',exact:true}).click();
  await page.getByRole('button',{name:'Data final',exact:true}).click();await page.getByRole('dialog',{name:'Selecionar data: Até'}).getByRole('button',{name:'15',exact:true}).click();
  await page.getByRole('button',{name:'Pesquisar com filtros selecionados'}).click();
- const chart=page.getByRole('region',{name:'Evolução diária da recuperação'});await expect(chart.locator('.daily-line-chart')).toBeVisible();
- await chart.getByRole('combobox',{name:'Indicador'}).selectOption('remainingAmount');
+ const chart=page.getByRole('region',{name:'Valor recuperado por dia'});await expect(chart.locator('.daily-line-chart')).toBeVisible();
  await chart.getByText('Ver valores diários e variações',{exact:true}).click();
  await expect(chart.getByRole('row')).toHaveCount(16);await expect(chart.getByRole('button',{name:'Anterior',exact:true})).toBeDisabled();
  await chart.getByRole('button',{name:'Próxima',exact:true}).click();await expect(chart.getByRole('row')).toHaveCount(2);
- await expect(chart.getByRole('cell',{name:'R$ 0,00',exact:true})).toBeVisible();await expect(chart.getByRole('button',{name:'Próxima',exact:true})).toBeDisabled();
+ await expect(chart.getByRole('cell',{name:'R$ 400,00',exact:true})).toBeVisible();await expect(chart.getByRole('button',{name:'Próxima',exact:true})).toBeDisabled();
 });

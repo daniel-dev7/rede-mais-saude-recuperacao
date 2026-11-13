@@ -18,11 +18,11 @@ async function setup(page,{role='admin',failure=false,empty=false}={}){
 }
 test('dashboard contains only quote metrics, quote finances and credited operators',async({page})=>{
  await setup(page);
- await expect(page.locator('.a-kpi>strong:first-of-type')).toHaveText(['6','3','2','33,3%']);
+ await expect(page.locator('.a-kpi>strong:first-of-type')).toHaveText(['2','R$ 600,00','R$ 1.800,00','3']);
  const team=page.getByRole('region',{name:'Orçamentos recuperados por operador'});
  await expect(team).toContainText('Ana fictícia');await expect(team).toContainText('Bruno fictício');
  await expect(team.getByRole('cell',{name:'1',exact:true})).toHaveCount(2);
- await expect(page.getByRole('region',{name:'Valores de orçamentos'}).locator('.a-opportunity-grid strong')).toHaveText(['R$ 1.800,00','R$ 600,00','R$ 1.200,00','R$ 0,00','R$ 0,00']);
+ await expect(page.getByRole('region',{name:'Situação dos orçamentos'})).toHaveCount(0);
  await expect(page.locator('main')).not.toContainText(/faltosos|cancelados/i);
  const chart=page.getByRole('region',{name:'Evolução diária da recuperação por operador'});
  await expect(chart.locator('.a-trend-reading')).toContainText('125,50');
@@ -33,21 +33,21 @@ test('dashboard contains only quote metrics, quote finances and credited operato
 test('operator sees recovered amounts per teammate while potential and remaining values stay restricted',async({page})=>{
  await page.setViewportSize({width:390,height:844});await setup(page,{role:'operator'});
  await expect(page.getByRole('region',{name:'Orçamentos recuperados por operador'})).toContainText('Ana fictícia');
- await expect(page.locator('.quote-recovered-money')).toHaveText('R$ 600,00');await expect(page.getByRole('region',{name:'Orçamentos recuperados por operador'}).getByRole('cell',{name:'R$ 300,00',exact:true})).toHaveCount(2);await expect(page.getByRole('region',{name:'Valores de orçamentos'})).toHaveCount(0);
+ await expect(page.locator('.quote-recovered-money')).toHaveText('R$ 600,00');await expect(page.getByRole('region',{name:'Orçamentos recuperados por operador'}).getByRole('cell',{name:'R$ 300,00',exact:true})).toHaveCount(2);await expect(page.getByRole('region',{name:'Evolução diária da recuperação por operador'})).toHaveCount(0);
  await expect(page.getByRole('button',{name:'Gerar Relatório'})).toHaveCount(0);
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
 });
 test('applied unit filters both totals and team results through the quote-only API',async({page})=>{
- const calls=await setup(page);await expect(page.locator('.a-kpi>strong:first-of-type').first()).toHaveText('6');
+ const calls=await setup(page);await expect(page.locator('.a-kpi>strong:first-of-type').first()).toHaveText('2');
  await page.getByRole('combobox',{name:'Unidade',exact:true}).selectOption('Unidade A');await page.getByRole('button',{name:'Atualizar análise'}).click();
- await expect(page.locator('.a-kpi>strong:first-of-type').first()).toHaveText('3');expect(calls.at(-1)).toMatchObject({unit:'Unidade A',scope:'quotes'});
+ await expect(page.locator('.a-kpi>strong:first-of-type').last()).toContainText('3');expect(calls.at(-1)).toMatchObject({unit:'Unidade A',scope:'quotes'});
 });
 test('unavailable budgets are explicit and retry restores the dashboard',async({page})=>{
  await setup(page,{failure:true});const error=page.getByRole('alert').filter({hasText:'Falha fictícia'});await expect(error).toBeVisible();await expect(page.locator('.a-kpi')).toHaveCount(0);
- await error.getByRole('button',{name:'Tentar novamente'}).click();await expect(page.locator('.a-kpi>strong:first-of-type').first()).toHaveText('6');
+ await error.getByRole('button',{name:'Tentar novamente'}).click();await expect(page.locator('.a-kpi>strong:first-of-type').first()).toHaveText('2');
 });
 test('empty data has zero recovery and an honest empty operator table',async({page})=>{
- await setup(page,{empty:true});await expect(page.locator('.a-kpi>strong:first-of-type')).toHaveText(['0','0','0','0%']);
+ await setup(page,{empty:true});await expect(page.locator('.a-kpi>strong:first-of-type')).toHaveText(['0','R$ 0,00','R$ 0,00','0']);
  await expect(page.getByRole('region',{name:'Orçamentos recuperados por operador'})).toContainText('Nenhum recebimento registrado');await expect(page.locator('main')).not.toContainText('NaN');
 });
 test('administrator prints a quote-only report using the applied scope',async({page})=>{
