@@ -33,9 +33,9 @@ export default function ExecutiveDashboard({client,units,financial,DatePicker}:{
  const days=chartDays(filters.start,filters.end)??[];
  function reload(){if(pending.current)return;pending.current=true;setLoading(true);setRevision(value=>value+1)}
  return <div className="executive-dashboard">
-  <div className="a-heading"><div><div className="eyebrow">RECUPERAÇÃO DE ORÇAMENTOS</div><h1>Painel de recuperação</h1><p>Resultados da equipe em um só lugar.</p></div>{financial&&<AdminReportButton result={result} unit={filters.unit} disabled={loading||Boolean(error)||!hasUnits}/>}</div>
+  <div className="a-heading"><div><div className="eyebrow">RECUPERAÇÃO DE ORÇAMENTOS</div><h1>Painel de recuperação</h1><p>Resultados da equipe em um só lugar.</p></div></div>
   <form className="filter-bar a-filter-bar" noValidate onSubmit={event=>{event.preventDefault();if(pending.current)return;if(!chartDays(draft.start,draft.end)){setError("Selecione um período completo de até 366 dias.");return}pending.current=true;setLoading(true);setResult(null);setFilters({...draft});setRevision(value=>value+1)}}>
-   <label className="filter-select">Unidade<select value={draft.unit} onChange={event=>setDraft({...draft,unit:event.target.value})}><option value="Todas">Todas as unidades</option>{units.map(unit=><option key={unit}>{unit}</option>)}</select></label>
+   <div className="dashboard-unit-actions"><label className="filter-select">Unidade<select value={draft.unit} onChange={event=>setDraft({...draft,unit:event.target.value})}><option value="Todas">Todas as unidades</option>{units.map(unit=><option key={unit}>{unit}</option>)}</select></label>{financial&&<AdminReportButton result={result} unit={filters.unit} disabled={loading||Boolean(error)||!hasUnits}/>}</div>
    <DatePicker label="De" value={draft.start} max={draft.end} onChange={start=>setDraft({...draft,start})}/><DatePicker label="Até" value={draft.end} min={draft.start} onChange={end=>setDraft({...draft,end})}/><button className="primary-btn" disabled={loading||!hasUnits} aria-busy={loading}>{loading?"Analisando...":"Atualizar análise"}</button>
   </form>
 

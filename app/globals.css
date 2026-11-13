@@ -258,3 +258,13 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline-color:#73d
 @media(max-width:720px){.app-shell .content{padding:20px 16px}.app-shell .app-header{padding-inline:16px}.app-shell .filter-bar{padding:16px;gap:12px}.executive-dashboard .a-essential-kpis{grid-template-columns:1fr 1fr;gap:10px}.executive-dashboard .a-kpi{padding:17px 14px;grid-column:auto}.executive-dashboard .a-kpi>strong{font-size:23px}.executive-dashboard .a-kpi-accent{grid-column:1/-1;order:-1}.executive-dashboard .a-kpis>.a-kpi:last-child{grid-column:auto}.executive-dashboard .a-kpi>span{font-size:11px}.executive-dashboard .a-card{padding:18px}.executive-dashboard .a-card-heading h3{font-size:17px}.operator-recovery-card .a-card-heading>.filter-select{width:100%;min-width:0}.operator-recovery-card .filter-select select{max-width:none;width:100%}.executive-dashboard .a-filter-bar .filter-select{flex-basis:100%}.executive-dashboard .a-select-label{min-width:0}.financial-summary{padding:20px}.app-shell .heading-row{flex-wrap:wrap}}
 @media(max-width:380px){.executive-dashboard .a-essential-kpis{grid-template-columns:1fr}.executive-dashboard .a-kpi-accent{grid-column:auto}}
 @media(forced-colors:active){.recovery-category-chip[aria-pressed=true]{outline:2px solid Highlight}.app-shell .primary-btn{border:1px solid ButtonText}}
+
+/* Unidade compacta e relatório juntos na barra de filtros. */
+.dashboard-unit-actions{display:flex;align-items:center;gap:14px;flex:1 1 430px;min-width:0}
+.executive-dashboard .a-filter-bar .dashboard-unit-actions>.filter-select{flex:0 1 260px;min-width:0}
+.executive-dashboard .dashboard-unit-actions .filter-select select{width:100%;min-width:0;max-width:220px}
+.executive-dashboard .dashboard-unit-actions .admin-report-action{flex:0 0 auto;margin:0;position:relative}
+.executive-dashboard .dashboard-unit-actions .admin-report-button{min-width:165px;margin-left:0;white-space:nowrap}
+.dashboard-unit-actions .admin-report-action>.a-help{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.dashboard-unit-actions .admin-report-action>.notice{position:absolute;top:100%;right:0;z-index:5;width:280px;margin-top:8px;padding:12px;text-align:left;box-shadow:var(--shadow)}
+@media(max-width:720px){.dashboard-unit-actions{flex-basis:100%;flex-wrap:wrap;gap:12px}.executive-dashboard .a-filter-bar .dashboard-unit-actions>.filter-select{flex:1 1 220px}.executive-dashboard .dashboard-unit-actions .filter-select select{max-width:none}.executive-dashboard .dashboard-unit-actions .admin-report-action{flex:1 1 165px}.executive-dashboard .dashboard-unit-actions .admin-report-button{width:100%}.dashboard-unit-actions .admin-report-action>.notice{max-width:100%}}
