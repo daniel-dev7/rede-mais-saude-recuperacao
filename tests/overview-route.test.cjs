@@ -47,3 +47,29 @@ test('quote-only dashboard never loads missed or cancelled sources and preserves
  failure=true;const failed=await (await get('Todas')).json();assert.equal(failed.quotes.status,'error');assert.ok(!JSON.stringify(failed).includes('SENSITIVE'));
  denied=true;assert.equal((await get('Todas')).status,403);
 });
+test('daily operator receipts use the selected units and dates and degrade independently',async()=>{
+ const calls=[];let financial=true,fail=false;
+ const rows=[{day:'2026-11-11',operatorId:'operator-a',name:'Equipe fictícia',amount:174}];
+ const client={rpc:(name,args)=>{
+  calls.push({name,args});
+  return {abortSignal:async()=>fail?{error:{message:'private detail'}}:{data:rows}};
+ }};
+ const route=load('app/api/analytics/overview/route.ts',{
+  'next/server':{NextResponse:{json:(body,options)=>Response.json(body,options)}},
+  '../../../../lib/contact-access':{contactAccess:async()=>({client,units:[unit,other],financial})},
+  '../../../../lib/load-quote-dashboard':{loadQuoteDashboard:async()=>({total:0})}
+ });
+ const get=()=>route.GET(new Request('https://local.invalid/api/analytics/overview?'+new URLSearchParams({
+  scope:'quotes',start:'2026-11-01',end:'2026-11-12',unit:unit.name
+ })));
+ const body=await (await get()).json();
+ assert.deepEqual(calls[0],{name:'quote_operator_daily_receipts',args:{p_unit_ids:[unit.id],p_start:'2026-11-01',p_end:'2026-11-12'}});
+ assert.deepEqual(body.operatorReceipts,{status:'ready',rows});
+ fail=true;
+ const unavailable=await (await get()).json();
+ assert.deepEqual(unavailable.operatorReceipts,{status:'error'});
+ assert.equal(unavailable.quotes.status,'ready');
+ financial=false;
+ assert.equal('operatorReceipts' in await (await get()).json(),false);
+ assert.equal(calls.length,2);
+});

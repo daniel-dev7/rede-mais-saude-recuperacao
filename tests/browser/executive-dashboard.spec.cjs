@@ -12,7 +12,7 @@ async function setup(page,{role='admin',failure=false,empty=false}={}){
   expect(p.get('scope')).toBe('quotes');const total=empty?0:p.get('unit')==='Unidade A'?3:6,recovered=empty?0:2,financial=role==='admin';
   const data={total,contacted:empty?0:3,recoveredCount:recovered,partialCount:0,recovered:recovered*300,operators:empty?[]:[{operatorId:'a',name:'Ana fictícia',count:1,amount:300},{operatorId:'b',name:'Bruno fictício',count:1,amount:300}],daily:empty?[]:[{day:p.get('end'),total,contacted:3,recoveredCount:2,partialCount:0,...(financial?{potential:total*300,recovered:600,remaining:(total-2)*300,closedAmount:0,discountAmount:0}:{})}],...(financial?{potential:total*300,recovered:recovered*300,remaining:(total-recovered)*300,closedAmount:0,discountAmount:0}:{})};
   const source=failure?{status:'error',error:'Falha fictícia nos orçamentos'}:{status:'ready',data};failure=false;
-  return route.fulfill({json:{scope:'quotes',financial,start:p.get('start'),end:p.get('end'),quotes:source}});
+  return route.fulfill({json:{scope:'quotes',financial,start:p.get('start'),end:p.get('end'),quotes:source,...(financial?{operatorReceipts:{status:"ready",rows:empty?[]:[{day:p.get("end"),operatorId:"a",name:"Ana fictícia",amount:125.50},{day:p.get("end"),operatorId:"b",name:"Bruno fictício",amount:200}]}}:{})}});
  });
  await page.goto('/');await expect(page.getByRole('heading',{name:'Visão geral',exact:true})).toBeVisible();return calls;
 }
@@ -24,8 +24,11 @@ test('dashboard contains only quote metrics, quote finances and credited operato
  await expect(team.getByRole('cell',{name:'1',exact:true})).toHaveCount(2);
  await expect(page.getByRole('region',{name:'Valores de orçamentos'}).locator('.a-opportunity-grid strong')).toHaveText(['R$ 1.800,00','R$ 600,00','R$ 1.200,00','R$ 0,00','R$ 0,00']);
  await expect(page.locator('main')).not.toContainText(/faltosos|cancelados/i);
- await page.getByRole('combobox',{name:'Indicador financeiro'}).selectOption('remaining');
- await expect(page.getByRole('region',{name:'Evolução dos valores de orçamentos'})).toContainText('1.200,00');
+ const chart=page.getByRole('region',{name:'Evolução diária da recuperação por operador'});
+ await expect(chart.locator('.a-trend-reading')).toContainText('125,50');
+ await chart.getByRole('combobox',{name:'Operador'}).selectOption('b');
+ await expect(chart.locator('.a-trend-reading')).toContainText('200,00');
+ await expect(chart.locator('.a-trend-reading')).not.toContainText('Ana fictícia');
 });
 test('operator sees recovered amounts per teammate while potential and remaining values stay restricted',async({page})=>{
  await page.setViewportSize({width:390,height:844});await setup(page,{role:'operator'});

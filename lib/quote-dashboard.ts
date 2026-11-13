@@ -3,7 +3,9 @@ import {chartDays} from "./recovery-analytics";
 export type OperatorRecovery={operatorId:string|null;name:string;count:number;amount:number};
 type QuoteDashboardDay={day:string;total:number;contacted:number;recoveredCount:number;partialCount:number;potential?:number;recovered?:number;remaining?:number;closedAmount?:number;discountAmount?:number};
 export type QuoteDashboardData=Omit<QuoteDashboardDay,"day"|"recovered">&{operators:OperatorRecovery[];daily:QuoteDashboardDay[];recovered:number};
-export type QuoteDashboardResponse={scope:"quotes";financial:boolean;start:string;end:string;quotes:{status:"ready";data:QuoteDashboardData}|{status:"error";error:string}};
+export type OperatorDailyReceipt={day:string;operatorId:string;name:string;amount:number};
+export type OperatorReceiptSeries={status:"ready";rows:OperatorDailyReceipt[]}|{status:"error"};
+export type QuoteDashboardResponse={scope:"quotes";financial:boolean;start:string;end:string;operatorReceipts?:OperatorReceiptSeries;quotes:{status:"ready";data:QuoteDashboardData}|{status:"error";error:string}};
 export function validQuoteDashboard(body:QuoteDashboardResponse,start:string,end:string):boolean{
  if(!body||body.scope!=="quotes"||typeof body.financial!=="boolean"||body.start!==start||body.end!==end||!chartDays(start,end)||!body.quotes)return false;
  if(body.quotes.status==="error")return typeof body.quotes.error==="string";
