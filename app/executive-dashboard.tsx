@@ -5,12 +5,13 @@ import {initialCancelledPeriod as initialPeriod} from "../lib/cancelled-appointm
 import {chartDays,dayLabel,moneyValue} from "../lib/recovery-analytics";
 import {validQuoteDashboard,type QuoteDashboardResponse} from "../lib/quote-dashboard";
 import {DonutChart,DailyVolumeChart,number} from "./analytics/charts";
+import OperatorReceiptChart from "./operator-receipt-chart";
 import AdminReportButton from "./admin-report-button";
 type Picker=ComponentType<{label:string;value:string;onChange:(value:string)=>void;min?:string;max?:string}>;
 
 export default function ExecutiveDashboard({client,units,financial,DatePicker}:{client:SupabaseClient;units:string[];financial:boolean;DatePicker:Picker}){
  const [draft,setDraft]=useState(()=>({unit:"Todas",...initialPeriod()})),[filters,setFilters]=useState(draft),[revision,setRevision]=useState(0),[loading,setLoading]=useState(true),[error,setError]=useState(""),[result,setResult]=useState<QuoteDashboardResponse|null>(null);
- const [financialMetric,setFinancialMetric]=useState("recovered"),pending=useRef(false),hasUnits=units.length>0;
+ const pending=useRef(false),hasUnits=units.length>0;
  useEffect(()=>{const previous=document.title;document.title="Painel de recuperação | Rede Mais Saúde";return()=>{document.title=previous}},[]);
  useEffect(()=>{
   if(!hasUnits){setLoading(false);return}const controller=new AbortController();pending.current=true;setLoading(true);setError("");setResult(null);
@@ -50,8 +51,8 @@ export default function ExecutiveDashboard({client,units,financial,DatePicker}:{
     </section>
    </div>
    <DailyVolumeChart key={"quotes"+filters.start+filters.end+filters.unit} title="Evolução dos orçamentos" description="Resultado atual por data de criação do orçamento; não representa a data em que o operador realizou a recuperação." days={days} series={[{label:"Contatados",color:"var(--a-amber)",values:days.map(day=>quoteDays.get(day)?.contacted||0)},{label:"Recuperados",color:"var(--a-teal)",values:days.map(day=>quoteDays.get(day)?.recoveredCount||0)},{label:"Parciais",color:"var(--a-blue)",values:days.map(day=>quoteDays.get(day)?.partialCount||0)}]}/>
-   {showMoney&&<DailyVolumeChart key={"money"+filters.start+filters.end+filters.unit} title="Evolução dos valores de orçamentos" description="Situação atual por data de criação. Recebimentos informados manualmente, sem conciliação automática com o DrClick." days={days} format={moneyValue} series={[{label:"Orçamentos",color:"var(--a-teal)",values:days.map(day=>{const row=quoteDays.get(day);return !row?0:financialMetric==="recovered"?row.recovered!:financialMetric==="potential"?row.potential!:row.remaining!})}]} control={<label className="a-select-label">Indicador financeiro<select value={financialMetric} onChange={event=>setFinancialMetric(event.target.value)}><option value="recovered">Recebido registrado</option><option value="remaining">Valor a recuperar</option><option value="potential">Potencial total</option></select></label>}/>}
-   <p className="a-footnote">O período se refere à criação dos orçamentos importados como abertos. Os resultados refletem os recebimentos registrados manualmente, sem comprovar quitação no DrClick. O quadro da equipe mostra somente os resultados das unidades às quais você tem acesso.</p>
+   {showMoney&&<OperatorReceiptChart key={filters.start+filters.end+filters.unit} days={days} receipts={result?.operatorReceipts} onRetry={reload}/>}
+   <p className="a-footnote">Os indicadores de orçamentos usam a data de criação. O gráfico por operador usa a data do recebimento. Os resultados refletem os recebimentos registrados manualmente, sem comprovar quitação no DrClick. O quadro da equipe mostra somente os resultados das unidades às quais você tem acesso.</p>
   </>}
  </div>;
 }
