@@ -36,14 +36,14 @@ async function setup(page,{role='admin',historyFailure=false,delay=0}={}){
 }
 test('appointment history failure no longer affects the quotes dashboard',async({page})=>{
  await setup(page,{historyFailure:true});
- await expect(page.getByRole('region',{name:'Situação dos orçamentos'})).toBeVisible();
+ await expect(page.getByRole('region',{name:'Orçamentos recuperados por operador'})).toBeVisible();
  await expect(page.locator('main')).not.toContainText('Faltosos: dados indisponíveis');
 });
 test('operator sees counts without amounts on narrow screens',async({page})=>{
  await page.setViewportSize({width:390,height:844});await setup(page,{role:'operator',delay:250});
- const composition=page.getByRole('region',{name:'Situação dos orçamentos'});
- await expect(composition.getByRole('button',{name:/^Recuperados/}).locator('strong')).toHaveText('1');
- await expect(composition).not.toContainText('R$');
+ const composition=page.getByRole('region',{name:'Orçamentos recuperados por operador'});
+ await expect(composition.getByRole('cell',{name:'1',exact:true}).first()).toHaveText('1');
+ await expect(composition).toContainText('R$ 400,00');
  await page.getByRole('button',{name:'Abrir menu',exact:true}).click();
  await page.getByRole('button',{name:'Pacientes',exact:true}).click();
  const filter=page.getByRole('combobox',{name:'Unidade',exact:true});

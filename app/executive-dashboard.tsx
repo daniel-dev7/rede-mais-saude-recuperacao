@@ -1,10 +1,10 @@
 "use client";
-import {useEffect,useMemo,useRef,useState,type ComponentType} from "react";
+import {useEffect,useRef,useState,type ComponentType} from "react";
 import type {SupabaseClient} from "@supabase/supabase-js";
 import {initialCancelledPeriod as initialPeriod} from "../lib/cancelled-appointments";
 import {chartDays,dayLabel,moneyValue} from "../lib/recovery-analytics";
 import {validQuoteDashboard,type QuoteDashboardResponse} from "../lib/quote-dashboard";
-import {DonutChart,DailyVolumeChart,number} from "./analytics/charts";
+import {number} from "./analytics/charts";
 import OperatorReceiptChart from "./operator-receipt-chart";
 import AdminReportButton from "./admin-report-button";
 type Picker=ComponentType<{label:string;value:string;onChange:(value:string)=>void;min?:string;max?:string}>;
@@ -24,8 +24,7 @@ export default function ExecutiveDashboard({client,units,financial,DatePicker}:{
   finally{if(!controller.signal.aborted){pending.current=false;setLoading(false)}}})();return()=>{controller.abort();pending.current=false};
  },[client,filters,revision,hasUnits]);
  const quotes=result?.quotes.status==="ready"?result.quotes.data:null,showMoney=Boolean(financial&&result?.financial);
- const days=useMemo(()=>chartDays(filters.start,filters.end)||[],[filters.start,filters.end]),quoteDays=new Map(quotes?.daily.map(day=>[day.day,day]));
- const rate=quotes?.total?(quotes.recoveredCount+quotes.partialCount)/quotes.total*100:0;
+ const days=chartDays(filters.start,filters.end)??[];
  function reload(){if(pending.current)return;pending.current=true;setLoading(true);setRevision(value=>value+1)}
  return <div className="executive-dashboard">
   <div className="a-heading"><div><div className="eyebrow">RECUPERAÇÃO DE ORÇAMENTOS</div><h1>Visão geral</h1><p>Acompanhe os orçamentos e os resultados registrados pela equipe.</p></div><span className="a-period"><i/>{dayLabel(filters.start)} — {dayLabel(filters.end)}</span></div>
@@ -35,24 +34,34 @@ export default function ExecutiveDashboard({client,units,financial,DatePicker}:{
   </form>
   {financial&&<AdminReportButton result={result} unit={filters.unit} disabled={loading||Boolean(error)||!hasUnits}/>}
   {loading?<div className="surface a-loading" role="status"><span className="a-loader"/><h2>Preparando os indicadores de orçamentos</h2><p>Consultando os registros das unidades autorizadas.</p></div>:error?<div className="surface a-loading"><div className="notice" role="alert">{error}</div><button className="a-text-button" type="button" onClick={reload}>Tentar novamente</button></div>:!hasUnits?<div className="surface a-loading"><h2>Nenhuma unidade disponível</h2><p>Solicite ao administrador acesso a uma unidade.</p></div>:result?.quotes.status==="error"?<div className="notice" role="alert">{result.quotes.error}<button type="button" className="a-text-button" onClick={reload}>Tentar novamente</button></div>:quotes&&<>
-   <div className="a-scope"><span>Unidade: <strong>{filters.unit==="Todas"?"Toda a rede autorizada":filters.unit}</strong></span><span>Orçamentos criados no período · até D-1 por padrão</span></div>
-   <div className="a-kpis">
-    <div className="surface a-kpi"><span>Orçamentos importados</span><strong>{number(quotes.total)}</strong><p>Importados como abertos no DrClick</p></div>
-    <div className="surface a-kpi"><span>Orçamentos contatados</span><strong>{number(quotes.contacted)}</strong><p>Inclui tentativas e resultados registrados</p></div>
-    <div className="surface a-kpi a-kpi-accent"><span>Orçamentos com recebimento</span><strong>{number(quotes.recoveredCount+quotes.partialCount)}</strong><p>{number(quotes.recoveredCount)} integrais · {number(quotes.partialCount)} parciais · total recebido</p><strong className="quote-recovered-money" style={{fontSize:"clamp(18px,2vw,24px)",whiteSpace:"nowrap"}}>{moneyValue(quotes.recovered)}</strong></div>
-    <div className="surface a-kpi"><span>Taxa com recebimento</span><strong>{number(rate)}%</strong><p>{quotes.total?"Com recebimento sobre os orçamentos do período":"Sem orçamentos no período"}</p></div>
+   <div className="a-scope"><span>Unidade: <strong>{filters.unit==="Todas"?"Toda a rede autorizada":filters.unit}</strong></span><span>Resumo dos orçamentos criados no período</span></div>
+   <div className="a-kpis a-essential-kpis">
+    <div className="surface a-kpi a-kpi-accent">
+     <span>Orçamentos recuperados</span>
+     <strong>{number(quotes.recoveredCount+quotes.partialCount)}</strong>
+     <p>{number(quotes.partialCount)} com pagamento parcial</p>
+    </div>
+    <div className="surface a-kpi">
+     <span>Valor recuperado</span>
+     <strong className="quote-recovered-money">{moneyValue(quotes.recovered)}</strong>
+     <p>Recebimentos dos orçamentos do período</p>
+    </div>
+    {showMoney&&<div className="surface a-kpi">
+     <span>Valor total dos orçamentos</span>
+     <strong className="quote-recovered-money">{moneyValue((Math.round(quotes.potential!*100)+Math.round(quotes.discountAmount!*100))/100)}</strong>
+     <p>Valor original, antes dos descontos</p>
+    </div>}
+    <div className="surface a-kpi">
+     <span>Orçamentos contatados</span>
+     <strong>{number(quotes.contacted)}</strong>
+     <p>De {number(quotes.total)} orçamentos no período</p>
+    </div>
    </div>
-   {showMoney&&<section className="surface a-opportunities" aria-label="Valores de orçamentos"><div className="a-section-heading"><div><span className="eyebrow">EXCLUSIVO DO ADMINISTRADOR</span><h2>Valores de orçamentos</h2><p>Recebimentos informados manualmente, sem conciliação automática com o DrClick.</p></div></div><div className="a-opportunity-grid"><div><span>Total negociado</span><strong>{moneyValue(quotes.potential!)}</strong></div><div><span>Recebido registrado</span><strong>{moneyValue(quotes.recovered!)}</strong></div><div><span>Valor ainda a recuperar</span><strong>{moneyValue(quotes.remaining!)}</strong></div><div><span>Descontos concedidos</span><strong>{moneyValue(quotes.discountAmount!)}</strong></div><div><span>Saldo encerrado sem recebimento</span><strong>{moneyValue(quotes.closedAmount!)}</strong></div></div></section>}
-   <div className="a-two-column">
-    <section className="surface a-card" aria-label="Situação dos orçamentos"><div className="a-card-heading"><div><h3>Situação dos orçamentos</h3><p>Resultado atual dos orçamentos importados no período.</p></div></div><DonutChart title="Situação dos orçamentos" items={[{label:"Recuperados",value:quotes.recoveredCount,color:"var(--a-teal)"},{label:"Parcialmente recuperados",value:quotes.partialCount,color:"var(--a-blue)"},{label:"Sem recebimento",value:quotes.total-quotes.recoveredCount-quotes.partialCount,color:"var(--a-amber)"}]}/></section>
-    <section className="surface a-card" aria-label="Orçamentos recuperados por operador"><div className="a-card-heading"><div><span className="eyebrow">RESULTADO DA EQUIPE</span><h3>Orçamentos recuperados por operador</h3><p>Disponível para administradores e operadores nas unidades autorizadas.</p></div></div>
-     {quotes.operators.length?<div className="a-bounded-table table-scroll" tabIndex={0} role="region" aria-label="Resultados por operador"><table><caption>Recuperações manuais por responsável</caption><thead><tr><th scope="col">Operador</th><th scope="col">Orçamentos com recebimento</th><th scope="col">Valor recuperado</th></tr></thead><tbody>{quotes.operators.map(row=><tr key={row.operatorId??"unknown"}><th scope="row">{row.name}</th><td>{number(row.count)}</td><td>{moneyValue(row.amount)}</td></tr>)}</tbody><tfoot><tr><th scope="row">Total recuperado</th><td>{number(quotes.recoveredCount+quotes.partialCount)}</td><td>{moneyValue(quotes.recovered)}</td></tr></tfoot></table></div>:<p className="a-chart-empty">Nenhum recebimento registrado nos orçamentos do período selecionado.</p>}
-     <p className="a-help">Cada orçamento com recebimento conta uma vez para o responsável pelo primeiro lançamento. Os valores incluem pagamentos parciais e excluem estornos, descontos e saldos encerrados. Cada parcela mantém seu autor no histórico. Sem conciliação automática de pagamento.</p>
-    </section>
-   </div>
-   <DailyVolumeChart key={"quotes"+filters.start+filters.end+filters.unit} title="Evolução dos orçamentos" description="Resultado atual por data de criação do orçamento; não representa a data em que o operador realizou a recuperação." days={days} series={[{label:"Contatados",color:"var(--a-amber)",values:days.map(day=>quoteDays.get(day)?.contacted||0)},{label:"Recuperados",color:"var(--a-teal)",values:days.map(day=>quoteDays.get(day)?.recoveredCount||0)},{label:"Parciais",color:"var(--a-blue)",values:days.map(day=>quoteDays.get(day)?.partialCount||0)}]}/>
    {showMoney&&<OperatorReceiptChart key={filters.start+filters.end+filters.unit} days={days} receipts={result?.operatorReceipts} onRetry={reload}/>}
-   <p className="a-footnote">Os indicadores de orçamentos usam a data de criação. O gráfico por operador usa a data do recebimento. Os resultados refletem os recebimentos registrados manualmente, sem comprovar quitação no DrClick. O quadro da equipe mostra somente os resultados das unidades às quais você tem acesso.</p>
+    <section className="surface a-card" aria-label="Orçamentos recuperados por operador"><div className="a-card-heading"><div><h3>Orçamentos recuperados por operador</h3></div></div>
+     {quotes.operators.length?<div className="a-bounded-table table-scroll" tabIndex={0} role="region" aria-label="Resultados por operador"><table><caption>Recuperações manuais por responsável</caption><thead><tr><th scope="col">Operador</th><th scope="col">Orçamentos com recebimento</th><th scope="col">Valor recuperado</th></tr></thead><tbody>{quotes.operators.map(row=><tr key={row.operatorId??"unknown"}><th scope="row">{row.name}</th><td>{number(row.count)}</td><td>{moneyValue(row.amount)}</td></tr>)}</tbody><tfoot><tr><th scope="row">Total recuperado</th><td>{number(quotes.recoveredCount+quotes.partialCount)}</td><td>{moneyValue(quotes.recovered)}</td></tr></tfoot></table></div>:<p className="a-chart-empty">Nenhum recebimento registrado nos orçamentos do período selecionado.</p>}
+     <p className="a-help">Nesta tabela, cada orçamento e seu valor recebido são atribuídos ao responsável pelo primeiro recebimento.</p>
+    </section>
   </>}
  </div>;
 }
