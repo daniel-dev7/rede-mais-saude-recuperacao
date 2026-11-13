@@ -23,6 +23,7 @@ async function setup(page,{role='admin',historyFailure=false,delay=0}={}){
   }
   return route.fulfill({json:[]});
  });
+ await page.route('**/api/contacts?**',route=>route.fulfill({json:{contacts:[],total:0,page:1,pageSize:20}}));
  await page.route('**/api/quotes?**',route=>route.fulfill({json:{quotes:[],summary:{openCount:0,contactedCount:0,recoveredCount:0,openAmount:0,contactedAmount:0,recoveredAmount:0},total:0}}));
  let overviewFailure=historyFailure;
  await page.route('**/api/analytics/overview?**',route=>{
@@ -36,11 +37,6 @@ async function setup(page,{role='admin',historyFailure=false,delay=0}={}){
 test('recovery breakdown partitions totals, filters rows, and remains consistent in finances',async({page})=>{
  await setup(page);
  await expect(page.getByRole('region',{name:'Situação dos orçamentos'})).toBeVisible();
- await page.getByRole('button',{name:'Pacientes',exact:true}).click();
- await expect(page.locator('.patient-table tbody tr')).toHaveCount(2);
- await expect(page.locator('.patient-table').getByText('Paciente fictício 1',{exact:true})).toBeVisible();
- await expect(page.locator('.patient-table')).not.toContainText('Paciente fictício 2');
- await expect(page.locator('.patient-table')).not.toContainText('Paciente fictício 3');
  await page.getByRole('button',{name:'Financeiro',exact:true}).click();
  const breakdown=page.getByRole('region',{name:'Origem da recuperação de agendamentos'});
  await expect(breakdown.locator('.metric-value')).toHaveText(['1','2']);
@@ -58,27 +54,19 @@ test('operator sees counts without amounts on narrow screens',async({page})=>{
  await expect(composition).not.toContainText('R$');
  await page.getByRole('button',{name:'Abrir menu',exact:true}).click();
  await page.getByRole('button',{name:'Pacientes',exact:true}).click();
- const filter=page.getByRole('combobox',{name:'Filtrar por status'});
+ const filter=page.getByRole('combobox',{name:'Unidade',exact:true});
  await filter.focus();await page.keyboard.press('ArrowDown');await page.keyboard.press('Enter');
  await expect(filter).toBeFocused();
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
 });
 
-for(const role of ['admin','operator'])test(`${role} follows waiting patients without manual attendance or financial leakage`,async({page})=>{
+for(const role of ['admin','operator'])test(`${role} sees only quote contacts in Patients`,async({page})=>{
  await setup(page,{role});
+ const appointmentRequests=[];
+ page.on('request',request=>{if(/\/missed_appointments|\/rpc\/appointment_contact_history/.test(request.url()))appointmentRequests.push(request.url())});
  await page.getByRole('button',{name:'Pacientes',exact:true}).click();
- const followup=page.locator('section').filter({has:page.getByRole('heading',{name:'Pacientes reagendados pelo painel',exact:true})});
- await expect(followup.locator('.metric-value')).toHaveText(['2','1','1']);
- await expect(page.locator('.patient-table tbody tr')).toHaveCount(2);
- await expect(page.locator('.patient-table').getByText('Paciente fictício 5',{exact:true})).toBeVisible();
- await expect(page.locator('.patient-table')).not.toContainText('Paciente fictício 6');
- const waiting=page.getByRole('combobox',{name:'Status de Paciente fictício 5',exact:true});
- await expect(waiting.locator('option[value="attended"]')).toHaveCount(0);
- await expect(page.getByRole('combobox',{name:'Status de Paciente fictício 1',exact:true})).toBeDisabled();
- if(role==='operator'){
-  await expect(page.locator('.patient-table')).not.toContainText('R$');
-  await expect(page.getByRole('columnheader',{name:'VALOR',exact:true})).toHaveCount(0);
- }
- await page.getByRole('combobox',{name:'Filtrar por status'}).selectOption('rescheduled');
- await expect(page.locator('.patient-table tbody tr')).toHaveCount(1);
+ await expect(page.getByRole('region',{name:'Pacientes contatados'})).toContainText('Nenhum contato registrado encontrado');
+ await expect(page.getByRole('heading',{name:'Pacientes reagendados pelo painel'})).toHaveCount(0);
+ await expect(page.getByRole('combobox',{name:'Filtrar por status'})).toHaveCount(0);
+ expect(appointmentRequests).toEqual([]);
 });
