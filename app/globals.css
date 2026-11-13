@@ -223,6 +223,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline-color:#73d
 .operator-recovery-card .a-card-heading>.filter-select{display:grid;gap:6px;min-width:200px;font-size:11px}
 .recovery-category-chips{display:flex;flex-wrap:wrap;gap:9px;margin:18px 0}
 .recovery-category-chip{display:inline-flex;align-items:center;justify-content:center;gap:7px;border:1px solid var(--category-border);color:var(--category-ink);background:var(--category-bg);border-radius:999px;padding:8px 14px;min-height:38px;font-size:11px;font-weight:700}
+.category-all{--category-ink:#365866;--category-bg:#f1f6f8;--category-border:#c5d7df}
 .category-0{--category-ink:#8a4b24;--category-bg:#fff7f0;--category-border:#dfb692}
 .category-1{--category-ink:#566176;--category-bg:#f2f4f8;--category-border:#bec7d6}
 .category-2{--category-ink:#805b12;--category-bg:#fff9e9;--category-border:#e1c979}
