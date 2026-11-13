@@ -14,7 +14,7 @@ async function setup(page,{role='admin',failure=false,empty=false}={}){
   const source=failure?{status:'error',error:'Falha fictícia nos orçamentos'}:{status:'ready',data};failure=false;
   return route.fulfill({json:{scope:'quotes',financial,start:p.get('start'),end:p.get('end'),quotes:source,...(financial?{operatorReceipts:{status:"ready",rows:empty?[]:[{day:p.get("end"),operatorId:"a",name:"Ana fictícia",amount:125.50},{day:p.get("end"),operatorId:"b",name:"Bruno fictício",amount:200}]}}:{})}});
  });
- await page.goto('/');await expect(page.getByRole('heading',{name:'Visão geral',exact:true})).toBeVisible();return calls;
+ await page.goto('/');await expect(page.getByRole('heading',{name:'Painel de recuperação',exact:true})).toBeVisible();return calls;
 }
 test('dashboard contains only quote metrics, quote finances and credited operators',async({page})=>{
  await setup(page);

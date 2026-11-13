@@ -19,7 +19,7 @@ async function setup(page,{id=owner,role='admin',allowed=true}={}){
   calls.imports++;const body=route.request().postDataJSON();expect(body.startDate).toMatch(/^\d{4}-\d{2}-\d{2}$/);expect(body.endDate).toMatch(/^\d{4}-\d{2}-\d{2}$/);expect(body.date).toBeUndefined();
   await new Promise(r=>setTimeout(r,500));return route.fulfill({status:502,json:{success:false,results:[{unit:'Unidade um',inserted:3,patientIdsUpdated:1},{unit:'Unidade dois',inserted:0,error:'DrClick retornou HTTP 503'}]}});
  });
- await page.goto('/');await expect(page.getByRole('heading',{name:'Visão geral'})).toBeVisible();return calls;
+ await page.goto('/');await expect(page.getByRole('heading',{name:'Painel de recuperação'})).toBeVisible();return calls;
 }
 for(const role of ['admin','operator'])test(`import is absent for another ${role}`,async({page})=>{
  const calls=await setup(page,{id:other,role});if(role==='admin')await page.getByRole('button',{name:'Gestão de Usuários',exact:true}).click();

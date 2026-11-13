@@ -24,7 +24,7 @@ async function setup(page,{failSave=false}={}){
   return route.fulfill({json:{users}});
  });
  await page.route('**/api/quotes?**',route=>route.fulfill({json:{quotes:[{id:'00000000-0000-4000-8000-000000000010',code:'SYN-10',patientName:'Paciente fictício',patientId:null,phone:null,createdAt:'2026-10-16T12:00:00Z',itemCount:1,amount:500,contactStatus:'pending',contactBlocked:false,unitName:'Unidade fictícia',unitId:'synthetic-unit',contactHistory:[admin,operator,null].map((id,i)=>({id:'event-'+i,quote_id:'00000000-0000-4000-8000-000000000010',action:i===1?'whatsapp_open_requested':'status_updated',status:'pending',created_at:'2026-10-16T12:00:00Z',operator_name:users.find(account=>account.user_id===id)?.display_name??null}))}],total:1,excluded:0,summary:{openCount:1,contactedCount:0,recoveredCount:0,openAmount:500,contactedAmount:0,recoveredAmount:0}}}));
- await page.goto('/');await expect(page.getByRole('heading',{name:'Visão geral',exact:true})).toBeVisible();
+ await page.goto('/');await expect(page.getByRole('heading',{name:'Painel de recuperação',exact:true})).toBeVisible();
  return calls;
 }
 test('history displays each actor and resolves corrected names without assigning unknown events to the viewer',async({page})=>{

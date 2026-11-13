@@ -39,7 +39,7 @@ const base=process.env.TEST_BASE_URL||'http://127.0.0.1:3117';
   context.setDefaultTimeout(15000);
   const page=await context.newPage();const errors=[];page.on('pageerror',error=>errors.push(error.message));
   const navigate=async name=>{if(role==='operator'&&!(await page.locator('.sidebar').getAttribute('class')).includes('sidebar-open'))await page.getByRole('button',{name:'Abrir menu',exact:true}).click();await page.getByRole('button',{name,exact:true}).click()};
-  await page.goto(base);await page.getByRole('heading',{name:'Visão geral',exact:true}).waitFor();
+  await page.goto(base);await page.getByRole('heading',{name:'Painel de recuperação',exact:true}).waitFor();
   assert.equal(await page.locator('.patient-table').count(),0);
   await navigate('Pacientes');await page.getByText('Paciente fictício 2',{exact:true}).waitFor();
   assert.equal(await page.getByText('Paciente fictício 1',{exact:true}).count(),0);assert.equal(await page.locator('tbody tr').count(),3);

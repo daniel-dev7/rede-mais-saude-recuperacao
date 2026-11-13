@@ -46,7 +46,7 @@ async function setup(page,{role='admin',quoteFailure=false,historyFailure=false,
   }
   return route.fulfill({json:body});
  });
- await page.goto('/');await expect(page.getByRole('heading',{name:'Visão geral',exact:true})).toBeVisible();
+ await page.goto('/');await expect(page.getByRole('heading',{name:'Painel de recuperação',exact:true})).toBeVisible();
 }
 async function financialRange(page){
  if(await page.getByRole('button',{name:'Abrir menu',exact:true}).isVisible())await page.getByRole('button',{name:'Abrir menu',exact:true}).click();
