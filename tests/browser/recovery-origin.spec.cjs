@@ -34,14 +34,6 @@ async function setup(page,{role='admin',historyFailure=false,delay=0}={}){
  });
  await page.goto('/');await expect(page.getByRole('heading',{name:'Visão geral',exact:true})).toBeVisible();
 }
-test('recovery breakdown partitions totals, filters rows, and remains consistent in finances',async({page})=>{
- await setup(page);
- await expect(page.getByRole('region',{name:'Situação dos orçamentos'})).toBeVisible();
- await page.getByRole('button',{name:'Financeiro',exact:true}).click();
- const breakdown=page.getByRole('region',{name:'Origem da recuperação de agendamentos'});
- await expect(breakdown.locator('.metric-value')).toHaveText(['1','2']);
- await expect(breakdown.getByText('Valor estimado: R$ 100,00',{exact:true})).toHaveCount(1);await expect(breakdown.getByText('Valor estimado: R$ 200,00',{exact:true})).toHaveCount(1);
-});
 test('appointment history failure no longer affects the quotes dashboard',async({page})=>{
  await setup(page,{historyFailure:true});
  await expect(page.getByRole('region',{name:'Situação dos orçamentos'})).toBeVisible();

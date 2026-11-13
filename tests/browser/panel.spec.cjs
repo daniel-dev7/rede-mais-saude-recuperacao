@@ -34,7 +34,6 @@ async function setup(page,{role='admin',empty=false,financialFailure=false,delay
 test('administrator loads financial values via the protected RPC',async({page})=>{
  const calls=await setup(page);await expect(page.locator('.patient-table')).toHaveCount(0);await page.getByRole('button',{name:'Faltosos',exact:true}).click();await expect(page.getByText('Paciente fictício',{exact:true})).toBeVisible();
  await expect(page.getByRole('cell',{name:/123,00/})).toBeVisible();expect(calls.finance).toBe(1);
- await page.getByRole('button',{name:'Financeiro',exact:true}).click();await expect(page.getByText(/123,00/).first()).toBeVisible();
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBe(true);
  await page.screenshot({path:'test-results/painel-admin-ficticio.png',fullPage:true});
 });
