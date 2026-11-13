@@ -29,6 +29,10 @@ test('contact filters are validated and only authorized scalar arguments reach t
  const response=await ctx.get({unit:'Test',start:'2026-10-01',end:'2026-10-16',source:'quote',search:' Pessoa fictícia ',page:'2'});assert.equal(response.status,200);
  assert.deepEqual(ctx.calls[0],{name:'contacted_patients',args:{p_unit_id:unit,p_start:'2026-10-01',p_end:'2026-10-16',p_source:'quote',p_search:'Pessoa fictícia',p_page:2}});
  assert.match(response.headers.get('cache-control'),/no-store/);
+ for(const params of [{},{source:'all'},{source:'missed'},{source:'cancelled'}]){
+  assert.equal((await ctx.get(params)).status,200);
+  assert.equal(ctx.calls.at(-1).args.p_source,'quote');
+ }
 });
 test('cancelled recording trusts only the server identity and returns sanitized errors',async()=>{
  const ctx=setup();const response=await ctx.post({unit:'Test',externalId:'cancelled-synthetic',requestId,patientName:'Untrusted synthetic',operatorId:'untrusted'});
