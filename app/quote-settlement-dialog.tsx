@@ -5,7 +5,7 @@ import type {SupabaseClient} from '@supabase/supabase-js';
 import type {Quote} from '../lib/quotes';
 import {moneyInput,type Settlement} from '../lib/quote-settlement';
 const money=(n:number)=>n.toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
-const labels:Record<string,string>={negotiate:'Valor negociado alterado',receive:'Recebimento registrado',close_partial:'Recuperação parcial encerrada',reopen:'Recuperação reaberta',void_receipt:'Recebimento estornado'};
+const labels:Record<string,string>={reset_contact:'Atendimento excluído e reiniciado pelo administrador principal',negotiate:'Valor negociado alterado',receive:'Recebimento registrado',close_partial:'Recuperação parcial encerrada',reopen:'Recuperação reaberta',void_receipt:'Recebimento estornado'};
 export default function QuoteSettlementDialog({client,quote,onClose,onSaved}:{client:SupabaseClient;quote:Quote;onClose:()=>void;onSaved:()=>void}){
  const dialog=useRef<HTMLDialogElement>(null),busyRef=useRef(false),pending=useRef<{key:string;id:string}|null>(null);
  const [data,setData]=useState<Settlement|null>(null),[error,setError]=useState(''),[busy,setBusy]=useState(false),[revision,setRevision]=useState(0);
