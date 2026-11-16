@@ -34,21 +34,14 @@ async function setup(page,{role='admin',statuses=[],count=7,amounts=[],assignmen
  await page.getByRole('button',{name:'Orçamentos em aberto',exact:true}).click();
  await expect(page.getByRole('button',{name:'Consultar orçamentos'})).toBeEnabled();return calls;
 }
-test('list and board share search, pagination and persisted contact outcomes',async({page})=>{
- const calls=await setup(page);await expect(page.locator('.patient-table tbody tr')).toHaveCount(6);
- const before=calls.get;await page.getByRole('button',{name:'Kanban',exact:true}).click();
- await expect(page.locator('.mac-card')).toHaveCount(7);expect(calls.get).toBeGreaterThan(before);
- await expect(page.getByRole('button',{name:'Kanban',exact:true})).toHaveAttribute('aria-pressed','true');
- const card=page.locator('.mac-card').filter({has:page.getByRole('heading',{name:'Paciente fictício 1',exact:true})});
- await expect(card.getByRole('button',{name:'WhatsApp'})).toBeDisabled();
- await card.getByRole('combobox').selectOption('not_recovered');
- await expect(page.locator('.mac-lane-not_recovered').getByRole('heading',{name:'Paciente fictício 1',exact:true})).toBeVisible();expect(calls.patch).toBe(1);
- await page.getByLabel('Buscar paciente ou código no período').fill('SYN-7');
- await expect(page.locator('.mac-card')).toHaveCount(1);await expect(page.getByRole('heading',{name:'Paciente fictício 7',exact:true})).toBeVisible();
- await expect(page.getByRole('navigation',{name:'Paginação de A recuperar / em atendimento'}).getByRole('button',{name:'Próxima',exact:true})).toBeDisabled();
- await page.getByRole('button',{name:'Limpar busca'}).click();
- await page.getByRole('button',{name:'Lista',exact:true}).click();await expect(page.locator('.patient-table tbody tr')).toHaveCount(6);
- await page.getByRole('button',{name:'Próxima',exact:true}).click();await expect(page.locator('.patient-table tbody tr')).toHaveCount(1);
+test('kanban is the only view and has four separate columns',async({page})=>{
+ await setup(page,{statuses:['contacted','no_response','pending','recovered','not_recovered','contacted','contacted']});
+ await expect(page.getByRole('button',{name:'Lista',exact:true})).toHaveCount(0);
+ await expect(page.locator('.mac-lane')).toHaveCount(4);
+ await expect(page.locator('.mac-lane-in_progress .mac-card')).toHaveCount(3);
+ await expect(page.locator('.mac-lane-active .mac-card')).toHaveCount(2);
+ await expect(page.locator('.mac-lane-recovered .mac-card')).toHaveCount(1);
+ await expect(page.locator('.mac-lane-not_recovered .mac-card')).toHaveCount(1);
 });
 test('administrator can update quotes when assignment lookup fails and sees the lookup warning',async({page})=>{
  const calls=await setup(page,{assignmentReadFailure:true});
@@ -59,7 +52,6 @@ test('administrator can update quotes when assignment lookup fails and sees the 
 });
 test('board paginates each lane and searches beyond the current page',async({page})=>{
  const calls=await setup(page,{count:16,statuses:Array(16).fill('pending')});
- await page.getByRole('button',{name:'Kanban',exact:true}).click();
  const lane=page.locator('.mac-lane-active');
  await expect(lane.locator('.mac-card')).toHaveCount(6);
  await expect(lane.getByRole('status')).toHaveText('Página 1 de 3 · 1–6 de 16');
@@ -89,53 +81,21 @@ test('board paginates each lane and searches beyond the current page',async({pag
 
 test('operator board supports keyboard and receipt amounts on mobile',async({page})=>{
  await page.setViewportSize({width:390,height:844});await setup(page,{role:'operator'});
- const toggle=page.getByRole('button',{name:'Kanban',exact:true});await toggle.focus();await page.keyboard.press('Enter');
+
  await expect(page.locator('.mac-card')).toHaveCount(7);await expect(page.locator('.mac-board')).toContainText('Recebido: R$');
  await expect(page.getByRole('combobox',{name:'Categoria',exact:true})).toHaveCount(0);
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
- await expect(page.getByText('A Lista mostra seis orçamentos por página. O Kanban mostra seis orçamentos por página em cada coluna. A busca abrange todo o período e as unidades selecionadas.')).toBeVisible();
 });
 
-test('category selector filters both views and resets list pagination',async({page})=>{
+test('category selector filters the kanban and resets lane pagination',async({page})=>{
  await setup(page,{count:16,amounts:[...Array(7).fill(950),...Array(9).fill(500)],statuses:Array(16).fill('pending')});
- const category=page.getByRole('combobox',{name:'Categoria',exact:true});
- await expect(category).toHaveValue('');
- await page.getByRole('button',{name:'Próxima',exact:true}).click();
- await expect(page.locator('.table-footer')).toContainText('Página 2 de 3');
+ const category=page.getByRole('combobox',{name:'Categoria',exact:true}),lane=page.locator('.mac-lane-active');
  await category.selectOption('Ouro');
- await expect(page.locator('.table-footer')).toContainText('Página 1 de 2 · 7 orçamentos');
- await expect(page.locator('.patient-table tbody tr')).toHaveCount(6);
- await page.getByRole('button',{name:'Próxima',exact:true}).click();
- await expect(page.locator('.patient-table tbody tr')).toHaveCount(1);
- await page.getByRole('button',{name:'Kanban',exact:true}).click();
- const lane=page.locator('.mac-lane-active');
  await expect(lane.getByRole('status')).toHaveText('Página 1 de 2 · 1–6 de 7');
  await lane.getByRole('button',{name:'Próxima',exact:true}).click();
  await expect(lane.locator('.mac-card')).toHaveCount(1);
  await category.selectOption('Bronze');
  await expect(lane.getByRole('status')).toHaveText('Página 1 de 2 · 1–6 de 9');
- await expect(lane.getByRole('heading',{name:'Paciente fictício 8',exact:true})).toBeVisible();
- await category.selectOption('');
- await expect(lane.getByRole('status')).toHaveText('Página 1 de 3 · 1–6 de 16');
-});
-
-test('contacted quotes remain visible when switching between list and kanban',async({page})=>{
- const calls=await setup(page,{statuses:['contacted','no_response','pending','recovered','not_recovered','contacted','contacted']});
- const result=page.getByRole('combobox',{name:'Resultado do contato de Paciente fictício 1',exact:true});
- await expect(result).toHaveValue('contacted');
- const before=calls.get;
- await page.getByRole('button',{name:'Kanban',exact:true}).click();
- await expect(page.locator('.mac-card')).toHaveCount(7);
- for(const number of [1,2,3,6,7])await expect(page.locator('.mac-lane-active').getByRole('heading',{name:`Paciente fictício ${number}`,exact:true})).toBeVisible();
- await expect(result).toHaveValue('contacted');
- expect(calls.get).toBeGreaterThan(before);
- await page.getByRole('button',{name:'Lista',exact:true}).click();
- await expect(result).toHaveValue('contacted');
- await page.getByRole('button',{name:'Próxima',exact:true}).click();
- await expect(page.getByRole('combobox',{name:'Resultado do contato de Paciente fictício 7',exact:true})).toHaveValue('contacted');
- await page.getByRole('button',{name:'Kanban',exact:true}).click();
- await expect(page.locator('.mac-lane-active').getByRole('heading',{name:'Paciente fictício 7',exact:true})).toBeVisible();
- expect(calls.patch).toBe(0);
 });
 
 test('operator records a discount and a partial receipt through the settlement dialog',async({page})=>{

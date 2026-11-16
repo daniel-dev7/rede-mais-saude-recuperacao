@@ -8,9 +8,9 @@ import type {PatientAssignment} from "../lib/patient-assignments";
 export default function QuotesBoard({quotes,financial,saving,operatorId,assignmentFor,interactionBlocked,onStatus,onWhatsapp,onFinish,onSettlement,onReset}:{quotes:Quote[];financial:boolean;saving:boolean;operatorId:string;assignmentFor:(quote:Quote)=>PatientAssignment|null;interactionBlocked:(quote:Quote)=>boolean;onStatus:(quote:Quote,status:string)=>void;onWhatsapp:(quote:Quote)=>void;onFinish:(quote:Quote)=>void;onSettlement:(quote:Quote)=>void;onReset?:(quote:Quote)=>void}){
  const [pages,setPages]=useState<Record<string,number>>({});
  const pageSize=6;
- const lanes=[{id:"active",name:"A recuperar / em atendimento"},{id:"recovered",name:"Recuperados"},{id:"not_recovered",name:"Não recuperados"}];
+ const lanes=[{id:"active",name:"A recuperar"},{id:"in_progress",name:"Em atendimento"},{id:"recovered",name:"Recuperados"},{id:"not_recovered",name:"Não recuperados"}];
  return <div className="mac-board" aria-label="Kanban de orçamentos do período">{lanes.map(lane=>{
-  const items=quotes.filter(q=>quoteLane(q.contactStatus)===lane.id);
+  const items=quotes.filter(q=>quoteLane(q.contactStatus,Boolean(assignmentFor(q)))===lane.id);
   const totalPages=Math.max(1,Math.ceil(items.length/pageSize));
   const page=Math.min(pages[lane.id]||1,totalPages);
   const visible=items.slice((page-1)*pageSize,page*pageSize);

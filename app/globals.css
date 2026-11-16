@@ -298,3 +298,19 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline-color:#73d
 .quote-reset-actions{display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap}
 .quote-reset-submit{background:#9a4434;color:white;border:1px solid #9a4434}
 .quote-reset-dialog textarea:focus-visible{outline:3px solid #79c9bd;outline-offset:2px}
+
+.void-authorization{border:1px solid #e6c8c1;background:#fffaf8;border-radius:13px;padding:20px;margin-top:18px}
+.void-authorization h3{font-size:15px;margin-bottom:10px}.void-authorization>p{font-size:12px;line-height:1.7}
+.void-authorization .settlement-fields{min-height:0;grid-template-columns:repeat(3,minmax(0,1fr));margin:16px 0}
+.void-authorization select{width:100%;height:43px;border:1px solid #dbe6e9;border-radius:9px;padding:8px;background:white;color:#24444e;font-size:12px}
+.quote-reset-dialog .quote-reset-actions{margin-top:18px}
+.mac-board{grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;padding:16px;align-items:start}
+.mac-lane header{padding:13px}.mac-lane h3{font-size:13px}.mac-lane-body{padding:8px}
+.mac-card{padding:12px;margin-bottom:8px;border-radius:10px}.mac-card h4{font-size:12px;line-height:1.5;margin:0 0 5px}
+.mac-meta{font-size:10px;line-height:1.5;margin-bottom:8px}.mac-stage{gap:5px;font-size:10px;margin-bottom:8px}
+.mac-card .status-select{font-size:10px;padding:7px;max-width:100%;min-height:34px}.mac-card>p:not(.mac-meta){font-size:11px;margin:6px 0 10px}
+.mac-card>.icon-button{font-size:11px;padding:7px 0;text-align:left;min-height:32px}.mac-card .whatsapp-btn{padding:7px 9px;font-size:10px;min-height:34px}
+.mac-card .quote-reset-button{font-size:10px;min-height:32px;padding:7px 9px}.mac-card .appointment-history{min-width:0;width:100%;max-width:none}.mac-card .appointment-history summary{font-size:10px;min-height:34px}
+.mac-pagination{padding:10px;gap:6px}.mac-pagination>span{font-size:10px}.mac-pagination .icon-button{font-size:11px;padding:7px}.mac-lane-in_progress{border-top:3px solid #d3a149}.mac-lane-recovered{border-top:3px solid #269681}
+@media(max-width:1250px){.mac-board{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:720px){.mac-board{grid-template-columns:1fr;padding:12px}.void-authorization .settlement-fields{grid-template-columns:1fr}}
