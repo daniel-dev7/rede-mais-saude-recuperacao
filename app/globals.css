@@ -268,3 +268,20 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline-color:#73d
 .dashboard-unit-actions .admin-report-action>.a-help{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .dashboard-unit-actions .admin-report-action>.notice{position:absolute;top:100%;right:0;z-index:5;width:280px;margin-top:8px;padding:12px;text-align:left;box-shadow:var(--shadow)}
 @media(max-width:720px){.dashboard-unit-actions{flex-basis:100%;flex-wrap:wrap;gap:12px}.executive-dashboard .a-filter-bar .dashboard-unit-actions>.filter-select{flex:1 1 220px}.executive-dashboard .dashboard-unit-actions .filter-select select{max-width:none}.executive-dashboard .dashboard-unit-actions .admin-report-action{flex:1 1 165px}.executive-dashboard .dashboard-unit-actions .admin-report-button{width:100%}.dashboard-unit-actions .admin-report-action>.notice{max-width:100%}}
+
+/* Contatos: rótulos alinhados e foco único no campo de busca. */
+.app-shell .contact-filters{align-items:flex-end;gap:16px}
+.app-shell .contact-filters>.filter-select{display:flex;flex-direction:column;align-items:stretch;gap:7px;flex:0 1 190px;font-size:12px;color:#45636e}
+.app-shell .contact-filters>.filter-select select{width:100%;max-width:none;height:44px}
+.app-shell .contact-filters>.pretty-date{display:flex;flex-direction:column;align-items:stretch;gap:7px;flex:0 1 165px;min-width:0;padding:0;border:0;background:none;border-radius:0}
+.app-shell .contact-filters .pretty-date-label{font-size:12px;line-height:normal;color:#45636e;font-weight:600}
+.app-shell .contact-filters .pretty-date-trigger{height:44px;min-width:0;width:100%;border-color:#d4e1e6}
+.app-shell .contact-filters>.cancelled-search{flex:1 1 240px;gap:7px;min-width:0}
+.app-shell .contact-filters .cancelled-search>label{font-size:12px;font-weight:600;color:#45636e}
+.app-shell .contact-filters .filter-search{height:44px;min-height:44px;flex:none;transition:border-color .15s,box-shadow .15s}
+.app-shell .contact-filters .filter-search:focus-within{border-color:#008f91;box-shadow:0 0 0 3px #008f911c}
+.app-shell .contact-filters .filter-search input{min-width:0;padding:0;height:100%;border:0;border-radius:inherit;background:transparent}
+.app-shell .contact-filters .filter-search input:focus-visible{outline:none;box-shadow:none}
+.app-shell .contact-filters>.primary-btn{height:44px;min-width:158px;white-space:nowrap}
+@media(max-width:720px){.app-shell .contact-filters>.filter-select{flex-basis:100%}.app-shell .contact-filters>.pretty-date{flex:1 1 130px}.app-shell .contact-filters>.cancelled-search,.app-shell .contact-filters>.primary-btn{flex-basis:100%;width:100%}}
+@media(forced-colors:active){.app-shell .contact-filters .filter-search:focus-within{outline:2px solid Highlight;outline-offset:2px}}
