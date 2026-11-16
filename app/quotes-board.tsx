@@ -5,10 +5,10 @@ import {quoteBand,quoteLane} from "../lib/quote-mac";
 import {receiptStatuses} from "../lib/quote-settlement";
 import QuoteHistory from "./quote-history";
 import type {PatientAssignment} from "../lib/patient-assignments";
-export default function QuotesBoard({quotes,financial,saving,operatorId,assignmentFor,interactionBlocked,onStatus,onWhatsapp,onFinish,onSettlement}:{quotes:Quote[];financial:boolean;saving:boolean;operatorId:string;assignmentFor:(quote:Quote)=>PatientAssignment|null;interactionBlocked:(quote:Quote)=>boolean;onStatus:(quote:Quote,status:string)=>void;onWhatsapp:(quote:Quote)=>void;onFinish:(quote:Quote)=>void;onSettlement:(quote:Quote)=>void}){
+export default function QuotesBoard({quotes,financial,saving,operatorId,assignmentFor,interactionBlocked,onStatus,onWhatsapp,onFinish,onSettlement,onReset}:{quotes:Quote[];financial:boolean;saving:boolean;operatorId:string;assignmentFor:(quote:Quote)=>PatientAssignment|null;interactionBlocked:(quote:Quote)=>boolean;onStatus:(quote:Quote,status:string)=>void;onWhatsapp:(quote:Quote)=>void;onFinish:(quote:Quote)=>void;onSettlement:(quote:Quote)=>void;onReset?:(quote:Quote)=>void}){
  const [pages,setPages]=useState<Record<string,number>>({});
  const pageSize=6;
- const lanes=[{id:"active",name:"A recuperar / em atendimento"},{id:"recovered",name:"Recuperados / parciais encerrados"},{id:"not_recovered",name:"Não recuperados"}];
+ const lanes=[{id:"active",name:"A recuperar / em atendimento"},{id:"recovered",name:"Recuperados"},{id:"not_recovered",name:"Não recuperados"}];
  return <div className="mac-board" aria-label="Kanban de orçamentos do período">{lanes.map(lane=>{
   const items=quotes.filter(q=>quoteLane(q.contactStatus)===lane.id);
   const totalPages=Math.max(1,Math.ceil(items.length/pageSize));
@@ -24,6 +24,7 @@ export default function QuotesBoard({quotes,financial,saving,operatorId,assignme
     <button type="button" className="icon-button" disabled={saving||interactionBlocked(quote)} onClick={()=>onSettlement(quote)}>Desconto e recebimentos</button><p>Recebido: {(quote.receivedAmount??0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</p>
     <button type="button" className="whatsapp-btn" disabled={saving||!quote.phone||quote.contactBlocked||interactionBlocked(quote)} title={quote.contactBlocked?"Contato bloqueado por solicitação do paciente":!quote.phone?"Telefone não informado":undefined} onClick={()=>onWhatsapp(quote)}>WhatsApp</button>
     {assignmentFor(quote)&&<button type="button" className="icon-button" disabled={saving||!(assignmentFor(quote)?.operator_id===operatorId||financial)} onClick={()=>onFinish(quote)}>Finalizar atendimento</button>}
+    {onReset&&<button type="button" className="quote-reset-button" disabled={saving} onClick={()=>onReset(quote)}>Excluir atendimento / reiniciar</button>}
     <QuoteHistory events={quote.contactHistory||[]}/>
    </article>)}
    {!items.length&&<p className="mac-empty">Nenhum orçamento nesta coluna.</p>}

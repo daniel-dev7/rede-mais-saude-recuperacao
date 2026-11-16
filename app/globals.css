@@ -285,3 +285,16 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline-color:#73d
 .app-shell .contact-filters>.primary-btn{height:44px;min-width:158px;white-space:nowrap}
 @media(max-width:720px){.app-shell .contact-filters>.filter-select{flex-basis:100%}.app-shell .contact-filters>.pretty-date{flex:1 1 130px}.app-shell .contact-filters>.cancelled-search,.app-shell .contact-filters>.primary-btn{flex-basis:100%;width:100%}}
 @media(forced-colors:active){.app-shell .contact-filters .filter-search:focus-within{outline:2px solid Highlight;outline-offset:2px}}
+
+.quote-reset-button{display:block;border:1px solid #e6c8c1;border-radius:8px;background:#fff9f7;color:#9a4434;font-size:11px;padding:9px 12px;margin:10px 0;min-height:38px}
+.quote-reset-button:hover:not(:disabled){background:#fbece7}
+.quote-reset-dialog{width:min(640px,calc(100vw - 32px))}
+.quote-reset-dialog .settlement-body>p{font-size:13px;line-height:1.7}
+.quote-reset-summary{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;background:#fff3ed;border:1px solid #efd7ca;border-radius:10px;padding:15px;margin:18px 0;font-size:13px;color:#8a4c35}
+.quote-reset-reason{display:grid;gap:8px;font-size:12px;font-weight:600;margin-top:18px}
+.quote-reset-reason textarea{width:100%;min-height:90px;resize:vertical;border:1px solid #d1e1e5;border-radius:9px;padding:12px;font:inherit;font-weight:400;background:white;color:var(--ink)}
+.quote-reset-confirm{display:flex;align-items:flex-start;gap:10px;font-size:12px;line-height:1.7;margin:18px 0}
+.quote-reset-dialog .quote-reset-confirm input{width:18px;height:18px;flex-shrink:0;margin:2px 0 0;accent-color:#9a4434}
+.quote-reset-actions{display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap}
+.quote-reset-submit{background:#9a4434;color:white;border:1px solid #9a4434}
+.quote-reset-dialog textarea:focus-visible{outline:3px solid #79c9bd;outline-offset:2px}

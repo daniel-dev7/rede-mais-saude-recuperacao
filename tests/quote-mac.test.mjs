@@ -6,5 +6,5 @@ test('MAC categories respect monetary boundaries and minimum of 300',()=>{
 });
 test('pending records stay awaiting recovery without inventing a successful contact',()=>{
  assert.equal(quoteLane('pending'),'active');assert.equal(quoteLane('no_response'),'active');assert.equal(quoteLane('contacted'),'active');
- assert.equal(quoteLane('recovered'),'recovered');assert.equal(quoteLane('not_recovered'),'not_recovered');
+ assert.equal(quoteLane('partially_recovered'),'recovered');assert.equal(quoteLane('partial_closed'),'recovered');assert.equal(quoteLane('recovered'),'recovered');assert.equal(quoteLane('not_recovered'),'not_recovered');
 });
