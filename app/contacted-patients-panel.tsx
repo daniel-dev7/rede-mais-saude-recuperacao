@@ -33,7 +33,7 @@ export default function ContactedPatientsPanel({client,units,DatePicker}:{client
  const currentPage=result?.page??page,pages=Math.max(1,Math.ceil((result?.total??0)/20));
  return <>
   <div className="heading-row"><div><div className="eyebrow">ACOMPANHAMENTO DE PACIENTES</div><h2>Histórico de contatos</h2><p className="page-description">Registros de contato para recuperação de orçamentos.</p></div><button type="button" className="primary-btn" disabled={loading||!hasUnits} aria-busy={loading} onClick={refresh}>Atualizar contatos</button></div>
-  <form className="filter-bar quotes-filters" noValidate onSubmit={event=>{
+  <form className="filter-bar quotes-filters contact-filters" noValidate onSubmit={event=>{
    event.preventDefault();if(pending.current||!hasUnits)return;
    if((draft.start&&!isCalendarDate(draft.start))||(draft.end&&!isCalendarDate(draft.end))||(draft.start&&draft.end&&draft.start>draft.end)||draft.search.trim().length>200){setResult(null);setError("Informe datas válidas e uma busca de até 200 caracteres.");return}
    pending.current=true;setLoading(true);setResult(null);setPage(1);setFilters({...draft,search:draft.search.trim()});setRevision(value=>value+1);
