@@ -52,7 +52,7 @@ export default function FinancialEstimates({client,unit,start,end,onLoadingChang
   for(const row of receipts.rows)dailyAmounts.set(row.day,(dailyAmounts.get(row.day)??0)+Math.round(row.amount*100));
  }
  const received=[...dailyAmounts.values()].reduce((sum,cents)=>sum+cents,0)/100;
- const original=totals?(Math.round(totals.potential!*100)+Math.round(totals.discountAmount!*100))/100:0;
+ const original=totals?totals.potential!:0;
  return <>
   <section className="surface insight-panel financial-summary" aria-label="Valores de recuperação de orçamentos" aria-busy={loading}>
    <h2>Resumo financeiro</h2>

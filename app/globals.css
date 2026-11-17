@@ -314,3 +314,10 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline-color:#73d
 .mac-pagination{padding:10px;gap:6px}.mac-pagination>span{font-size:10px}.mac-pagination .icon-button{font-size:11px;padding:7px}.mac-lane-in_progress{border-top:3px solid #d3a149}.mac-lane-recovered{border-top:3px solid #269681}
 @media(max-width:1250px){.mac-board{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:720px){.mac-board{grid-template-columns:1fr;padding:12px}.void-authorization .settlement-fields{grid-template-columns:1fr}}
+
+/* Receipt-only workflow. */
+.receipt-only-summary{grid-template-columns:repeat(3,minmax(0,1fr))}
+.receipt-only-form{grid-template-columns:minmax(0,1fr)}
+.settlement-finalize{margin:24px 0}.settlement-finalize .settlement-button{margin-top:16px}
+.settlement-finalize select{width:100%;min-height:44px;border:1px solid #d4e5e8;border-radius:8px;background:white;padding:10px;color:inherit;font:inherit}
+@media(max-width:640px){.receipt-only-summary{grid-template-columns:1fr}}
