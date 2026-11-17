@@ -39,15 +39,15 @@ test('kanban is the only view and has four separate columns',async({page})=>{
  await expect(page.getByRole('button',{name:'Lista',exact:true})).toHaveCount(0);
  await expect(page.locator('.mac-lane')).toHaveCount(4);
  await expect(page.locator('.mac-lane-in_progress .mac-card')).toHaveCount(3);
- await expect(page.locator('.mac-lane-active .mac-card')).toHaveCount(2);
+ await expect(page.locator('.mac-lane-active .mac-card')).toHaveCount(1);
  await expect(page.locator('.mac-lane-recovered .mac-card')).toHaveCount(1);
- await expect(page.locator('.mac-lane-not_recovered .mac-card')).toHaveCount(1);
+ await expect(page.locator('.mac-lane-not_recovered .mac-card')).toHaveCount(2);
 });
 test('administrator can update quotes when assignment lookup fails and sees the lookup warning',async({page})=>{
  const calls=await setup(page,{assignmentReadFailure:true});
  await expect(page.getByRole('alert')).toContainText('Como administrador, você ainda pode interagir');
  const outcome=page.getByRole('combobox',{name:'Resultado do contato de Paciente fictício 1'});
- await expect(outcome).toBeEnabled();await outcome.selectOption('not_recovered');
+ await expect(outcome).toBeEnabled();await outcome.selectOption('contacted');
  await expect.poll(()=>calls.patch).toBe(1);
 });
 test('board paginates each lane and searches beyond the current page',async({page})=>{
@@ -73,8 +73,8 @@ test('board paginates each lane and searches beyond the current page',async({pag
  await expect(lane.getByRole('status')).toHaveText('Página 1 de 3 · 1–6 de 16');
  await lane.getByRole('button',{name:'Próxima',exact:true}).click();
  const card=lane.locator('.mac-card').first();
- await card.getByRole('combobox').selectOption('not_recovered');
- await expect(page.locator('.mac-lane-not_recovered .mac-card')).toHaveCount(1);
+ await card.getByRole('combobox').selectOption('contacted');
+ await expect(page.locator('.mac-lane-in_progress .mac-card')).toHaveCount(1);
  await expect(lane.getByRole('status')).toHaveText('Página 1 de 3 · 1–6 de 15');
  expect(calls.patch).toBe(1);
 });
@@ -98,26 +98,30 @@ test('category selector filters the kanban and resets lane pagination',async({pa
  await expect(lane.getByRole('status')).toHaveText('Página 1 de 2 · 1–6 de 9');
 });
 
-test('operator records receipts and finalizes without negotiating an amount',async({page})=>{
+test('one confirmation registers value, outcome and reason then closes the dialog',async({page})=>{
  await setup(page,{role:'operator',statuses:Array(7).fill('pending')});
- let state={original:1000,negotiated:1000,received:0,balance:1000,discount:0,closedPartial:false,closureKind:null,version:0,status:'pending',receipts:[],history:[]};const operations=[];
+ const operations=[];let state={original:1000,negotiated:1000,received:0,balance:1000,discount:0,closedPartial:false,closureKind:null,version:0,status:'pending',receipts:[],history:[]};
  await page.route('**/api/quotes/settlement**',route=>{
-  if(route.request().method()==='POST'){
-   const b=route.request().postDataJSON();operations.push(b);
-   if(b.action==='receive'){expect(b.version).toBe(0);expect(b.payload.amount).toBe(300);state={...state,received:300,balance:700,version:1,status:'partially_recovered',receipts:[{id:b.requestId,amount:300,received_on:b.payload.receivedOn,operator_name:'Operador fictício',voided_at:null,void_reason:null,created_at:new Date().toISOString()}]}}
-   else{expect(b.action).toBe('finalize');expect(b.version).toBe(1);expect(b.payload.outcome).toBe('partial');expect(b.payload.reason).toBe('Paciente não continuará');state={...state,closedPartial:true,closureKind:'partial',version:2,status:'partial_closed'}}
-  }
+  if(route.request().method()==='POST'){const b=route.request().postDataJSON();operations.push(b);expect(b.action).toBe('confirm_recovery');expect(b.payload).toEqual({amount:300,outcome:'partial',reason:'Parte dos procedimentos'});state={...state,received:300,balance:700,closedPartial:true,closureKind:'partial',status:'partial_closed',version:2}}
   return route.fulfill({json:{settlement:state}});
  });
- await page.getByRole('button',{name:'Recebimentos e recuperação',exact:true}).first().click();
- const dialog=page.getByRole('dialog',{name:'Recebimentos e recuperação'});
- await expect(dialog.getByRole('textbox',{name:'Valor negociado',exact:true})).toHaveCount(0);
- await dialog.getByRole('textbox',{name:'Valor do recebimento'}).fill('300');await dialog.getByRole('button',{name:'Registrar recebimento'}).click();
- await expect(dialog.getByRole('cell',{name:'R$ 300,00',exact:true})).toBeVisible();
- await expect(dialog.getByRole('button',{name:'Finalizar recuperação',exact:true})).toBeDisabled();
- await dialog.getByLabel('Resultado da recuperação').selectOption('partial');
- await dialog.getByLabel('Motivo da finalização').fill('Paciente não continuará');
- await dialog.getByRole('button',{name:'Finalizar recuperação',exact:true}).click();
- await expect(dialog.getByText('Parcialmente pago · finalizado', {exact:true})).toBeVisible();
- expect(operations).toHaveLength(2);expect(operations[0].requestId).not.toBe(operations[1].requestId);
+ const result=page.getByRole('combobox',{name:'Resultado do contato de Paciente fictício 1'});
+ await expect(result.locator('option')).toHaveText(['Pendente','Em atendimento','Recuperado','Não recuperado']);
+ await result.selectOption('recovered');
+ const dialog=page.getByRole('dialog',{name:'Registrar recuperação'});
+ await expect(dialog.getByRole('button',{name:'Registrar recebimento',exact:true})).toHaveCount(0);
+ await dialog.getByLabel('Valor recuperado',{exact:true}).fill('300');
+ await dialog.getByLabel('Tipo de recuperação').selectOption('partial');
+ await expect(dialog.getByRole('button',{name:'Confirmar recuperação',exact:true})).toBeDisabled();
+ await dialog.getByLabel('Motivo da recuperação').fill('Parte dos procedimentos');
+ await dialog.getByRole('button',{name:'Confirmar recuperação',exact:true}).click();
+ await expect(dialog).not.toBeVisible();expect(operations).toHaveLength(1);
+});
+test('no answer is a reason inside not recovered, and cancel does not save',async({page})=>{
+ await setup(page,{role:'operator',statuses:Array(7).fill('pending')});let writes=0;
+ await page.route('**/api/quotes/settlement**',route=>{if(route.request().method()==='POST'){writes++;expect(route.request().postDataJSON().payload.reason).toBe('Sem resposta')}return route.fulfill({json:{settlement:{original:1000,received:0,balance:1000,version:0,closedPartial:false,status:'pending',receipts:[],history:[]}}})});
+ const result=page.getByRole('combobox',{name:'Resultado do contato de Paciente fictício 1'});await result.selectOption('not_recovered');
+ let dialog=page.getByRole('dialog',{name:'Registrar não recuperação'});await expect(dialog.getByLabel('Motivo da não recuperação')).toHaveValue('Sem resposta');
+ await dialog.getByRole('button',{name:'Fechar',exact:true}).click();expect(writes).toBe(0);
+ await result.selectOption('not_recovered');dialog=page.getByRole('dialog',{name:'Registrar não recuperação'});await dialog.getByRole('button',{name:'Confirmar não recuperação',exact:true}).click();await expect(dialog).not.toBeVisible();expect(writes).toBe(1);
 });

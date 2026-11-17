@@ -30,3 +30,10 @@ test('finalization requires an explicit valid outcome and reason; negotiation is
  assert.equal(validSettlementOperation('negotiate',{amount:800,reason:'Teste'}),false);
  assert.equal(validSettlementOperation('close_partial',{reason:'Teste'}),false);
 });
+
+test('single confirmation validates total, outcome and reason; negative outcome requires reason',()=>{
+ assert.equal(validSettlementOperation('confirm_recovery',{amount:300,outcome:'partial',reason:'Procedimentos realizados'}),true);
+ for(const payload of [{amount:0,outcome:'partial',reason:'Teste'},{amount:300,outcome:'other',reason:'Teste'},{amount:300,outcome:'discount',reason:''}])assert.equal(validSettlementOperation('confirm_recovery',payload),false);
+ assert.equal(validSettlementOperation('not_recovered',{reason:'Sem resposta'}),true);
+ assert.equal(validSettlementOperation('not_recovered',{reason:''}),false);
+});

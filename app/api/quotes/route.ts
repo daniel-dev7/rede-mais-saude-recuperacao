@@ -155,7 +155,7 @@ export async function POST(request:Request){
 export async function PATCH(request:Request){
  let body:Record<string,unknown>;try{body=await request.json()}catch{return json({error:"Dados inválidos."},400)}
  if(!body||typeof body!=="object"||Array.isArray(body)||typeof body.unit!=="string"||!validUuid(body.quoteId)||typeof body.status!=="string"||!quoteStoredStatuses.includes(body.status)||typeof body.expectedStatus!=="string"||!quoteStoredStatuses.includes(body.expectedStatus)||!['status_updated','whatsapp_open_requested'].includes(String(body.action)))return json({error:"Dados inválidos."},400);
- if(body.action==="status_updated"&&receiptStatuses.includes(body.status as string))return json({error:"Use Recebimentos e recuperação para registrar o valor recebido."},400);
+ if(body.action==="status_updated"&&(receiptStatuses.includes(body.status as string)||["not_recovered","no_response"].includes(body.status as string)))return json({error:"Use o formulário de resultado para registrar o valor e o motivo."},400);
  const ctx=await access(request,body.unit);if(ctx.error)return ctx.error;
  if(body.unit==="Todas")return json({error:"Informe a unidade do orçamento."},400);
  const {data,error}=await ctx.client!.rpc("record_quote_contact",{p_quote_id:body.quoteId,p_unit_id:ctx.unit!.id,p_status:body.status,p_expected_status:body.expectedStatus,p_action:body.action});
