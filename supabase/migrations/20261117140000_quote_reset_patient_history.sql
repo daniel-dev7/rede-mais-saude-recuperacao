@@ -23,5 +23,5 @@ language sql stable security invoker set search_path='' as $$
  select * from private.quote_reset_history(p_unit_id,p_quote_ids);
 $$;
 revoke all on function private.quote_reset_history(uuid,uuid[]),public.quote_reset_history(uuid,uuid[]) from public,anon,authenticated;
-grant execute on function public.quote_reset_history(uuid,uuid[]) to authenticated;
+grant execute on function private.quote_reset_history(uuid,uuid[]),public.quote_reset_history(uuid,uuid[]) to authenticated;
 notify pgrst,'reload schema';
