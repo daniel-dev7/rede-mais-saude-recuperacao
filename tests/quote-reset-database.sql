@@ -47,6 +47,13 @@ reset role;
 do $$begin
  assert (select count(*)=1 from private.quote_settlement_audit where id=(select request_id from reset_fixture));
  assert (select jsonb_array_length(payload->'archivedContacts')=1 from private.quote_settlement_audit where id=(select request_id from reset_fixture));
+ -- O histórico do paciente mantém o registro mesmo depois da limpeza operacional.
+ set local role authenticated;
+ perform set_config('request.jwt.claims',json_build_object('sub',(select owner_id from reset_fixture),'role','authenticated')::text,true);
+ assert (select count(*)=1 from public.quote_reset_history((select unit_id from reset_fixture),array[(select quote_id from reset_fixture)]));
+ assert (select reason='Teste fictício' and action='reset_contact' and status='pending'
+   from public.quote_reset_history((select unit_id from reset_fixture),array[(select quote_id from reset_fixture)]));
+ reset role;
  assert (select count(*)=2 from public.imported_quotes where quote_id=(select quote_id from reset_fixture));
  assert not has_function_privilege('anon','public.reset_quote_contact(uuid,uuid,text,uuid,text)','execute');
 end$$;
