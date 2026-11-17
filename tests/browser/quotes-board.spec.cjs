@@ -98,23 +98,26 @@ test('category selector filters the kanban and resets lane pagination',async({pa
  await expect(lane.getByRole('status')).toHaveText('Página 1 de 2 · 1–6 de 9');
 });
 
-test('operator records a discount and a partial receipt through the settlement dialog',async({page})=>{
- const calls=await setup(page,{role:'operator',statuses:Array(7).fill('pending')});
- let state={original:1000,negotiated:1000,received:0,balance:1000,discount:0,closedPartial:false,version:0,status:'pending',receipts:[],history:[]};const operations=[];
+test('operator records receipts and finalizes without negotiating an amount',async({page})=>{
+ await setup(page,{role:'operator',statuses:Array(7).fill('pending')});
+ let state={original:1000,negotiated:1000,received:0,balance:1000,discount:0,closedPartial:false,closureKind:null,version:0,status:'pending',receipts:[],history:[]};const operations=[];
  await page.route('**/api/quotes/settlement**',route=>{
   if(route.request().method()==='POST'){
-   const body=route.request().postDataJSON();operations.push(body);
-   if(body.action==='negotiate'){expect(body.version).toBe(0);expect(body.payload.amount).toBe(800);state={...state,negotiated:800,discount:200,balance:800,version:1,status:'contacted'}}
-   else{expect(body.action).toBe('receive');expect(body.version).toBe(1);expect(body.payload.amount).toBe(300);state={...state,received:300,balance:500,version:2,status:'partially_recovered',receipts:[{id:body.requestId,amount:300,received_on:body.payload.receivedOn,operator_name:'Operador fictício',voided_at:null,void_reason:null,created_at:new Date().toISOString()}]}}
+   const b=route.request().postDataJSON();operations.push(b);
+   if(b.action==='receive'){expect(b.version).toBe(0);expect(b.payload.amount).toBe(300);state={...state,received:300,balance:700,version:1,status:'partially_recovered',receipts:[{id:b.requestId,amount:300,received_on:b.payload.receivedOn,operator_name:'Operador fictício',voided_at:null,void_reason:null,created_at:new Date().toISOString()}]}}
+   else{expect(b.action).toBe('finalize');expect(b.version).toBe(1);expect(b.payload.outcome).toBe('partial');expect(b.payload.reason).toBe('Paciente não continuará');state={...state,closedPartial:true,closureKind:'partial',version:2,status:'partial_closed'}}
   }
   return route.fulfill({json:{settlement:state}});
  });
- await page.getByRole('button',{name:'Desconto e recebimentos',exact:true}).first().click();
- const dialog=page.getByRole('dialog',{name:'Desconto e recebimentos'});await expect(dialog).toBeVisible();
- await dialog.getByRole('textbox',{name:'Valor negociado',exact:true}).fill('800');await dialog.getByRole('textbox',{name:'Motivo da alteração'}).fill('Desconto combinado');
- await dialog.getByRole('button',{name:'Salvar negociação'}).click();await expect(dialog).toContainText('R$ 200,00');
+ await page.getByRole('button',{name:'Recebimentos e recuperação',exact:true}).first().click();
+ const dialog=page.getByRole('dialog',{name:'Recebimentos e recuperação'});
+ await expect(dialog.getByRole('textbox',{name:'Valor negociado',exact:true})).toHaveCount(0);
  await dialog.getByRole('textbox',{name:'Valor do recebimento'}).fill('300');await dialog.getByRole('button',{name:'Registrar recebimento'}).click();
- await expect(dialog).toContainText('R$ 500,00');await expect(dialog.getByRole('cell',{name:'R$ 300,00',exact:true})).toBeVisible();
- expect(operations).toHaveLength(2);expect(operations[0].requestId).not.toBe(operations[1].requestId);expect(calls.patch).toBe(0);
- await dialog.getByRole('button',{name:'Fechar',exact:true}).click();await expect(dialog).not.toBeVisible();
+ await expect(dialog.getByRole('cell',{name:'R$ 300,00',exact:true})).toBeVisible();
+ await expect(dialog.getByRole('button',{name:'Finalizar recuperação',exact:true})).toBeDisabled();
+ await dialog.getByLabel('Resultado da recuperação').selectOption('partial');
+ await dialog.getByLabel('Motivo da finalização').fill('Paciente não continuará');
+ await dialog.getByRole('button',{name:'Finalizar recuperação',exact:true}).click();
+ await expect(dialog.getByText('Parcialmente pago · finalizado', {exact:true})).toBeVisible();
+ expect(operations).toHaveLength(2);expect(operations[0].requestId).not.toBe(operations[1].requestId);
 });

@@ -1,10 +1,10 @@
 const {test}=require('node:test'),assert=require('node:assert/strict'),load=require('./helpers/load-ts.cjs');
 const {quoteSummary}=load('lib/quote-summary.ts');
 const {moneyInput,validSettlementOperation}=load('lib/quote-settlement.ts');
-test('R$1000 discounted to R$800 with R$300 paid reports only R$300 received',()=>{
- const q={id:'fake',amount:1000,negotiatedAmount:800,receivedAmount:300,remainingAmount:500,discountAmount:200,closedAmount:0,contactStatus:'partially_recovered'};
- const s=quoteSummary([q],true);assert.equal(s.recoveredAmount,300);assert.equal(s.partialCount,1);assert.equal(s.recoveredCount,0);assert.equal(s.remainingAmount,500);assert.equal(s.discountAmount,200);
- const closed=quoteSummary([{...q,remainingAmount:0,closedAmount:500,contactStatus:'partial_closed'}],true);assert.equal(closed.recoveredAmount,300);assert.equal(closed.closedAmount,500);assert.equal(closed.remainingAmount,0);
+test('R$1000 original with R$300 paid reports only actual receipts',()=>{
+ const q={id:'fake',amount:1000,negotiatedAmount:1000,receivedAmount:300,remainingAmount:700,discountAmount:0,closedAmount:0,contactStatus:'partially_recovered'};
+ const s=quoteSummary([q],true);assert.equal(s.recoveredAmount,300);assert.equal(s.partialCount,1);assert.equal(s.recoveredCount,0);assert.equal(s.remainingAmount,700);assert.equal(s.discountAmount,0);
+ const closed=quoteSummary([{...q,remainingAmount:0,closedAmount:700,contactStatus:'partial_closed'}],true);assert.equal(closed.recoveredAmount,300);assert.equal(closed.closedAmount,700);assert.equal(closed.remainingAmount,0);
  const noReceipt=quoteSummary([{id:'legacy',amount:1000,contactStatus:'recovered'}],true);assert.equal(noReceipt.recoveredAmount,0);assert.equal(noReceipt.recoveredCount,0);
 });
 test('money and dates reject extra decimals, negative values and impossible dates',()=>{
@@ -22,4 +22,11 @@ test('settlement endpoint validates units, amounts, conflicts and idempotent req
  assert.equal((await post({payload:{amount:0}})).status,400);assert.equal((await post({unitId:requestId})).status,403);assert.equal(calls.length,1);
  error={code:'40001'};assert.equal((await post({})).status,409);error={code:'22023'};assert.equal((await post({})).status,400);error={code:'42501'};assert.equal((await post({})).status,403);
  denied=true;assert.equal((await post({})).status,401);
+});
+
+test('finalization requires an explicit valid outcome and reason; negotiation is retired',()=>{
+ for(const outcome of ['discount','partial'])assert.equal(validSettlementOperation('finalize',{outcome,reason:'Paciente concluiu'}),true);
+ for(const payload of [{outcome:'discount',reason:''},{outcome:'other',reason:'Teste'},{reason:'Teste'}])assert.equal(validSettlementOperation('finalize',payload),false);
+ assert.equal(validSettlementOperation('negotiate',{amount:800,reason:'Teste'}),false);
+ assert.equal(validSettlementOperation('close_partial',{reason:'Teste'}),false);
 });

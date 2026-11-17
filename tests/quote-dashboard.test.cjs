@@ -16,7 +16,7 @@ function harness({financial=false,fail=false,missing=false}={}){
    calls.push({table,unit});const rows=entries.filter(e=>e.unit===unit);
    return {data:table==='imported_quotes'?(offset===0?rows.map(e=>({quote_id:e.id,created_at:'2026-11-10T12:00:00Z'})):[]):table==='quote_recovery'?rows.map(e=>({quote_id:e.id,status:e.status})):table==='imported_quote_amounts'?rows.map(e=>({quote_id:e.id,amount:e.original})):assert.fail('Inactive source '+table),error:null};
   }};return q;
- },rpc:(name,args)=>{assert.equal(name,'quote_settlement_totals');assert.ok(args.p_quote_ids.length<=100);return {abortSignal:async()=>({data:fail?null:entries.filter(e=>e.unit===args.p_unit_id&&args.p_quote_ids.includes(e.id)).slice(0,missing?-1:undefined).map(e=>({quote_id:e.id,received_amount:e.paid,settlement_status:e.status,negotiated_amount:financial?e.agreed:null,remaining_amount:financial?e.remaining:null,discount_amount:financial?e.original-e.agreed:null,closed_amount:financial?e.closed:0,operator_id:e.owner,operator_name:e.name})),error:fail?{message:'synthetic'}:null})}}};
+ },rpc:(name,args)=>{assert.equal(name,'quote_settlement_totals_v2');assert.ok(args.p_quote_ids.length<=100);return {abortSignal:async()=>({data:fail?null:entries.filter(e=>e.unit===args.p_unit_id&&args.p_quote_ids.includes(e.id)).slice(0,missing?-1:undefined).map(e=>({quote_id:e.id,received_amount:e.paid,settlement_status:e.status,negotiated_amount:financial?e.original:null,remaining_amount:financial?(e.closed||e.status==='recovered'?0:e.original-e.paid):null,discount_amount:financial?(e.status==='recovered'?e.original-e.paid:0):null,closed_amount:financial&&(e.closed||e.status==='recovered')?e.original-e.paid:0,operator_id:e.owner,operator_name:e.name})),error:fail?{message:'synthetic'}:null})}}};
  return {client,units,calls,entries};
 }
 const start='2026-11-01',end='2026-11-12';
@@ -31,7 +31,7 @@ test('operators see actual receipts, partial recoveries and homonyms grouped by 
 });
 test('discounts and closed balances never become income or active receivables',async()=>{
  const h=harness({financial:true}),data=await loadQuoteDashboard(h.client,h.units,start,end,true,new AbortController().signal);
- assert.equal(data.potential,3750.25);assert.equal(data.recovered,1200);assert.equal(data.discountAmount,600);assert.equal(data.remaining,1850.25);assert.equal(data.closedAmount,700);
+ assert.equal(data.potential,4350.25);assert.equal(data.recovered,1200);assert.equal(data.discountAmount,300);assert.equal(data.remaining,2050.25);assert.equal(data.closedAmount,1100);
  assert.equal(data.potential,data.recovered+data.remaining+data.closedAmount);
  assert.equal(validQuoteDashboard(response(data,true),start,end),true);
  for(const changed of [{...data,remaining:2550.25},{...data,partialCount:0},{...data,recovered:1800},{...data,operators:[...data.operators,data.operators[0]]}])assert.equal(validQuoteDashboard(response(changed,true),start,end),false);
@@ -46,7 +46,7 @@ test('empty authorized unit is valid',async()=>{
 test('report includes partial receipts, discounts and closed balances, escapes names and rejects operators',async()=>{
  const h=harness({financial:true}),data=await loadQuoteDashboard(h.client,h.units,start,end,true,new AbortController().signal);data.operators[0].name='<img src=x>';
  const body=response(data,true),html=quoteDashboardReportHtml(body,'Unidade aplicada');
- assert.ok(html.includes('1.200,00'));assert.ok(html.includes('Parcialmente recuperados'));assert.ok(html.includes('Saldo encerrado'));assert.ok(!/faltosos|cancelados/i.test(html));assert.ok(!html.includes('<img'));assert.ok(html.includes('&lt;img'));
+ assert.ok(html.includes('1.200,00'));assert.ok(html.includes('Parcialmente recuperados'));assert.ok(html.includes('Diferença encerrada'));assert.ok(!/faltosos|cancelados/i.test(html));assert.ok(!html.includes('<img'));assert.ok(html.includes('&lt;img'));
  assert.throws(()=>quoteDashboardReportHtml({...body,financial:false},'Todas'),/administradores/);
 });
 test('operator categories use original prices, reconcile totals and preserve access restrictions',async()=>{

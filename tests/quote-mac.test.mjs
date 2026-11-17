@@ -6,7 +6,7 @@ test('MAC categories respect monetary boundaries and minimum of 300',()=>{
 });
 test('pending records stay awaiting recovery without inventing a successful contact',()=>{
  assert.equal(quoteLane('pending'),'active');assert.equal(quoteLane('no_response'),'active');assert.equal(quoteLane('contacted'),'in_progress');
- assert.equal(quoteLane('partially_recovered'),'recovered');assert.equal(quoteLane('partial_closed'),'recovered');assert.equal(quoteLane('recovered'),'recovered');assert.equal(quoteLane('not_recovered'),'not_recovered');
+ assert.equal(quoteLane('partially_recovered'),'in_progress');assert.equal(quoteLane('partial_closed'),'recovered');assert.equal(quoteLane('recovered'),'recovered');assert.equal(quoteLane('not_recovered'),'not_recovered');
 });
 
-test("active assignments have a separate lane without overriding recovery",()=>{assert.equal(quoteLane("pending",true),"in_progress");assert.equal(quoteLane("no_response",true),"in_progress");assert.equal(quoteLane("partially_recovered",true),"recovered");assert.equal(quoteLane("not_recovered",true),"not_recovered")});
+test("active assignments have a separate lane without overriding recovery",()=>{assert.equal(quoteLane("pending",true),"in_progress");assert.equal(quoteLane("no_response",true),"in_progress");assert.equal(quoteLane("partially_recovered",true),"in_progress");assert.equal(quoteLane("not_recovered",true),"not_recovered")});

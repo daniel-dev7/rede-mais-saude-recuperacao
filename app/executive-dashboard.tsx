@@ -54,7 +54,7 @@ export default function ExecutiveDashboard({client,units,financial,DatePicker}:{
     </div>
     {showMoney&&<div className="surface a-kpi">
      <span>Valor total dos orçamentos</span>
-     <strong className="quote-recovered-money">{moneyValue((Math.round(quotes.potential!*100)+Math.round(quotes.discountAmount!*100))/100)}</strong>
+     <strong className="quote-recovered-money">{moneyValue(quotes.potential!)}</strong>
      <p>Valor original, antes dos descontos</p>
     </div>}
     <div className="surface a-kpi">
