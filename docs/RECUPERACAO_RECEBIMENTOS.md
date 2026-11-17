@@ -1,16 +1,15 @@
-# Recuperação por recebimentos
+# Registro de recuperação
 
-Registre apenas o original importado e os recebimentos efetivos. Não há edição de valor negociado; negociações antigas permanecem no histórico.
+O seletor oferece Pendente, Em atendimento, Recuperado e Não recuperado.
 
-- Uma parcela mantém o orçamento em **Em atendimento**.
-- **Finalizar recuperação** exige motivo e resultado: **Com desconto** ou **Parcialmente pago**. Ambos vão para **Recuperados**.
-- A diferença só é desconto quando esse resultado for explicitamente escolhido.
-- Recebimento integral excepcional conclui como pagamento completo, sem inventar desconto.
-- Reabrir exige motivo. Estorno exige contrassenha e reabre a recuperação para revisão.
-- Painel, financeiro e relatório usam o original como total e recebimentos válidos como valor recuperado. Diferenças encerradas não são receitas nem saldo aberto.
+Ao selecionar Recuperado, um único formulário pede valor total efetivamente recebido, tipo (Com desconto ou Parcialmente pago) e motivo. Confirmar recuperação grava tudo na mesma transação, registra operador/data e libera a reserva do atendimento. O cartão vai para Recuperados sem segunda etapa. Pagamento integral excepcional é identificado como completo.
 
-As migrações receipt_only_recovery e receipt_outcome_metadata preservam lançamentos, estornos, auditoria e conclusões históricas. closure_kind registra discount, partial ou paid. O campo legado negotiated_amount no resumo agora representa o original; a coluna original de negociação permanece armazenada para consulta histórica.
+Se houver recebimentos antigos, o valor informado é o total final: somente a diferença é acrescentada. Estornos continuam exigindo contrassenha administrativa. Conclusões, receitas e auditorias antigas são preservadas.
 
-quote_settlement_totals_v2 adiciona a categoria para operadores sem expor valores administrativos. Escritas mantêm versão, idempotência, permissão de unidade e reserva de atendimento. Novas negociações e estorno sem PIN são bloqueados.
+Não recuperado exige motivo. Sem resposta é uma das opções, além de Sem interesse, Valor não aceito e Outro. Os registros antigos no status no_response são apresentados como Não recuperado com motivo Sem resposta, preservando o histórico original. Não é possível classificar como Não recuperado enquanto houver recebimentos válidos.
 
-Validação: npm test, npm run build e fixtures SQL com rollback em quote-settlement-database.sql, admin-void-pin-database.sql e quote-reset-database.sql. O teste de interface em tests/browser/quotes-board.spec.cjs exige navegador Playwright funcional.
+A função private.complete_quote_outcome usa autorização de unidade, reserva de atendimento, controle de versão e chave idempotente. Chamadas repetidas não duplicam recebimentos. O resumo quote_settlement_totals_v2 inclui o motivo atual de não recuperação, além da categoria da recuperação. Registros financeiros e indicadores continuam considerando apenas recebimentos válidos.
+
+A migração simple_quote_outcomes complementa receipt_only_recovery e receipt_outcome_metadata. Os contratos anteriores permanecem para compatibilidade; o formulário novo usa confirm_recovery e not_recovered.
+
+Verificação: npm test, npm run build e testes SQL com rollback em tests/simple-quote-outcomes-database.sql, tests/quote-settlement-database.sql, tests/admin-void-pin-database.sql e tests/quote-reset-database.sql. Cenários Playwright foram atualizados; a execução exige um navegador funcional.
