@@ -3,7 +3,7 @@ export const quoteContactStatuses:Record<string,string>={pending:"Pendente",cont
 export const quoteContactOptions:Record<string,string>={pending:"Pendente",contacted:"Em atendimento",recovered:"Recuperado",not_recovered:"Não recuperado"};
 
 export const quoteStoredStatuses=["pending","contacted","no_response","recovered","not_recovered","partially_recovered","partial_closed"];
-export type QuoteContact={id:string;quote_id:string;action:string;status:string;created_at:string;operator_name:string|null};
+export type QuoteContact={id:string;quote_id:string;action:string;status:string;created_at:string;operator_name:string|null;reason?:string|null};
 export type Quote={nonRecoveryReason?:string|null;recoveryOutcome?:"discount"|"partial"|"paid"|null;id:string;code:string;patientId:string|null;patientName:string;phone:string|null;createdAt:string;updatedAt?:string;itemCount:number|null;amount?:number;receivedAmount?:number;negotiatedAmount?:number;remainingAmount?:number;discountAmount?:number;closedAmount?:number;recoveryOperatorId?:string|null;recoveryOperatorName?:string|null;contactStatus:string;contactBlocked:boolean;category?:string;sourceOpen?:boolean;contactOperatorName?:string|null;contactedAt?:string|null;unitName?:string;unitId?:string;contactHistory?:QuoteContact[]};
 const object=(v:unknown):v is Record<string,unknown>=>Boolean(v)&&typeof v==="object"&&!Array.isArray(v);
 const uuid=(v:unknown):v is string=>typeof v==="string"&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v);
