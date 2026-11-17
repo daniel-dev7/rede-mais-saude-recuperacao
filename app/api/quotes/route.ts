@@ -102,8 +102,17 @@ export async function GET(request:Request){
     if(!data?.length)break;events.push(...data);offset+=data.length;
    }
    }
+   // Reinícios são auditados permanentemente, mesmo quando o histórico operacional foi limpo.
+   for(let batchOffset=0;batchOffset<unitQuotes.length;batchOffset+=100){
+    const batch=unitQuotes.slice(batchOffset,batchOffset+100);
+    for(let offset=0;;){
+     const {data,error}=await ctx.client!.rpc("quote_reset_history",{p_unit_id:sourceUnit.id,p_quote_ids:batch.map(q=>q.id)}).order("created_at",{ascending:false}).order("id").range(offset,offset+499);
+     if(error)throw Error("Falha ao carregar os reinícios auditados dos orçamentos.");
+     if(!data?.length)break;events.push(...data);offset+=data.length;
+    }
+   }
    for(const quote of unitQuotes){
-    quote.contactHistory=events.filter(e=>e.quote_id===quote.id);
+    quote.contactHistory=events.filter(e=>e.quote_id===quote.id).sort((a,b)=>b.created_at.localeCompare(a.created_at)||a.id.localeCompare(b.id));
     const contact=quote.contactHistory.find(e=>e.action==="status_updated"&&e.status!=="pending");
     quote.contactedAt=contact?.created_at??null;quote.contactOperatorName=contact?.operator_name||null;
    }

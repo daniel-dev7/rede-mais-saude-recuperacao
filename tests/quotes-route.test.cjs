@@ -41,8 +41,8 @@ test('kanban includes contacted quotes beyond list pagination and batches histor
   const q={select:()=>q,eq:()=>q,in:()=>q,gte:()=>q,lt:()=>q,order:()=>q,range:from=>{offset=from;return q},maybeSingle:async()=>({data:table==='operator_profiles'?{active:true,role:'operator'}:table==='clinic_units'?{id:'unit-test'}:{unit_id:'unit-test'},error:null}),then:resolve=>resolve({data:table==='imported_quotes'?(offset===0?stored:[]):table==='quote_recovery'?[{quote_id:contacted,status:'contacted'}]:[],error:null})};return q;
  },rpc:(name,args)=>{
   if(name==='quote_settlement_totals_v2')return Promise.resolve({data:args.p_quote_ids.map(id=>({quote_id:id,received_amount:0,settlement_status:id===contacted?'contacted':'pending',negotiated_amount:null,operator_id:null,operator_name:null})),error:null});
-  assert.equal(name,'quote_activity_history');assert.ok(args.p_quote_ids.length<=100);batches.push(args.p_quote_ids);
-  let offset=0;const q={order:()=>q,range:from=>{offset=from;return q},then:resolve=>resolve({data:offset===0&&args.p_quote_ids.includes(contacted)?[{id:'synthetic-event',quote_id:contacted,action:'status_updated',status:'contacted',operator_name:'Operador fictício',created_at:'2026-10-13T12:00:00Z'}]:[],error:null})};return q;
+  assert.ok(['quote_activity_history','quote_reset_history'].includes(name));assert.ok(args.p_quote_ids.length<=100);if(name==='quote_activity_history')batches.push(args.p_quote_ids);
+  let offset=0;const q={order:()=>q,range:from=>{offset=from;return q},then:resolve=>resolve({data:name==='quote_activity_history'&&offset===0&&args.p_quote_ids.includes(contacted)?[{id:'synthetic-event',quote_id:contacted,action:'status_updated',status:'contacted',operator_name:'Operador fictício',created_at:'2026-10-13T12:00:00Z'}]:[],error:null})};return q;
  }};
  const route=load('app/api/quotes/route.ts',{'next/server':{NextResponse:{json:(body,options)=>Response.json(body,options)}},'@supabase/supabase-js':{createClient:()=>client},'../../../lib/drclick':{DRCLICK_CLINICS:{Test:clinic}}});
  const get=async view=>{
@@ -71,7 +71,7 @@ test('saved quotes return whole-period totals, recorded author and no finances t
     return q;
    },rpc:(name,args)=>{
     if(name==='quote_settlement_totals_v2')return Promise.resolve({data:args.p_quote_ids.map(id=>({quote_id:id,received_amount:0,settlement_status:id===quoteId?'contacted':'pending',negotiated_amount:role==='admin'?(id===quoteId?300:500):null,remaining_amount:id===quoteId?300:500,discount_amount:0,closed_amount:0,operator_id:null,operator_name:null})),error:null});
-    let offset=0;const q={order:()=>q,range:(from)=>{offset=from;return q},then:(resolve,reject)=>Promise.resolve({data:offset===0?[{id:'event-test',quote_id:quoteId,action:'status_updated',status:'contacted',operator_name:'Operador fictício',created_at:'2026-10-13T12:00:00Z'}]:[],error:null}).then(resolve,reject)};return q;
+    let offset=0;const q={order:()=>q,range:(from)=>{offset=from;return q},then:(resolve,reject)=>Promise.resolve({data:name==='quote_activity_history'&&offset===0?[{id:'event-test',quote_id:quoteId,action:'status_updated',status:'contacted',operator_name:'Operador fictício',created_at:'2026-10-13T12:00:00Z'}]:[],error:null}).then(resolve,reject)};return q;
    }};
    const route=load('app/api/quotes/route.ts',{'next/server':{NextResponse:{json:(body,options)=>Response.json(body,options)}},'@supabase/supabase-js':{createClient:()=>client},'../../../lib/drclick':{DRCLICK_CLINICS:{Test:clinic,Other:"00000000-0000-4000-8000-000000000004"}}});
    const response=await route.GET(new Request('https://local.invalid/api/quotes?unit='+selection+'&start=2026-10-01&end=2026-10-13&page=1',{headers:{authorization:'Bearer fake-session'}}));
