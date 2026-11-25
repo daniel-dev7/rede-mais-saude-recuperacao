@@ -1,4 +1,4 @@
--- Synthetic fixtures; every change, including test PINs, is rolled back.
+-- Usa dados fictícios e reverte todas as alterações, inclusive as dos PINs de teste.
 begin;
 create temporary table pin_fixture as select
  'bfdcf3a9-331f-4541-a5d5-94026aef5b6c'::uuid owner_id,
@@ -10,7 +10,7 @@ insert into public.imported_quotes(quote_id,unit_id,code,patient_name,created_at
 insert into public.imported_quote_amounts(quote_id,unit_id,amount) select quote_id,unit_id,1000 from pin_fixture;
 insert into private.quote_settlements(unit_id,quote_id,original_amount,negotiated_amount,version,closed_partial,closure_kind) select unit_id,quote_id,1000,800,1,true,'discount' from pin_fixture;
 insert into private.quote_receipts(id,unit_id,quote_id,amount,received_on,recorded_by) select receipt_id,unit_id,quote_id,250,current_date,owner_id from pin_fixture;
--- Grant fixture operator access using its existing unit membership schema.
+-- Concede acesso ao operador fictício pelo esquema existente de vínculos com unidades.
 insert into public.operator_units(user_id,unit_id) select operator_id,unit_id from pin_fixture on conflict do nothing;
 set local role authenticated;
 do $$declare f record;r jsonb;begin

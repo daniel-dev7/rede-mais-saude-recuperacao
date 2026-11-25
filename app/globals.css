@@ -315,7 +315,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline-color:#73d
 @media(max-width:1250px){.mac-board{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:720px){.mac-board{grid-template-columns:1fr;padding:12px}.void-authorization .settlement-fields{grid-template-columns:1fr}}
 
-/* Receipt-only workflow. */
+/* Fluxo baseado exclusivamente em recebimentos. */
 .receipt-only-summary{grid-template-columns:repeat(3,minmax(0,1fr))}
 .receipt-only-form{grid-template-columns:minmax(0,1fr)}
 .settlement-finalize{margin:24px 0}.settlement-finalize .settlement-button{margin-top:16px}

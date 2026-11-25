@@ -1,4 +1,4 @@
--- Synthetic scenario; every fixture and mutation is rolled back.
+-- Usa um cenário fictício e reverte a inserção dos dados de teste e todas as alterações.
 begin;
 create temporary table settlement_fixture as select p.user_id,u.unit_id,gen_random_uuid() quote_id
 from public.operator_profiles p join public.operator_units u on u.user_id=p.user_id join auth.users a on a.id=p.user_id
@@ -6,7 +6,7 @@ where p.role='operator' and p.active and a.deleted_at is null and coalesce(a.raw
 grant select on settlement_fixture to authenticated;
 insert into public.imported_quotes(quote_id,unit_id,code,patient_name,created_at,item_count) select quote_id,unit_id,'SYN-RECEIPT','Paciente fictício',now(),1 from settlement_fixture;
 insert into public.imported_quote_amounts(quote_id,unit_id,amount) select quote_id,unit_id,1000 from settlement_fixture;
--- Old negotiated value is retained but must no longer limit receipts or define a discount.
+-- Preserva o valor negociado anteriormente. Esse valor deixa de limitar recebimentos e de definir descontos.
 insert into private.quote_settlements(unit_id,quote_id,original_amount,negotiated_amount) select unit_id,quote_id,1000,200 from settlement_fixture;
 set local role authenticated;
 do $$declare f record;s jsonb;receipt1 uuid:=gen_random_uuid();request1 uuid:=gen_random_uuid();d text:=(now() at time zone 'America/Belem')::date::text;begin
