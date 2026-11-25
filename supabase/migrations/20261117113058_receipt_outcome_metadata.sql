@@ -1,4 +1,4 @@
--- Add explicit outcome metadata without changing the legacy RPC return signature.
+-- Adiciona metadados explícitos do resultado e preserva a assinatura de retorno da RPC existente.
 create function private.quote_settlement_totals_v2(p_unit_id uuid,p_quote_ids uuid[]) returns setof jsonb
 language plpgsql stable security definer set search_path='' as $$
 begin

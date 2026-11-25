@@ -1,4 +1,4 @@
--- Retain legacy negotiations and audit; new operations use the original amount.
+-- Preserva as negociações anteriores e a auditoria. Novas operações usam o valor original.
 alter table private.quote_settlements add column closure_kind text check(closure_kind in ('discount','partial','paid'));
 update private.quote_settlements s set closure_kind=case when s.closed_partial then 'partial' when s.negotiated_amount<s.original_amount then 'discount' else 'paid' end,closed_partial=true,version=version+1
 from (select unit_id,quote_id,sum(amount) amount from private.quote_receipts where voided_at is null group by unit_id,quote_id) p

@@ -41,7 +41,7 @@ function trend(body:OverviewResponse,days:string[],missed:OverviewSource|null,ca
  return `<svg class="trend" viewBox="0 0 700 190" role="img" aria-label="Evolução no período: volumes diários por data do agendamento ou criação do orçamento">${grid}${lines}${ticks}</svg><div class="series-legend">${series.map((row,index)=>`<span><i style="background:${colors[index]}"></i>${row.label} <strong>${row.rows?count(row.rows.reduce((sum,day)=>sum+day.total,0)):'Indisponível'}</strong></span>`).join('')}</div>`;
 }
 
-/** A three-page summary of the already-authorized aggregates; no patient records. */
+/** Resumo de três páginas com dados agregados já autorizados, sem registros de pacientes. */
 export function adminReportHtml(body:OverviewResponse,unit:string,generatedAt=new Date()):string{
  if(!body.financial)throw Error('Relatório disponível apenas para administradores com dados financeiros autorizados.');
  const days=chartDays(body.start,body.end);if(!days)throw Error('Período inválido para o relatório.');

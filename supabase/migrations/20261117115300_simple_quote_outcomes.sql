@@ -1,4 +1,4 @@
--- Atomic outcome registration; existing receipts and historical statuses are retained.
+-- Registra o resultado de forma atômica e preserva os recebimentos existentes e os status históricos.
 create function private.complete_quote_outcome(p_unit_id uuid,p_quote_id uuid,p_expected_version integer,p_request_id uuid,p_action text,p_payload jsonb) returns jsonb
 language plpgsql security definer set search_path='' as $$
 declare s jsonb;old private.quote_settlement_audit%rowtype;total numeric;paid numeric;original numeric;reason text;outcome text;identity text;
@@ -84,7 +84,7 @@ begin
  insert into private.quote_settlement_audit(id,unit_id,quote_id,operator_id,action,payload) values(p_request_id,p_unit_id,p_quote_id,auth.uid(),p_action,p_payload);
  return private.quote_settlement_snapshot(p_unit_id,p_quote_id);
 end;$$;
--- Add explicit outcome metadata without changing the legacy RPC return signature.
+-- Adiciona metadados explícitos do resultado e preserva a assinatura de retorno da RPC existente.
 create or replace function private.quote_settlement_totals_v2(p_unit_id uuid,p_quote_ids uuid[]) returns setof jsonb
 language plpgsql stable security definer set search_path='' as $$
 begin
