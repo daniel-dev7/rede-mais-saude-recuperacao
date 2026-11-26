@@ -354,3 +354,29 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline-color:#73d
 .admin-user-drawer-footer .primary-btn{min-width:145px}
 @media(max-width:520px){.admin-user-drawer-head,.admin-user-drawer-scroll{padding:18px}.admin-user-drawer-footer{padding:14px}.admin-user-list-heading{align-items:flex-start}}
 @media(prefers-reduced-motion:reduce){.admin-user-scrim,.admin-user-drawer{transition:none}}
+
+
+/* Seletor de cargo no painel sobreposto: visual alinhado aos demais campos. */
+.admin-user-drawer .login-form label:has(>select){display:flex;flex-direction:column;align-items:stretch;gap:8px;position:relative;font-size:12px;font-weight:700;color:#315a61}
+.admin-user-drawer .login-form label>select{display:block;appearance:none;-webkit-appearance:none;width:100%;height:49px;min-height:49px;margin:0;padding:0 46px 0 15px;border:1px solid #cfe2e5;border-radius:11px;background:#f8fbfb;color:#214b54;font-family:inherit;font-size:13px;font-weight:600;line-height:1.4;box-shadow:0 2px 5px rgba(12,62,69,.035);cursor:pointer;transition:border-color .15s,box-shadow .15s,background-color .15s}
+.admin-user-drawer .login-form label>select:hover{border-color:#60b3ac;background-color:#fff}
+.admin-user-drawer .login-form label>select:focus-visible{outline:none;border-color:#008e86;box-shadow:0 0 0 3px rgba(0,142,134,.16);background-color:#fff}
+.admin-user-drawer .login-form label:has(>select)::after{content:"";position:absolute;right:19px;bottom:20px;width:9px;height:9px;border-right:2px solid #008c87;border-bottom:2px solid #008c87;transform:rotate(45deg);pointer-events:none}
+.admin-user-drawer .login-form label>select:disabled{opacity:.6;cursor:not-allowed}
+
+
+/* Ações administrativas com aparência clara de botões, não texto solto. */
+.admin-user-list td .icon-button,
+.admin-user-drawer-footer>.icon-button,
+.admin-user-danger>.icon-button{display:inline-flex;align-items:center;justify-content:center;min-height:39px;padding:10px 14px;border:1px solid #cbdfe2;border-radius:9px;background:#f5faf9;color:#14665f;font-size:12px;font-weight:650;line-height:1.3;text-align:center;white-space:normal;transition:background-color .15s,border-color .15s,box-shadow .15s}
+.admin-user-list td .icon-button:hover,
+.admin-user-drawer-footer>.icon-button:hover,
+.admin-user-danger>.icon-button:hover{background:#e4f4f0;border-color:#72b9b0}
+.admin-user-list td .icon-button:focus-visible,
+.admin-user-drawer-footer>.icon-button:focus-visible,
+.admin-user-danger>.icon-button:focus-visible{outline:2px solid #008e86;outline-offset:2px}
+.admin-user-danger>.icon-button:last-child{background:#fff8f7;color:#a33f38;border-color:#edc5c0}
+.admin-user-danger>.icon-button:last-child:hover{background:#fceae7;border-color:#da8c83}
+.admin-user-list td .icon-button:disabled,
+.admin-user-drawer-footer>.icon-button:disabled,
+.admin-user-danger>.icon-button:disabled{cursor:not-allowed;opacity:.6}
