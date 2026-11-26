@@ -354,3 +354,12 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline-color:#73d
 .admin-user-drawer-footer .primary-btn{min-width:145px}
 @media(max-width:520px){.admin-user-drawer-head,.admin-user-drawer-scroll{padding:18px}.admin-user-drawer-footer{padding:14px}.admin-user-list-heading{align-items:flex-start}}
 @media(prefers-reduced-motion:reduce){.admin-user-scrim,.admin-user-drawer{transition:none}}
+
+
+/* Seletor de cargo no painel sobreposto: visual alinhado aos demais campos. */
+.admin-user-drawer .login-form label:has(>select){display:flex;flex-direction:column;align-items:stretch;gap:8px;position:relative;font-size:12px;font-weight:700;color:#315a61}
+.admin-user-drawer .login-form label>select{display:block;appearance:none;-webkit-appearance:none;width:100%;height:49px;min-height:49px;margin:0;padding:0 46px 0 15px;border:1px solid #cfe2e5;border-radius:11px;background:#f8fbfb;color:#214b54;font:600 13px/1.4 inherit;box-shadow:0 2px 5px rgba(12,62,69,.035);cursor:pointer;transition:border-color .15s,box-shadow .15s,background-color .15s}
+.admin-user-drawer .login-form label>select:hover{border-color:#60b3ac;background-color:#fff}
+.admin-user-drawer .login-form label>select:focus-visible{outline:none;border-color:#008e86;box-shadow:0 0 0 3px rgba(0,142,134,.16);background-color:#fff}
+.admin-user-drawer .login-form label:has(>select)::after{content:"";position:absolute;right:19px;bottom:20px;width:9px;height:9px;border-right:2px solid #008c87;border-bottom:2px solid #008c87;transform:rotate(45deg);pointer-events:none}
+.admin-user-drawer .login-form label>select:disabled{opacity:.6;cursor:not-allowed}
