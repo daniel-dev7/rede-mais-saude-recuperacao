@@ -27,6 +27,9 @@ export default function AdminUserDrawer(props:Props){
  const closeButton=useRef<HTMLButtonElement>(null);
  const trigger=useRef<HTMLElement|null>(null);
  const panel=useRef<HTMLElement>(null);
+ const closeRef=useRef(onClose);
+ const busyRef=useRef(props.busy);
+ closeRef.current=onClose;busyRef.current=props.busy;
  const isEdit=mode==="edit"&&Boolean(operator);
  useEffect(()=>{
   if(!open)return;
@@ -34,10 +37,10 @@ export default function AdminUserDrawer(props:Props){
   const prior=document.body.style.overflow;
   document.body.style.overflow="hidden";
   closeButton.current?.focus();
-  function escape(event:KeyboardEvent){if(event.key==="Escape"&&!props.busy){event.preventDefault();onClose()}}
+  function escape(event:KeyboardEvent){if(event.key==="Escape"&&!busyRef.current){event.preventDefault();closeRef.current()}}
   document.addEventListener("keydown",escape);
   return()=>{document.body.style.overflow=prior;document.removeEventListener("keydown",escape);trigger.current?.focus()};
- },[open,onClose,props.busy]);
+ },[open]);
  function trap(event:React.KeyboardEvent){
   if(event.key!=="Tab"||!panel.current)return;
   const focusable=[...panel.current.querySelectorAll<HTMLElement>('button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])')].filter(el=>el.getClientRects().length>0);
